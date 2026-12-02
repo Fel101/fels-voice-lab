@@ -160,6 +160,12 @@ class SpeakContractTests(unittest.TestCase):
         _s, headers, _b = self.service.request("GET", "/api/health", headers={"X-Request-Id": "my-script.7"})
         self.assertEqual(headers["X-Request-Id"], "my-script.7")
 
+    def test_the_identity_query_gets_the_health_answer_with_its_fels_block(self):
+        # The other apps of Fel's Studio ask /api/health?identity=1 first (fels_suite.ask_health).
+        status, _headers, raw = self.service.request("GET", "/api/health?identity=1")
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(raw)["fels"]["app"], "voice-lab")
+
 
 class PerformContractTests(unittest.TestCase):
     def setUp(self):
