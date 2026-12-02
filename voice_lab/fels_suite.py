@@ -305,10 +305,13 @@ def identify(answer):
 
 
 def ask_health(url, timeout=2.0):
-    """What answers GET /api/health at `url`, as a dict, or None when nothing does or the answer is not a JSON object."""
+    """What answers GET /api/health at `url`, as a dict, or None when nothing does or the answer is not a JSON object.
+
+    It asks for the `fels` identity block alone (`?identity=1`), which an app of this contract answers at once, without
+    waiting on its own helpers. An app that does not know the query sends its full answer, which is still a dict."""
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # this computer: no proxy
     try:
-        with opener.open(url.rstrip("/") + "/api/health", timeout=timeout) as response:
+        with opener.open(url.rstrip("/") + "/api/health?identity=1", timeout=timeout) as response:
             answer = json.loads(response.read().decode("utf-8"))
     except (OSError, ValueError, http.client.HTTPException):
         return None

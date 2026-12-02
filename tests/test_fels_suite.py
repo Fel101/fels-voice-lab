@@ -4,10 +4,13 @@ such as a lock held by another process and folders that cannot be made."""
 import ast
 import json
 import os
+import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -247,6 +250,50 @@ class GpuLockTests(unittest.TestCase):
             fels_suite.holder_sentence(alone),
             r"^NPC Forge is using the whole GPU for pictures \(One model at a time\) since \d\d:\d\d\.$",
         )
+
+
+class AskHealthTests(unittest.TestCase):
+    """ask_health asks for the identity block alone, so an app whose full answer is slow is not waited for."""
+
+    def serve(self, answer):
+        seen = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                seen.append(self.path)
+                body = json.dumps(answer).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        return f"http://127.0.0.1:{server.server_address[1]}", seen
+
+    def test_it_asks_for_the_identity_block_alone(self):
+        identity = {"fels": fels_suite.health_block("npc-forge", "1.2.1", 1)}
+        url, seen = self.serve(identity)
+        self.assertEqual(fels_suite.ask_health(url + "/"), identity)
+        self.assertEqual(seen, ["/api/health?identity=1"])
+
+    def test_an_app_that_ignores_the_query_still_gives_its_answer(self):
+        full = {"online": False, "gpu_rule": {"rule": "one model at a time"}}  # an NPC Forge without the fels block
+        url, _seen = self.serve(full)
+        self.assertEqual(fels_suite.ask_health(url), full)
+
+    def test_nothing_listening_gives_none(self):
+        probe = socket.socket()
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+        probe.close()
+        self.assertIsNone(fels_suite.ask_health(f"http://127.0.0.1:{port}", timeout=1.0))
 
 
 if __name__ == "__main__":
