@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.0.2 — 2026-12-02
+
+**From 1.0.1, press Update now** on **System & backups**, or run `update.bat` or the new Setup.exe. It keeps your library
+and models. [Every change in detail](docs/releases/1.0.2.md).
+
+### Fixed
+
+- **Connected apps finds NPC Forge while ComfyUI is off.** The Lab now asks each app only for its name and version, which
+  it answers at once. NPC Forge's full answer could take just over two seconds when ComfyUI was not running, so the Lab
+  showed NPC Forge as not running.
+
+### After updating
+
+No model needs installing again.
+
+### For scripts and the other apps
+
+- `fels_suite.ask_health` asks `GET /api/health?identity=1`, which NPC Forge and the Lab answer with their `fels` block
+  alone. An app that does not know the query sends its full answer, which is read as before.
+
 ## 1.0.1 — 2026-11-27
 
 **From 1.0.0, press Update now** on **System & backups**, or run `update.bat` or the new Setup.exe. It keeps your library
