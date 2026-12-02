@@ -29,7 +29,7 @@ def stand_in_app(case, health):
 
     class StandIn(BaseHTTPRequestHandler):
         def do_GET(self):
-            if self.path != "/api/health":
+            if self.path.partition("?")[0] != "/api/health":  # the query (?identity=1) is for the reader, not the route
                 return self.send_error(404)
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
