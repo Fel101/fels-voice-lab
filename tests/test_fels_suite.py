@@ -284,7 +284,7 @@ class AskHealthTests(unittest.TestCase):
         self.assertEqual(seen, ["/api/health?identity=1"])
 
     def test_an_app_that_ignores_the_query_still_gives_its_answer(self):
-        full = {"online": False, "gpu_rule": {"rule": "one model at a time"}}     # an NPC Forge without the fels block
+        full = {"online": False, "gpu_rule": {"rule": "one model at a time"}}  # an NPC Forge without the fels block
         url, _seen = self.serve(full)
         self.assertEqual(fels_suite.ask_health(url), full)
 
