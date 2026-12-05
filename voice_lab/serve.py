@@ -939,7 +939,8 @@ def main():
     parser.add_argument("--log-dir", type=Path, default=OUT / "logs", help=argparse.SUPPRESS)
     args = parser.parse_args()
     folder_notes = migrate_program_folders(LAB)
-    device = pick_device(args.device)
+    device_notes = []
+    device = pick_device(args.device, notes=device_notes)
     state_root = Path(args.state_root).expanduser().resolve()
     cast = CastStore(state_root)
     engines = EnginePool(device, args.idle_minutes,
@@ -951,6 +952,7 @@ def main():
                          check_store=EngineCheckStore(state_root / "data" / "engines" / "checks.json"),
                          device_store=EngineDeviceStore(state_root / "data" / "engines" / "devices.json"),
                          ram_needs=MIN_FREE_RAM_GB, ram_probe=ram_report)
+    engines.device_asked, engines.device_note = args.device, (device_notes or [None])[0]
     scenes = SceneStore(cast, engines.entries, root=state_root)
     evaluations = EvaluationStore(state_root / "data/evaluations/evaluations.sqlite3",
                                   lab_root=state_root)

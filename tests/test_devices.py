@@ -49,11 +49,38 @@ ARCH_CU130 = ["sm_75", "sm_80", "sm_86", "sm_90", "sm_100", "sm_120", "compute_1
 
 
 class ServiceDeviceTests(unittest.TestCase):
-    def pick(self, want="auto", *, setting=None, nvidia=False, amd=False, torch=no_torch):
+    def pick(self, want="auto", *, setting=None, nvidia=False, amd=False, torch=no_torch, off=None, notes=None):
         settings = {} if setting is None else {"device": setting}
         usable = amd if callable(amd) else (lambda: amd)
         with mock.patch.dict(common._settings, settings, clear=True), mock.patch.object(common, "torch_runtime", torch):
-            return common.pick_device(want, nvidia_present=lambda: nvidia, amd_usable=usable)
+            return common.pick_device(
+                want, nvidia_present=lambda: nvidia, amd_usable=usable, nvidia_problem=lambda: off, notes=notes
+            )
+
+    def test_an_nvidia_card_that_is_switched_off_is_not_the_graphics_card(self):
+        # The RTX 5070 laptop in Eco mode (2026-12-04): the driver is there, the card is not, and every model ran on the CPU
+        # while the Lab said "graphics card". What the driver says, and how to switch the card on, goes in the notes.
+        notes = []
+        off = "CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected"
+        self.assertEqual(self.pick(nvidia=True, off=off, notes=notes), "cpu")
+        self.assertEqual(len(notes), 1)
+        self.assertIn(off, notes[0])
+        self.assertIn("Eco, power-saving or iGPU-only mode", notes[0])
+        self.assertEqual(self.pick(nvidia=True, off=off, amd=True), "cuda")  # an AMD card ROCm runs on still counts
+        self.assertEqual(self.pick(nvidia=True, off=off, torch=lambda: fake_torch(gpu=True)), "cuda")
+        notes = []
+        self.assertEqual(self.pick(nvidia=True, notes=notes), "cuda")
+        self.assertEqual(notes, [])
+        asked = mock.Mock(side_effect=AssertionError("asked the driver"))
+        with mock.patch.dict(common._settings, {}, clear=True):
+            self.assertEqual(common.pick_device("cpu", nvidia_present=lambda: True, nvidia_problem=asked), "cpu")
+
+    def test_the_driver_decides_alone_when_cuda_cannot_be_asked(self):
+        self.assertIsNone(hardware.nvidia_problem(probe=False))
+        self.assertEqual(
+            hardware.nvidia_problem(probe={"error": "CUDA_ERROR_NO_DEVICE: x", "cards": []}), "CUDA_ERROR_NO_DEVICE: x"
+        )
+        self.assertIsNone(hardware.nvidia_problem(probe={"error": None, "cards": [{"name": "RTX"}]}))
 
     def test_an_amd_card_that_amds_build_runs_on_means_the_graphics_card_too(self):
         # AMD's ROCm build of PyTorch answers to "cuda" as well, and the service's .venv holds no PyTorch to ask.

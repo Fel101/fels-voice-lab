@@ -85,6 +85,11 @@ class BreezeWorker:
             if self.profile != profile:
                 raise ValueError(f"Breeze worker is loaded with profile {self.profile!r}; reload it for {profile!r}.")
             return {"already_loaded": True, "profile": self.profile, "sample_rate": 24000}
+        # breeze_gen always loads on the graphics card. Asked for the CPU, it used to load there anyway while the Lab said
+        # "cpu" (the RTX 5070 laptop, 2026-12-04), so it refuses, as Qwen3-TTS and VoxCPM2 do.
+        if self.device != "cuda":
+            raise RuntimeError("Breeze TTS 2 runs only on a graphics card in the Lab, and this worker has no graphics card "
+                               "it can use.")
 
         require_ram(MIN_FREE_RAM_GB["breeze-tts-2"], "Breeze TTS 2")
         os.environ["BREEZE_DECODE"] = profile
@@ -99,6 +104,8 @@ class BreezeWorker:
         bundle = breeze_gen.load_model()
         if bundle.decode_mode != profile:
             raise RuntimeError(f"Requested Breeze profile {profile!r}, loaded {bundle.decode_mode!r}.")
+        if str(bundle.device).split(":")[0] != self.device:
+            raise RuntimeError(f"Breeze TTS 2 was asked for {self.device} but loaded on {bundle.device}.")
         self.bundle = bundle
         self.profile = profile
         self.runtime_identity = self._runtime_identity()

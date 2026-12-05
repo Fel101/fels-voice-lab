@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.0.3 — 2026-12-05
+
+**From 1.0.2, press Update now** on **System & backups**, or run `update.bat` or the new Setup.exe. It keeps your library
+and models. [Every change in detail](docs/releases/1.0.3.md).
+
+### Fixed
+
+From a test on an NVIDIA laptop (RTX 5070, 8 GB):
+
+- **A laptop's graphics card that is switched off is no longer taken for one.** In Eco, power-saving or iGPU-only mode
+  the NVIDIA driver stays but the card is off, and the Lab said "graphics card" while every model ran on the processor.
+  The Lab now asks NVIDIA's driver whether the card answers. When it does not, the Models page says so and how to
+  switch it on.
+- **Breeze TTS 2 refuses the processor,** as Qwen3-TTS and VoxCPM2 do. Asked for the CPU, it used to load on the
+  graphics card anyway while the Lab said "CPU". It also checks that it loaded where it was asked to.
+- **Unloading a model no longer fails just before it has ended.** The Lab now waits up to ten seconds for the model's
+  process to end before it says the model did not stop. Unloading Breeze once failed this way and worked when tried
+  again.
+
+### After updating
+
+No model needs installing again.
+
+### For scripts and the other apps
+
+- `GET /api/health` and `GET /api/engines/status` add `device_asked` (what the service was started with: `auto`, `cpu`
+  or `cuda`) and `device_note` (why a graphics card it found is not used, or null). Each entry of the health answer's
+  `workers` adds `device`, where its model really is.
+
 ## 1.0.2 — 2026-12-02
 
 **From 1.0.1, press Update now** on **System & backups**, or run `update.bat` or the new Setup.exe. It keeps your library

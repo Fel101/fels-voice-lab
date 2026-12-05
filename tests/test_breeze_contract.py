@@ -46,6 +46,24 @@ class BreezeContractTests(unittest.TestCase):
                 else:
                     _number(params, name, 1, 0.01, 1)
 
+    def test_the_worker_refuses_the_cpu_and_a_load_somewhere_else_than_asked(self):
+        # Asked for the CPU, Breeze used to load on the card anyway while the Lab said "cpu" (the RTX 5070 laptop, 2026-12-04).
+        with patch("voice_lab.breeze_worker.require_ram") as ram:
+            with self.assertRaisesRegex(RuntimeError, "^Breeze TTS 2 runs only on a graphics card in the Lab"):
+                BreezeWorker("cpu").load()
+            ram.assert_not_called()
+            import types
+            import voice_lab
+
+            fake = types.SimpleNamespace(load_model=lambda: types.SimpleNamespace(decode_mode="eager", device="cpu"))
+            with patch.dict(sys.modules, {"voice_lab.breeze_gen": fake}), \
+                    patch.object(voice_lab, "breeze_gen", fake, create=True), \
+                    patch("voice_lab.breeze_worker.skip_miopen"):
+                worker = BreezeWorker("cuda")
+                with self.assertRaisesRegex(RuntimeError, "^Breeze TTS 2 was asked for cuda but loaded on cpu"):
+                    worker.load()
+            self.assertIsNone(worker.bundle)
+
     def test_a_line_that_runs_the_card_out_of_memory_says_to_split_it(self):
         class Module:
             def __init__(self, error):

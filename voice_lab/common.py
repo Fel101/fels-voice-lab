@@ -90,7 +90,14 @@ def require_ram(min_gb, what):
 DEVICES = ("auto", "cpu", "cuda")
 
 
-def pick_device(want="auto", *, nvidia_present=None, amd_usable=None):
+# What the service says when this computer has an NVIDIA driver but the card does not answer (pick_device's notes).
+NVIDIA_OFF = (
+    "The NVIDIA graphics card did not answer when Voice Lab started ({problem}). A laptop's Eco, power-saving or "
+    "iGPU-only mode switches it off. To use it, switch it on, then start Voice Lab again."
+)
+
+
+def pick_device(want="auto", *, nvidia_present=None, amd_usable=None, nvidia_problem=None, notes=None):
     """The device the service asks its workers for: "cpu", or "cuda" for a graphics card (NVIDIA, or AMD through a ROCm build
     of PyTorch, which answers to the same name). "auto" takes runtime.local.json's "device" when it sets one; otherwise a
     graphics card when this computer has an NVIDIA driver, an AMD card whose chip AMD's ROCm build of PyTorch has code for
@@ -98,7 +105,11 @@ def pick_device(want="auto", *, nvidia_present=None, amd_usable=None):
 
     The service's .venv holds no PyTorch, so the graphics card is what usually decides. A worker whose own PyTorch cannot use
     the card (the CPU build the installers put in unless told --nvidia) runs on the CPU anyway: see
-    worker_runtime.usable_device."""
+    worker_runtime.usable_device.
+
+    An NVIDIA driver counts only when NVIDIA's CUDA driver also starts (hardware.nvidia_problem): a laptop in Eco mode keeps
+    the driver but switches the card off, and every model then ran on the CPU while the Lab said "graphics card" (the RTX
+    5070 laptop, 2026-12-04). That is added to `notes`, a list, when one is given."""
     if want == "auto":
         want = runtime_setting("device", "auto")
         if want not in DEVICES:
@@ -108,7 +119,13 @@ def pick_device(want="auto", *, nvidia_present=None, amd_usable=None):
     if nvidia_present is None:
         from voice_lab.hardware import nvidia_driver_present as nvidia_present
     if nvidia_present():
-        return "cuda"
+        if nvidia_problem is None:
+            from voice_lab.hardware import nvidia_problem
+        problem = nvidia_problem()
+        if problem is None:
+            return "cuda"
+        if notes is not None:
+            notes.append(NVIDIA_OFF.format(problem=problem))
     if amd_usable is None:
         try:
             from tools.amd_build import usable_card as amd_usable
