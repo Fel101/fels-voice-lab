@@ -257,6 +257,15 @@ address and test command, the settings for Claude Code and other MCP apps, and t
 speech API. See [connecting other apps](docs/CONNECT.md) and [the API guide](docs/API.md).
 Read [desktop and state behavior](docs/SETUP.md).
 
+## The MCP server on Glama
+
+[![Fel101/fels-voice-lab MCP server](https://glama.ai/mcp/servers/Fel101/fels-voice-lab/badges/score.svg)](https://glama.ai/mcp/servers/Fel101/fels-voice-lab)
+
+Voice Lab's MCP server is listed on [Glama](https://glama.ai/mcp/servers/Fel101/fels-voice-lab), where you can read its
+tools and their quality score before you install anything. Glama starts the server without a Lab, so it shows the tools but
+cannot speak; [Claude Code](docs/CONNECT.md#claude-code) and [other MCP apps](docs/CONNECT.md#other-mcp-apps) say how to
+connect it to the Lab on your PC.
+
 ## Roadmap
 
 What is planned, and what anyone can pick up, is in the pinned
