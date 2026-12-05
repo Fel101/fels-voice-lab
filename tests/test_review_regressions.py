@@ -367,7 +367,8 @@ class ReviewOwnershipTests(unittest.TestCase):
             try:
                 pool.load("kokoro")
                 worker = pool.workers["kokoro"]["worker"]
-                with patch.object(worker, "close", return_value=None):
+                with patch.object(worker, "close", return_value=None), \
+                        patch("voice_lab.worker_pool.STOP_GRACE_SECONDS", 0.3):
                     with self.assertRaisesRegex(WorkerUnavailable, "did not stop"):
                         pool.load("turbo")
                     self.assertEqual(set(pool.workers), {"kokoro"})

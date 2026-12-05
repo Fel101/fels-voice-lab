@@ -187,8 +187,11 @@ REFERENCE_METADATA = (
 ROUTES = [
     # ---------------------------------------------------------------- Service
     R("GET", "/api/health", "Service", "Say whether the service is ready, and which version it is.",
-      reply="`status` (`ready`, or `busy` while a model loads or generates), `busy`, `device`, `version`, `workers` (one entry "
-            "per loaded engine), `last_worker_error`, `last_unload`, `app` (`Fel's Voice Lab`, so a program can tell the Lab "
+      reply="`status` (`ready`, or `busy` while a model loads or generates), `busy`, `device`, `device_asked` (what the "
+            "service was started with: `auto`, `cpu` or `cuda`), `device_note` (why a graphics card it found is not used, such "
+            "as an NVIDIA card a laptop's Eco mode switched off, or null), `version`, `workers` (one entry per loaded engine, "
+            "with the `device` its model is really on), `last_worker_error`, `last_unload`, `app` (`Fel's Voice Lab`, so a "
+            "program can tell the Lab "
             "from something else on the port), `lab_id` (the same for every service of one Lab folder and library) and `fels` "
             "(`contract`, `app` (`voice-lab`), `version` and `api`: how the other apps of Fel's Studio recognise the Lab, "
             "fels_suite.py).",
@@ -213,7 +216,8 @@ ROUTES = [
             "`unknown` as in an export's licence profile), each with its `text` in plain words."),
     R("GET", "/api/engines/status", "Service",
       "Say which engines are installed and usable here, and what each check measured. Reads files and stored results only.",
-      reply="`device` (the service's: `cuda` for a graphics card, or `cpu`), `busy`, `engines` (one row per catalog engine: "
+      reply="`device` (the service's: `cuda` for a graphics card, or `cpu`), `device_asked` and `device_note` (as in "
+            "`GET /api/health`), `busy`, `engines` (one row per catalog engine: "
             "`id`, `name`, `integrated`, `installation`, `state`, `check`, `check_outdated`, `min_free_ram_gb`, `device` and, "
             "for an integrated engine, `switch`, `device_choice` and `gpu`), `ram`, `install`, `speed` and `store_error`. "
             "`installation` holds `installed`, `missing` (the files not found), `environment`, `checkpoint` and, while files "

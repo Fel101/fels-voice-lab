@@ -583,6 +583,11 @@ test('a service without a graphics card hides every switch and says so once', ()
   assert.equal(c.modelCards.kokoro.devices.hidden, true);
   assert.equal(c.modelCards.kokoro.note.hidden, true);
   assert.match(fields.modelsDevice.textContent, /^Every model runs on the CPU here/);
+  // A laptop's NVIDIA card switched off in Eco mode: the service says why it found no card it can use.
+  const note = 'The NVIDIA graphics card did not answer when Voice Lab started (CUDA_ERROR_NO_DEVICE).';
+  c.renderEngineStatus({device: 'cpu', device_note: note, busy: false, speed: [], engines: [onCard('cpu', {choosable: false,
+    reason: 'This service runs every model on the CPU.', build: 'cpu', install: false})]});
+  assert.match(fields.modelsDevice.textContent, /^Every model runs on the CPU here.* The NVIDIA graphics card did not answer/);
 });
 
 test('a model installed for the CPU and switched to GPU offers its GPU build, and Install of a new one follows the switch', async () => {

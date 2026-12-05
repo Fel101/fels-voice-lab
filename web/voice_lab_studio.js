@@ -643,7 +643,7 @@ function renderEngineStatus(status){
     view.uninstallButton.disabled=!!status.busy||installRunning;
   });
   $('modelsRam').textContent=status.ram?LabText.t('studio.this_computer_has_gb_of', {total_gb: status.ram.total_gb, free_gb: status.ram.free_gb}):'';
-  $('modelsDevice').textContent=status.device==='cuda'?LabText.t('studio.each_card_s_switch_says'):LabText.t('studio.every_model_runs_on_the');
+  $('modelsDevice').textContent=(status.device==='cuda'?LabText.t('studio.each_card_s_switch_says'):LabText.t('studio.every_model_runs_on_the'))+(status.device_note?' '+status.device_note:'');
   engineRows={};(status.engines||[]).forEach(function(row){engineRows[row.id]=row;});
   placeCards(status);markEngineOptions();showEngineHint();renderFirstRun(status);renderInstallDialog(job);
   if(typeof VoiceLabWorkflows!=='undefined'){VoiceLabWorkflows.refreshCloneEngine();}

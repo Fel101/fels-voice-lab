@@ -600,6 +600,16 @@ class EngineCheckTests(TempTree):
         self.assertEqual(kokoro["state"], "usable")
         self.assertEqual(state["speed"][0]["clips"], 1)
 
+    def test_the_status_says_what_device_was_asked_for_and_why_the_card_was_not_used(self):
+        pool = self.pool(FakeWorker(), store=EngineCheckStore(self.root / "data" / "engines" / "checks.json"))
+        state = pool.engine_status()
+        self.assertEqual((state["device"], state["device_asked"], state["device_note"]), ("cpu", "auto", None))
+        # serve.py sets both from common.pick_device: a laptop's NVIDIA card switched off in Eco mode (2026-12-04)
+        pool.device_note = "The NVIDIA graphics card did not answer when Voice Lab started (CUDA_ERROR_NO_DEVICE)."
+        for state in (pool.engine_status(), pool.health()):
+            self.assertEqual((state["device"], state["device_asked"]), ("cpu", "auto"))
+            self.assertTrue(state["device_note"].startswith("The NVIDIA graphics card did not answer"))
+
     def test_a_check_is_bound_to_the_engine_it_ran_against_and_expires_when_a_package_changes(self):
         store = EngineCheckStore(self.root / "checks.json")
         pool = self.pool(FakeWorker(), store=store)

@@ -297,6 +297,14 @@ def cuda_probe(*, run=subprocess.run, python=None, system_root=None):
     return {"error": error, "code": code, "driver_cuda": pair(found.get("driver_cuda")), "cards": [] if error else cards}
 
 
+def nvidia_problem(*, probe=None):
+    """Why NVIDIA's CUDA driver cannot start, in its own words (cuda_probe's error), or None when it starts. None too when
+    there is no driver to ask or the probe could not answer: the driver alone then decides, as before. probe is cuda_probe's
+    answer, for tests."""
+    answer = cuda_probe() if probe is None else probe
+    return answer["error"] if answer else None
+
+
 def nvidia_cards(*, run=subprocess.run, smi=None, listed=None, probe=None):
     """The NVIDIA graphics cards as [{"name", "capability", "driver", "memory_mib"}]. capability is the card's CUDA compute
     capability as a pair, such as (12, 0) for a GeForce RTX 50 series card and (8, 9) for an RTX 40, driver is NVIDIA's driver

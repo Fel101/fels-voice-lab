@@ -45,6 +45,23 @@ def process_is_running(pid):
         return False
 
 
+# How long a stopped worker gets to end before the Lab says it did not stop. Its launcher can be gone a moment before the
+# Python it started (the runtime process), which is still letting go of the model: unloading Breeze TTS 2 once answered
+# "did not stop" just before it ended, and worked when asked again (the RTX 5070 laptop, 2026-12-04).
+STOP_GRACE_SECONDS = 10
+
+
+def stopped(worker, runtime_pid, seconds=None):
+    """True once the worker and its runtime process have both ended, after waiting up to `seconds`
+    (STOP_GRACE_SECONDS); False when either still runs then."""
+    deadline = time.monotonic() + (STOP_GRACE_SECONDS if seconds is None else seconds)
+    while worker.alive or process_is_running(runtime_pid):
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.1)
+    return True
+
+
 def drop_scratch(key, pid):
     """Remove a stopped worker's temporary-audio folder. The audio handoff deletes its own files, so the folder is
     empty; rmdir refuses anything else, and whatever a crash left behind stays for the sweep in housekeeping.py."""
@@ -118,6 +135,11 @@ def joined_info(infos):
 
 class EnginePool:
     """Keep compatible model workers separate and allow one load/generation job at a time."""
+
+    # What the service was asked for (--device, "auto" unless told) and, when it could not use what it found, why
+    # (common.pick_device's notes). The service sets them; health and the Models page report them beside `device`.
+    device_asked = "auto"
+    device_note = None
 
     def __init__(self, device, idle_minutes, *, worker_factory=None, resource_check=None,
                  catalog=None, worker_timeouts=None, idle_poll_seconds=30,
@@ -387,7 +409,7 @@ class EnginePool:
             current = self.workers.get(key)
         worker.close(force=True)
         runtime_pid = (current or {}).get("runtime_pid") or getattr(worker, "runtime_pid", None) or worker.pid
-        if worker.alive or process_is_running(runtime_pid):
+        if not stopped(worker, runtime_pid):
             raise WorkerUnavailable(f"Worker {key} did not stop; model ownership is retained until its process exits.")
         drop_scratch(key, runtime_pid)
         with self._state_lock:
@@ -568,11 +590,12 @@ class EnginePool:
     def engine_status(self):
         """Installed, usable and measured state for every catalog engine, with each one's GPU/CPU switch. Reads files and
         stored results only."""
-        return engine_checks.status_payload(self.entries, device=self.device, busy=self.busy,
-                                            store=self.check_store, probe=self.install_probe,
-                                            fingerprint_of=self.fingerprint_probe, ram_needs=self.ram_needs,
-                                            ram=self.ram_probe() if self.ram_probe else None,
-                                            device_of=self.device_facts)
+        status = engine_checks.status_payload(self.entries, device=self.device, busy=self.busy,
+                                              store=self.check_store, probe=self.install_probe,
+                                              fingerprint_of=self.fingerprint_probe, ram_needs=self.ram_needs,
+                                              ram=self.ram_probe() if self.ram_probe else None,
+                                              device_of=self.device_facts)
+        return {**status, "device_asked": self.device_asked, "device_note": self.device_note}
 
     def phonemize(self, text, language="English"):
         """The phonemes Kokoro would speak for a text. Kokoro's language rules live in its own environment, so its worker
@@ -867,6 +890,7 @@ class EnginePool:
             except Exception:
                 worker.close(force=True)
             runtime_pid = record.get("runtime_pid", worker.pid)
+            stopped(worker, runtime_pid)
             unloaded.append({"engine": key, "pid": runtime_pid, "launcher_pid": worker.pid,
                              "process_alive": worker.alive, "runtime_process_alive": process_is_running(runtime_pid),
                              "memory_release": result})
@@ -908,13 +932,16 @@ class EnginePool:
                                 "model_loaded": bool(record["loaded"] and worker.alive),
                                 "profile": record.get("profile"),
                                 "load_seconds": (record.get("load_result") or {}).get("load_seconds"),
+                                # where the model really is: the CPU when the worker's PyTorch cannot use the card
+                                "device": (record.get("load_result") or {}).get("device"),
                                 "memory": last.get("memory", {}),
                                 "model_info": {key: value for key, value in (record.get("load_result") or {}).items()
                                                if key in {"backend", "checkpoint", "checkpoint_revision", "mode",
                                                           "supported_speakers", "supported_languages", "runtime_identity"}},
                                 "log_path": str(worker.log_path)})
         return {"status": "busy" if self.busy else "ready", "busy": self.busy,
-                "device": self.device, "workers": sorted(workers, key=lambda item: item["engine"]),
+                "device": self.device, "device_asked": self.device_asked, "device_note": self.device_note,
+                "workers": sorted(workers, key=lambda item: item["engine"]),
                 "last_worker_error": self._last_error, "last_unload": self._last_unload}
 
     def _reap_idle(self):
