@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.0.4 — 2026-12-06
+
+**From 1.0.3, press Update now** on **System & backups**, or run `update.bat` or the new Setup.exe. It keeps your library
+and models. [Every change in detail](docs/releases/1.0.4.md).
+
+### Fixed
+
+From a second test on the NVIDIA laptop (RTX 5070, 8 GB):
+
+- **Eco mode says "CPU" everywhere now.** 1.0.3 found the switched-off NVIDIA card and said so on the Models page, but
+  the model cards still said "GPU" while every voice spoke on the processor. The laptop's processor has AMD graphics
+  too (a Radeon 890M), and the Lab counted them. It no longer counts AMD graphics on a computer with an NVIDIA driver,
+  since its installers never set AMD's build up there.
+
+### After updating
+
+No model needs installing again.
+
+### For scripts and the other apps
+
+- `GET /api/health` and `GET /api/engines/status` now answer `"device": "cpu"` in this case, with `device_note` saying
+  why, as 1.0.3 meant them to. Nothing else changed.
+
 ## 1.0.3 — 2026-12-05
 
 **From 1.0.2, press Update now** on **System & backups**, or run `update.bat` or the new Setup.exe. It keeps your library
