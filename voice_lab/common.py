@@ -109,7 +109,9 @@ def pick_device(want="auto", *, nvidia_present=None, amd_usable=None, nvidia_pro
 
     An NVIDIA driver counts only when NVIDIA's CUDA driver also starts (hardware.nvidia_problem): a laptop in Eco mode keeps
     the driver but switches the card off, and every model then ran on the CPU while the Lab said "graphics card" (the RTX
-    5070 laptop, 2026-12-04). That is added to `notes`, a list, when one is given."""
+    5070 laptop, 2026-12-04). That is added to `notes`, a list, when one is given. AMD's cards are not asked about then: the
+    installers never put AMD's build in beside an NVIDIA driver (tools/amd_build.graphics), so the same laptop's Radeon 890M,
+    a chip AMD's build has code for, made the Lab say "graphics card" again in 1.0.3 (2026-12-06)."""
     if want == "auto":
         want = runtime_setting("device", "auto")
         if want not in DEVICES:
@@ -126,13 +128,14 @@ def pick_device(want="auto", *, nvidia_present=None, amd_usable=None, nvidia_pro
             return "cuda"
         if notes is not None:
             notes.append(NVIDIA_OFF.format(problem=problem))
-    if amd_usable is None:
-        try:
-            from tools.amd_build import usable_card as amd_usable
-        except ImportError:  # a script started from elsewhere, without the lab folder on its path
-            amd_usable = bool
-    if amd_usable():
-        return "cuda"
+    else:
+        if amd_usable is None:
+            try:
+                from tools.amd_build import usable_card as amd_usable
+            except ImportError:  # a script started from elsewhere, without the lab folder on its path
+                amd_usable = bool
+        if amd_usable():
+            return "cuda"
     try:
         torch = torch_runtime()
     except ModuleNotFoundError as exc:

@@ -66,7 +66,6 @@ class ServiceDeviceTests(unittest.TestCase):
         self.assertEqual(len(notes), 1)
         self.assertIn(off, notes[0])
         self.assertIn("Eco, power-saving or iGPU-only mode", notes[0])
-        self.assertEqual(self.pick(nvidia=True, off=off, amd=True), "cuda")  # an AMD card ROCm runs on still counts
         self.assertEqual(self.pick(nvidia=True, off=off, torch=lambda: fake_torch(gpu=True)), "cuda")
         notes = []
         self.assertEqual(self.pick(nvidia=True, notes=notes), "cuda")
@@ -74,6 +73,18 @@ class ServiceDeviceTests(unittest.TestCase):
         asked = mock.Mock(side_effect=AssertionError("asked the driver"))
         with mock.patch.dict(common._settings, {}, clear=True):
             self.assertEqual(common.pick_device("cpu", nvidia_present=lambda: True, nvidia_problem=asked), "cpu")
+
+    def test_an_amd_chip_beside_a_switched_off_nvidia_card_is_not_the_graphics_card_either(self):
+        # The same laptop in Eco mode, retested with 1.0.3 (2026-12-06): its processor's Radeon 890M is a chip AMD's build has
+        # code for, so the Lab said "graphics card" again while every voice spoke on the CPU. The installers never put AMD's
+        # build in beside an NVIDIA driver, so that chip is never asked about there, and the note still says why.
+        notes = []
+        asked = mock.Mock(side_effect=AssertionError("asked about AMD's cards"))
+        off = "CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected"
+        self.assertEqual(self.pick(nvidia=True, off=off, amd=asked, notes=notes), "cpu")
+        self.assertEqual(len(notes), 1)
+        self.assertIn(off, notes[0])
+        self.assertEqual(self.pick(nvidia=True, off=off, amd=True, torch=lambda: fake_torch(gpu=False)), "cpu")
 
     def test_the_driver_decides_alone_when_cuda_cannot_be_asked(self):
         self.assertIsNone(hardware.nvidia_problem(probe=False))
