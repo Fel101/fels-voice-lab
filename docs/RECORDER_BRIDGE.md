@@ -93,7 +93,11 @@ sidecar's folder (links and junctions out of it are caught); the WAV's SHA-256 e
 the sidecar declares. A transcript Voice Slate marks `asr_draft` (the speech recognizer's draft, nobody corrected it) is
 refused unless you pass `--accept-asr-draft`. Also refused, before the first write: a clip of 5 s or less for `turbo`, text
 longer than the Cast store keeps, a silent clip. The WAV is read once, hashed, and those same bytes are what get copied.
-`consent_confirmed` is the speaker's own statement in Voice Slate, not a verified release.
+`consent_confirmed` is the speaker's own statement in Voice Slate, not a verified release. So are the two optional
+statements a Voice Slate 1.1.0 clip can carry, `adult_use_confirmed` and `speaker_adult_confirmed`: Cast shows a line for
+each before the import, the recording keeps them, and `GET /api/voices` reports them on a voice made from it only when
+both are there ([For Fel's other apps](CONNECT.md)). A clip whose statements changed in Voice Slate imports as a new
+version of the recording.
 
 ## Where it ends up
 

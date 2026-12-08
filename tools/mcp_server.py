@@ -421,7 +421,7 @@ TOOLS.extend(
     ]
 )
 next(tool for tool in TOOLS if tool["name"] == "import_voice_candidate")["annotations"]["readOnlyHint"] = False
-TOOLS[2]["inputSchema"]["properties"]["format"] = {
+next(tool for tool in TOOLS if tool["name"] == "speak")["inputSchema"]["properties"]["format"] = {
     "type": "string",
     "description": "wav, mp3, flac, opus or aac. Encoded files require play=false and a named voice.",
 }

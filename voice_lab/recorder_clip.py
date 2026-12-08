@@ -24,6 +24,9 @@ MAX_CLIP_BYTES = 32 * 1024 * 1024         # the cast store's own upload limit; t
 EXPORT_RATE, EXPORT_CHANNELS, EXPORT_SUBTYPE = 24_000, 1, "PCM_16"
 RECORDER_MIN_SECONDS, RECORDER_MAX_SECONDS = 6.0, 40.0
 TRANSCRIPT_STATUSES = {"typed", "read_from_script", "asr_draft", "edited"}
+# Two optional statements a Voice Slate 1.1.0 clip can carry, each only as true: the speaker's yes to the voice being used
+# for adult (18+) content, and the speaker's confirmation that they are 18 or older (Slate's docs/clip-format.md).
+ADULT_STATEMENTS = ("adult_use_confirmed", "speaker_adult_confirmed")
 CLIP_ID_RE = re.compile(r"\A[A-Za-z0-9][A-Za-z0-9_.-]{0,63}\Z")
 SHA256_RE = re.compile(r"\A[0-9a-f]{64}\Z")
 
@@ -90,6 +93,12 @@ class RecorderClip:
         return release_expiry(self.data)
 
     @property
+    def statements(self):
+        """The optional statements ticked in Voice Slate (from 1.1.0): which of ADULT_STATEMENTS the sidecar has as true.
+        Each is the speaker's own statement, not verified."""
+        return {key: self.data.get(key) is True for key in ADULT_STATEMENTS}
+
+    @property
     def schema(self):
         return self.data["schema"]
 
@@ -150,6 +159,7 @@ class RecorderClip:
                 "seconds": round(self.duration_seconds, 3), "created": self.created, "source": self.source,
                 "transcript": self.transcript, "transcript_status": self.transcript_status,
                 "origin": self.origin, "allowed_use": self.allowed_use, "release_expires": self.release_expires,
+                **self.statements,
                 "release_expired": bool(warning),
                 "flags": self.flags,
                 "noise_reduction": denoise, "export_sha256": self.export_sha256,

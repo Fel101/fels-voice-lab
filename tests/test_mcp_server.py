@@ -640,6 +640,11 @@ class RouteTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertTrue(any(route.startswith(path) for route in routes), f"no route starts {path}")
 
+    def test_only_the_speak_tool_takes_a_format(self):
+        # The format field was once given to whichever tool came third in the list.
+        taking = [tool["name"] for tool in mcp_server.TOOLS if "format" in tool["inputSchema"].get("properties", {})]
+        self.assertEqual(taking, ["speak"])
+
 
 if __name__ == "__main__":
     unittest.main()

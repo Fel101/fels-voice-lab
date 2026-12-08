@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.1.0 — 2026-12-08
+
+**From 1.0.4, press Update now** on **System & backups**, or run `update.bat` or the new Setup.exe. It keeps your library
+and models. [Every change in detail](docs/releases/1.1.0.md).
+
+### Added
+
+- **The speaker's optional statements from Voice Slate travel with the voice.** Voice Slate 1.1.0 has two boxes, off
+  unless ticked: the speaker agrees to the voice being used for adult (18+) content, and the speaker is 18 or older.
+  A clip that carries them shows them in Cast before you import it, and the recording keeps them. A voice made from it,
+  and from its takes and edits, says so in `GET /api/voices`, only when both were ticked. They are the speaker's
+  statements, not verified, and nothing in the Lab adds them by hand. Altera 1.3.0 with its separate 18+ add-on speaks
+  with a voice cloned from a recording only when both are there.
+
+### Fixed
+
+- The MCP server gives the `format` choice to its `speak` tool by name, not by its place in the list.
+
+### For scripts and the other apps
+
+- `GET /api/voices` may answer `adult_use_confirmed` and `speaker_adult_confirmed`, both `true`, on a voice made from
+  a recording. A voice without them has neither. Suite API 1 gains these two fields and is otherwise unchanged.
+- The library gains two columns; Voice Lab 1.0.4 still opens it after an `update.bat --undo`.
+
 ## 1.0.4 — 2026-12-06
 
 **From 1.0.3, press Update now** on **System & backups**, or run `update.bat` or the new Setup.exe. It keeps your library

@@ -115,10 +115,12 @@ def _find_identity(character, engine_id, label):
 
 
 def _same_registration(reference, clip):
-    """A renewed release is a new recording version, even when the WAV and terms match."""
+    """A renewed release is a new recording version, even when the WAV and terms match; so is a clip whose optional
+    statements changed in Voice Slate."""
     return (reference["source_sha256"] == clip.export_sha256 and reference["transcript"] == clip.transcript and
             reference["allowed_use"] == clip.allowed_use and reference["origin"] == compose_origin(clip) and
-            reference["release_expires"] == clip.release_expires)
+            reference["release_expires"] == clip.release_expires and
+            all(bool(reference.get(key)) == stated for key, stated in clip.statements.items()))
 
 
 def plan_import(clip, *, character, engine_id=DEFAULT_ENGINE, label=None, create_character=False, store=None):
@@ -154,13 +156,14 @@ def _import_record(clip, ids, warnings, stamp):
                               "speaker_display_name": clip.speaker_display_name, "release_expires": clip.release_expires,
                               "source": clip.source, "export_sha256": clip.export_sha256,
                               "sidecar_sha256": clip.sidecar_sha256, "transcript_status": clip.transcript_status,
-                              "consent_confirmed": data.get("consent_confirmed"), "flags": clip.flags,
+                              "consent_confirmed": data.get("consent_confirmed"), **clip.statements, "flags": clip.flags,
                               "noise_reduction": clip.denoise, "master_file": data["master"].get("file"),
                               "master_seconds": data.get("master_seconds")},
             "read_from": clip.sidecar_path.name,          # the file's name only: where it sat on this computer is private
             "voice_lab": ids, "warnings": list(warnings),
-            "note": ("consent_confirmed is the speaker's own statement in Voice Slate, not a verified release. The master "
-                     "recording was not copied. Identity checks are kept beside this file as identity-check-*.json.")}
+            "note": ("consent_confirmed, adult_use_confirmed and speaker_adult_confirmed are statements made in Voice Slate, "
+                     "not verified. The master recording was not copied. Identity checks are kept beside this file as "
+                     "identity-check-*.json.")}
 
 
 def _write_new(folder, name, payload):
@@ -207,7 +210,7 @@ def import_clip(clip, *, character, engine_id=DEFAULT_ENGINE, label=None, create
         reference = store.add_reference(
             identity["id"], clip.wav_path.name, clip.wav_bytes, transcript=clip.transcript,
             origin=compose_origin(clip), allowed_use=clip.allowed_use, release_expires=clip.release_expires,
-            edits={"target_sample_rate": 24_000, "channel": "mono"})
+            edits={"target_sample_rate": 24_000, "channel": "mono"}, statements=clip.statements)
         status = "registered"
         created.append("reference")
     ids = {"character_id": found["id"], "identity_id": identity["id"], "reference_id": reference["id"],

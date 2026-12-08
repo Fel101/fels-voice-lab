@@ -153,6 +153,22 @@ class CastStoreTests(unittest.TestCase):
         self.assertEqual(self.store.get_reference(original["id"])["allowed_use"], "Commercial use permitted")
         self.assertEqual(self.store._row("PRAGMA user_version")[0], 9)  # 0.4.0 can still open this library
 
+    def test_a_library_from_before_the_statements_gains_them_off(self):
+        original = self.add_reference()
+        db = sqlite3.connect(self.store.db_path)
+        try:
+            for key in ("adult_use_confirmed", "speaker_adult_confirmed"):
+                db.execute(f"ALTER TABLE reference_versions DROP COLUMN {key}")
+            db.commit()
+        finally:
+            db.close()
+        recording = self.store.get_reference(original["id"])
+        self.assertIs(recording["adult_use_confirmed"], False)
+        self.assertIs(recording["speaker_adult_confirmed"], False)
+        stated = self.add_reference(statements={"adult_use_confirmed": True, "speaker_adult_confirmed": True})
+        self.assertIs(stated["adult_use_confirmed"], True)
+        self.assertEqual(self.store._row("PRAGMA user_version")[0], 9)  # additive: 1.0 can still open this library
+
     def test_missing_transcript_silence_and_overlong_are_rejected_before_generation(self):
         with self.assertRaisesRegex(ValueError, "exact transcript"):
             self.add_reference(transcript="")
@@ -427,6 +443,20 @@ class CastApiTests(unittest.TestCase):
                                     timeout=10) as response:
             listed = json.loads(response.read().decode("utf-8"))["takes"]
         self.assertEqual(listed[0]["waveform_checks"]["flags"], [])
+
+    def test_an_upload_cannot_give_a_recording_the_speakers_statements(self):
+        # Only a Voice Slate clip carries them (recorder_import); the metadata of an upload is not a statement.
+        metadata = {"filename": "upload.wav", "transcript": "My exact spoken words.", "origin": "test fixture",
+                    "allowed_use": "tests only", "edits": {"target_sample_rate": 24_000},
+                    "adult_use_confirmed": True, "speaker_adult_confirmed": True, "statements": {
+                        "adult_use_confirmed": True, "speaker_adult_confirmed": True}}
+        encoded = base64.urlsafe_b64encode(json.dumps(metadata).encode()).decode().rstrip("=")
+        request = urllib.request.Request(self.base + f"/api/identities/{self.identity['id']}/references", data=tone_wav(),
+                                         method="POST", headers={"Content-Type": "audio/wav", "X-Reference-Metadata": encoded})
+        with urllib.request.urlopen(request, timeout=10) as response:
+            reference = json.loads(response.read().decode())["reference"]
+        self.assertIs(reference["adult_use_confirmed"], False)
+        self.assertIs(reference["speaker_adult_confirmed"], False)
 
     def test_missing_reference_is_rejected_before_engine_call(self):
         char = self.store.create_character("Incomplete", "")

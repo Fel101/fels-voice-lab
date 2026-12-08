@@ -326,6 +326,12 @@ def values_at(answer, name):
     return found
 
 
+# Answer fields a route gives only for something the four sequences never make, so their absence is no problem (their
+# type is still checked when they come): a voice has the speaker's statements only when it was made from a Voice Slate
+# clip that carried both, and the check makes its recordings itself.
+NOT_EXPECTED = {("GET /api/voices", "voices[].adult_use_confirmed"), ("GET /api/voices", "voices[].speaker_adult_confirmed")}
+
+
 def answer_problems(labs, everything=False, complete=True):
     """Sentences for each promised answer field (api_spec's suite routes) that a recorded answer gave with another type, or,
     when the calls were `complete` (every sequence ran), that no answer of its route gave at all. With `everything`, a
@@ -352,7 +358,11 @@ def answer_problems(labs, everything=False, complete=True):
             if everything:
                 problems.append(f"No call reached {route}.")
             continue
-        problems += [f"{route} never answered {name}." for name, _ in fields if name not in seen[route]]
+        problems += [
+            f"{route} never answered {name}."
+            for name, _ in fields
+            if name not in seen[route] and (route, name) not in NOT_EXPECTED
+        ]
     return problems
 
 
