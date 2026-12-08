@@ -87,6 +87,26 @@ class RegistrationTests(BridgeCase):
             self.assertEqual(edited["release_expires"], "2027-02-22")
             self.store.update_identity(identity, {"notes": "Keep this voice in the project."})
 
+    def test_the_speakers_statements_come_with_the_clip_and_a_change_is_a_new_version(self):
+        both = {"adult_use_confirmed": True, "speaker_adult_confirmed": True}
+        source = self.make(change=lambda data: data.update(both))
+        self.assertEqual({key: load_clip(source).summary()[key] for key in both}, both)
+        first = self.register(source)
+        self.assertEqual({key: self.store.get_reference(first["reference_id"])[key] for key in both}, both)
+        record = json.loads((Path(first["folder"]) / ri.IMPORT_FILE).read_text(encoding="utf-8"))
+        self.assertEqual({key: record["recorder_clip"][key] for key in both}, both)
+        self.assertEqual(self.register(source)["status"], "already_registered")
+        fx.edited(source, lambda data: data.pop("speaker_adult_confirmed"))
+        second = self.register(source)
+        self.assertNotEqual(first["reference_id"], second["reference_id"])
+        self.assertIs(self.store.get_reference(second["reference_id"])["speaker_adult_confirmed"], False)
+
+    def test_only_true_itself_is_one_of_the_speakers_statements(self):
+        source = self.make(change=lambda data: data.update(adult_use_confirmed="yes", speaker_adult_confirmed=1))
+        recording = self.store.get_reference(self.register(source)["reference_id"])
+        self.assertIs(recording["adult_use_confirmed"], False)
+        self.assertIs(recording["speaker_adult_confirmed"], False)
+
     def test_expired_at_import_can_be_reviewed_and_replaced_by_a_renewed_release(self):
         source = self.make(change=lambda data: data.update(release={"expires": "2020-01-01"}))
         first = self.register(source)

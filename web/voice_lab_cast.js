@@ -221,8 +221,8 @@ function loadSavedReference(reference) {
   var revision=++referenceLoadRevision;
   $('referenceTranscript').value=reference.transcript||''; $('referenceOrigin').value=reference.origin||''; $('referenceAllowedUse').value=reference.allowed_use||'';
   var expiry=$('referenceReleaseExpiry');
-  expiry.textContent=referenceExpiryText(reference);
-  expiry.hidden=!reference.release_expires;
+  expiry.textContent=[referenceExpiryText(reference)].concat(slateStatementLines(reference)).filter(Boolean).join(' · ');
+  expiry.hidden=!expiry.textContent;
   $('trimStart').value=reference.edit.start_seconds||0; $('trimEnd').value=reference.edit.end_seconds||reference.duration_seconds;
   $('referenceRate').value=String(reference.edit.target_sample_rate||reference.sample_rate); $('referenceChannel').value=reference.edit.channel||'mono';
   var noise=reference.edit.noise_reduction||{};$('noiseReductionEnabled').checked=noise.enabled===true;
@@ -566,6 +566,11 @@ function referenceExpiryText(record) {
     ? LabText.t(record.release_expired ? 'cast.permission_expired_on' : 'cast.permission_valid_through', {date:record.release_expires})
     : '';
 }
+// The speaker's optional statements a Voice Slate clip carried (recorder_clip.ADULT_STATEMENTS), one line each.
+function slateStatementLines(record) {
+  return [record.adult_use_confirmed === true ? LabText.t('cast.statement_adult_use') : '',
+    record.speaker_adult_confirmed === true ? LabText.t('cast.statement_speaker_adult') : ''].filter(Boolean);
+}
 function showSlateClip(clip, engines) {
   var picker = $('slateEngine'), draft = clip.transcript_status === 'asr_draft';
   var speaker = clip.speaker_display_name || clip.speaker || '';
@@ -576,7 +581,7 @@ function showSlateClip(clip, engines) {
     LabText.t('cast.origin', {origin: clip.origin}),
     LabText.t('cast.allowed_use', {allowed_use: clip.allowed_use}),
     referenceExpiryText(clip),
-  ].concat(clip.warnings).filter(Boolean).join('\n');
+  ].concat(slateStatementLines(clip), clip.warnings).filter(Boolean).join('\n');
   $('slateCharacter').value = speaker.slice(0,80);
   picker.textContent = '';
   engines.forEach(function (engine) {

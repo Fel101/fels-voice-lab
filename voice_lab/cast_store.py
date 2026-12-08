@@ -26,7 +26,7 @@ from voice_lab.db_snapshots import snapshot_before_migration
 from voice_lab.evaluation_diagnostics import TAKE_CHECKER, take_checks
 from voice_lab import engine_adapters
 from voice_lab.output_license import LICENCE_RATINGS, made_from, take_licence, voice_licence
-from voice_lab.recorder_clip import MAX_SIDECAR_BYTES, expiry_problem, release_expiry
+from voice_lab.recorder_clip import ADULT_STATEMENTS, MAX_SIDECAR_BYTES, expiry_problem, release_expiry
 from voice_lab import reference_quality
 from voice_lab import speaker_similarity
 from voice_lab import synthetic_label
@@ -326,15 +326,15 @@ def has_recording_licences(db):
     return db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='recording_licences'").fetchone() is not None
 
 
-def _first_origin(lineage, reference_id):
-    """The origin of the recording that a recording was first made from, following the recording each was made from (by
-    a take or an edit), so that a take of a designed voice saved as a recording is still made from words. `lineage` maps
+def _first_recording(lineage, reference_id):
+    """The id of the recording that a recording was first made from, following the recording each was made from (by a
+    take or an edit), so that a take of a designed voice saved as a recording is still made from words. `lineage` maps
     each recording's id to its origin and the id of the recording it was made from."""
-    origin, seen = None, set()
+    first, seen = None, set()
     while reference_id in lineage and reference_id not in seen:
         seen.add(reference_id)
-        origin, reference_id = lineage[reference_id]
-    return origin
+        first, reference_id = reference_id, lineage[reference_id][1]
+    return first
 
 
 class CastStore:
@@ -576,6 +576,7 @@ class CastStore:
                 "ALTER TABLE takes ADD COLUMN edit_json TEXT NOT NULL DEFAULT ''",
                 "CREATE INDEX takes_parent ON takes(parent_take_id) WHERE parent_take_id IS NOT NULL"])
         CastStore._migrate_release_expiry(db, data_root)
+        CastStore._migrate_statements(db)
         # The additive changes leave schema 9 readable by previous versions after an update rollback.
         if not has_recording_licences(db):
             db.execute("""CREATE TABLE IF NOT EXISTS recording_licences (
@@ -616,6 +617,21 @@ class CastStore:
                     JOIN inherited ON child.parent_reference_id=inherited.id WHERE child.release_expires IS NULL
                 ) UPDATE reference_versions SET release_expires=(SELECT expires FROM inherited
                     WHERE inherited.id=reference_versions.id) WHERE release_expires IS NULL""")
+        db.commit()
+
+    @staticmethod
+    def _migrate_statements(db):
+        """The optional statements of a Voice Slate clip (recorder_clip.ADULT_STATEMENTS), kept with the recording made
+        from it: 1 when the clip said true. Added in 1.1.0. No earlier clip had them, so nothing is filled in, and an
+        earlier Lab after a rollback reads the table as before."""
+        columns = {row[1] for row in db.execute("PRAGMA table_info(reference_versions)")}
+        if set(ADULT_STATEMENTS) <= columns:
+            return
+        db.execute("BEGIN IMMEDIATE")
+        columns = {row[1] for row in db.execute("PRAGMA table_info(reference_versions)")}
+        for key in ADULT_STATEMENTS:
+            if key not in columns:
+                db.execute(f"ALTER TABLE reference_versions ADD COLUMN {key} INTEGER NOT NULL DEFAULT 0")
         db.commit()
 
     def _row(self, query, args=()):
@@ -912,8 +928,12 @@ class CastStore:
 
     def add_reference(self, identity_id, filename, source_bytes, *, transcript="", origin="", allowed_use="",
                       edits=None, parent_reference_id=None, parent_take_id=None, licence_rating=None,
-                      release_expires=None):
+                      release_expires=None, statements=None):
+        """`statements` is for recorder_import alone: the optional statements of the Voice Slate clip the recording is
+        made from (RecorderClip.statements). Nothing else sets them; a recording made from this one inherits them through
+        its lineage (list_cast)."""
         identity_id = _validate_id(identity_id, "identity id")
+        stated = [1 if (statements or {}).get(key) is True else 0 for key in ADULT_STATEMENTS]
         if licence_rating is not None and licence_rating not in LICENCE_RATINGS:
             raise ValueError("Choose a licence rating for the voice recording.")
         release_expires = release_expiry({"release": {"expires": release_expires}})
@@ -969,13 +989,14 @@ class CastStore:
                 db.execute("""INSERT INTO reference_versions
                     (id,identity_id,version,source_name,source_path,audio_path,source_sha256,audio_sha256,transcript,
                      sample_rate,channels,duration_seconds,peak_dbfs,rms_dbfs,clipped_samples,origin,allowed_use,
-                     parent_reference_id,parent_take_id,edit_json,created_at,release_expires)
-                    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                     parent_reference_id,parent_take_id,edit_json,created_at,release_expires,
+                     adult_use_confirmed,speaker_adult_confirmed)
+                    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                     (ref_id, identity_id, version, filename, self._relative(source_path), self._relative(audio_path),
                      source_hash, audio_hash, transcript, metrics["sample_rate"], metrics["channels"],
                      metrics["duration_seconds"], metrics["peak_dbfs"], metrics["rms_dbfs"], metrics["clipped_samples"],
                      origin, allowed_use, parent_reference_id, parent_take_id,
-                     json.dumps(edit_record, ensure_ascii=False), stamp, release_expires))
+                     json.dumps(edit_record, ensure_ascii=False), stamp, release_expires, *stated))
                 if licence_rating is not None:
                     db.execute("INSERT INTO recording_licences(reference_id,rating) VALUES(?,?)", (ref_id, licence_rating))
         except Exception:
@@ -1146,6 +1167,8 @@ class CastStore:
         result["source_path_relative"] = result.pop("source_path")
         result["audio_path_relative"] = result.pop("audio_path")
         result["audio_url"] = f"/api/references/{result['id']}/audio"
+        for key in ADULT_STATEMENTS:                    # this recording's own; a voice's come from its first recording
+            result[key] = bool(result.get(key))
         result["warnings"] = (["This reference contains clipped samples (>= -0.01 dBFS)." ]
                                if result["clipped_samples"] else [])
         problem = expiry_problem(result["release_expires"])
@@ -1738,8 +1761,12 @@ class CastStore:
     def list_cast(self):
         with self._connect() as db:
             reader = RetirementReader(db)
-            lineage = {row["id"]: (row["origin"], row["parent_reference_id"])
-                       for row in db.execute("SELECT id,origin,parent_reference_id FROM reference_versions")}
+            lineage, stated = {}, set()
+            for row in db.execute(f"SELECT id,origin,parent_reference_id,{','.join(ADULT_STATEMENTS)} "
+                                  "FROM reference_versions"):
+                lineage[row["id"]] = (row["origin"], row["parent_reference_id"])
+                if all(row[key] == 1 for key in ADULT_STATEMENTS):
+                    stated.add(row["id"])
             result = []
             for char in db.execute("SELECT * FROM characters ORDER BY name COLLATE NOCASE,id").fetchall():
                 item = dict(char)
@@ -1763,7 +1790,11 @@ class CastStore:
                     ident["licence_rating"] = recording.get("licence_rating")
                     ident["licence"] = voice_licence(ident["engine_id"], ident["kind"], ident["licence_rating"],
                                                      recording.get("origin"))
-                    ident["made_from"] = made_from(ident["kind"], _first_origin(lineage, recording.get("id")))
+                    first = _first_recording(lineage, recording.get("id"))
+                    ident["made_from"] = made_from(ident["kind"], lineage[first][0] if first is not None else None)
+                    if ident["made_from"] == "recording" and first in stated:
+                        # Both of the speaker's statements, from the Voice Slate clip the voice was first made from.
+                        ident.update(dict.fromkeys(ADULT_STATEMENTS, True))
                     item["identities"].append(ident)
                 result.append(item)
         return result

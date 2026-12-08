@@ -237,6 +237,11 @@ which can take minutes: send `wait_seconds` (up to 3600) so the call waits its t
 **1. Speak with a voice by name.** `GET /api/voices` lists the voices. Use one whose `ready` is true; when it is false,
 `why_not` says what the person must do first. Each voice includes `licence` with a `rating` (`yes`, `conditions`, `unclear`
 or `no`) and a `reason`. For a cloned voice, the rating includes the recording's allowed use as reviewed in Cast.
+`made_from` says whether a voice was cloned from a recording (`recording`), designed from words (`words`) or is a model's
+own (`model`). From Lab 1.1.0 a voice made from a recording also has `adult_use_confirmed` and `speaker_adult_confirmed`,
+both `true`, when the Voice Slate clip it was first made from carried both of the speaker's optional statements: to the
+voice being used for adult (18+) content, and to being 18 or older. They are the speaker's statements, not verified. An
+app that keeps voices of real people out of 18+ content needs both before it uses such a voice there.
 
 ```
 POST /v1/audio/speech

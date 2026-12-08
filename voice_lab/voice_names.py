@@ -9,7 +9,7 @@ read, and a model that reports its voices only once it is loaded (Qwen CustomVoi
 from voice_lab import engine_adapters
 from voice_lab import engine_checks
 from voice_lab.output_license import made_from, model_licence
-from voice_lab.recorder_clip import expiry_problem
+from voice_lab.recorder_clip import ADULT_STATEMENTS, expiry_problem
 
 # The models whose clips take an acting direction ("quietly, as if tired"); cast_store.DIRECTION_ENGINES is the same set.
 DIRECTION_MODELS = engine_adapters.engines_where("takes_direction")
@@ -80,6 +80,8 @@ def cast_voices(characters, entries, installed):
                     "takes_direction": identity["engine_id"] in DIRECTION_MODELS,
                     "licence": identity["licence"],
                     "made_from": identity.get("made_from") or made_from(identity["kind"]),
+                    # Only when the Voice Slate clip the voice was first made from had both (CastStore.list_cast).
+                    **{key: True for key in ADULT_STATEMENTS if identity.get(key) is True},
                     "ready": why is None,
                     "why_not": why,
                     "_short": character["name"] if identity is default else None,

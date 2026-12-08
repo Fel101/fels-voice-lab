@@ -1641,6 +1641,8 @@
     "cast.checking_the_clip_and_its": "Checking the clip and its sidecar…",
     "cast.origin": "Origin: {origin}",
     "cast.allowed_use": "Allowed use: {allowed_use}",
+    "cast.statement_adult_use": "Stated in Voice Slate: the speaker agrees to this voice being used for adult (18+) content",
+    "cast.statement_speaker_adult": "Stated in Voice Slate: the speaker is 18 or older",
     "cast.permission_valid_through": "Permission valid through {date}",
     "cast.permission_expired_on": "Permission expired on {date}",
     "studio.first_kokoro": "Hear a sentence with Kokoro 82M. Choose a download to review its details.",

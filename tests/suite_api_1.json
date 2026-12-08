@@ -81,7 +81,9 @@
           "voices[].voice_id": "string",
           "voices[].licence.rating": "string",
           "voices[].licence.reason": "string",
-          "voices[].made_from": "string"
+          "voices[].made_from": "string",
+          "voices[].adult_use_confirmed": "boolean",
+          "voices[].speaker_adult_confirmed": "boolean"
         },
         "headers": []
       }

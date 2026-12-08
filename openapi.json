@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Fel's Voice Lab HTTP API",
-    "version": "1.0.4",
+    "version": "1.1.0",
     "summary": "The local service behind the Voice Lab's pages, for scripts and other programs.",
     "description": "Listens on 127.0.0.1 only. JSON in, JSON out, except where a call returns audio. Every error is a JSON object with an `error` message. See docs/API.md for the conventions, the speaking calls and the command-line tool.",
     "license": {
@@ -1018,7 +1018,7 @@
         "description": "A Cast voice is named after its character when it is the character's only voice, or its only approved one; any Cast voice is also `Character (Label)`. Retired and rejected voices are left out. A preset voice keeps its model's name (`af_heart`, `Harper`), or is `model:voice` when a Cast voice or another model has that name. Kokoro's and Phonon's voices are those installed; a Qwen CustomVoice checkpoint's speakers are listed while it is loaded, since only the loaded checkpoint reports them. Nothing is loaded to answer.",
         "responses": {
           "200": {
-            "description": "`voices`: the Cast's voices first, then the preset voices of the models this service runs. Each has `name`, the one name to send back as `voice`; `aliases`, other names that mean it; `kind`, `cast` or `preset`; `model` and `model_name`; `label`; `languages`; `takes_direction`, whether its model uses an acting `direction`; `ready`, and `why_not`, a sentence saying what to do when it is not ready. `licence` has a `rating` (`yes`, `conditions`, `unclear` or `no`) and a `reason` for it. `made_from` is `recording` for a voice cloned from a recording (a person's voice, or any recording the Lab cannot trace to a design), `words` for one designed from words, and `model` for one of a model's own voices. A Cast voice also has `character`, `identity_id` and `status`; a preset voice has `voice_id`, its model's own name for it.",
+            "description": "`voices`: the Cast's voices first, then the preset voices of the models this service runs. Each has `name`, the one name to send back as `voice`; `aliases`, other names that mean it; `kind`, `cast` or `preset`; `model` and `model_name`; `label`; `languages`; `takes_direction`, whether its model uses an acting `direction`; `ready`, and `why_not`, a sentence saying what to do when it is not ready. `licence` has a `rating` (`yes`, `conditions`, `unclear` or `no`) and a `reason` for it. `made_from` is `recording` for a voice cloned from a recording (a person's voice, or any recording the Lab cannot trace to a design), `words` for one designed from words, and `model` for one of a model's own voices. A voice made from a recording also has `adult_use_confirmed` and `speaker_adult_confirmed`, both `true`, when the Voice Slate clip it was first made from carried both of the speaker's optional statements (to adult use, and to being 18 or older); otherwise it has neither. They are the speaker's statements, not verified, and nothing in the Lab sets them by hand. A Cast voice also has `character`, `identity_id` and `status`; a preset voice has `voice_id`, its model's own name for it.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1093,6 +1093,12 @@
                           },
                           "made_from": {
                             "type": "string"
+                          },
+                          "adult_use_confirmed": {
+                            "type": "boolean"
+                          },
+                          "speaker_adult_confirmed": {
+                            "type": "boolean"
                           }
                         }
                       }

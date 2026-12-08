@@ -68,7 +68,7 @@ def voice_licence(engine_id, kind, recording_rating=None, recording_origin=None)
 def made_from(kind, recording_origin=None):
     """What a Cast voice is made from, as GET /api/voices says in `made_from`: "model" for one of a model's own voices,
     "words" for a voice designed from words, else "recording": a person's voice, or any recording the Lab cannot trace to
-    a design. `recording_origin` is the origin of the recording the voice was first made from (cast_store._first_origin
+    a design. `recording_origin` is the origin of the recording the voice was first made from (cast_store._first_recording
     follows a recording made from a take back to it)."""
     if kind in {"preset_voice", "fixed_voice"}:
         return "model"

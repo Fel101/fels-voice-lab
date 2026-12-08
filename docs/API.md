@@ -556,7 +556,7 @@ Turn text into audio. `speak` and `performance` answer with the finished WAV fil
 
 List every voice a program can speak with by name.
 
-**Answer:** `200`, JSON. `voices`: the Cast's voices first, then the preset voices of the models this service runs. Each has `name`, the one name to send back as `voice`; `aliases`, other names that mean it; `kind`, `cast` or `preset`; `model` and `model_name`; `label`; `languages`; `takes_direction`, whether its model uses an acting `direction`; `ready`, and `why_not`, a sentence saying what to do when it is not ready. `licence` has a `rating` (`yes`, `conditions`, `unclear` or `no`) and a `reason` for it. `made_from` is `recording` for a voice cloned from a recording (a person's voice, or any recording the Lab cannot trace to a design), `words` for one designed from words, and `model` for one of a model's own voices. A Cast voice also has `character`, `identity_id` and `status`; a preset voice has `voice_id`, its model's own name for it.
+**Answer:** `200`, JSON. `voices`: the Cast's voices first, then the preset voices of the models this service runs. Each has `name`, the one name to send back as `voice`; `aliases`, other names that mean it; `kind`, `cast` or `preset`; `model` and `model_name`; `label`; `languages`; `takes_direction`, whether its model uses an acting `direction`; `ready`, and `why_not`, a sentence saying what to do when it is not ready. `licence` has a `rating` (`yes`, `conditions`, `unclear` or `no`) and a `reason` for it. `made_from` is `recording` for a voice cloned from a recording (a person's voice, or any recording the Lab cannot trace to a design), `words` for one designed from words, and `model` for one of a model's own voices. A voice made from a recording also has `adult_use_confirmed` and `speaker_adult_confirmed`, both `true`, when the Voice Slate clip it was first made from carried both of the speaker's optional statements (to adult use, and to being 18 or older); otherwise it has neither. They are the speaker's statements, not verified, and nothing in the Lab sets them by hand. A Cast voice also has `character`, `identity_id` and `status`; a preset voice has `voice_id`, its model's own name for it.
 
 **Suite API 1:** the other apps of Fel's Studio rely on this route. Its fields keep their names and types until the suite API number goes up ([For Fel's other apps](CONNECT.md#for-fels-other-apps)).
 
@@ -579,6 +579,8 @@ List every voice a program can speak with by name.
 | `voices[].licence.rating` | string |
 | `voices[].licence.reason` | string |
 | `voices[].made_from` | string |
+| `voices[].adult_use_confirmed` | boolean |
+| `voices[].speaker_adult_confirmed` | boolean |
 
 A Cast voice is named after its character when it is the character's only voice, or its only approved one; any Cast voice is also `Character (Label)`. Retired and rejected voices are left out. A preset voice keeps its model's name (`af_heart`, `Harper`), or is `model:voice` when a Cast voice or another model has that name. Kokoro's and Phonon's voices are those installed; a Qwen CustomVoice checkpoint's speakers are listed while it is loaded, since only the loaded checkpoint reports them. Nothing is loaded to answer.
 

@@ -356,7 +356,10 @@ ROUTES = [
             "`why_not`, a sentence saying what to do when it is not ready. `licence` has a `rating` "
             "(`yes`, `conditions`, `unclear` or `no`) and a `reason` for it. `made_from` is `recording` for a voice "
             "cloned from a recording (a person's voice, or any recording the Lab cannot trace to a design), `words` for "
-            "one designed from words, and `model` for one of a model's own voices. A "
+            "one designed from words, and `model` for one of a model's own voices. A voice made from a recording also has "
+            "`adult_use_confirmed` and `speaker_adult_confirmed`, both `true`, when the Voice Slate clip it was first made from "
+            "carried both of the speaker's optional statements (to adult use, and to being 18 or older); otherwise it has "
+            "neither. They are the speaker's statements, not verified, and nothing in the Lab sets them by hand. A "
             "Cast voice also has `character`, `identity_id` and `status`; a preset voice has `voice_id`, its model's own name "
             "for it.",
       notes="A Cast voice is named after its character when it is the character's only voice, or its only approved one; any "
@@ -371,7 +374,8 @@ ROUTES = [
               ("voices[].why_not", "string|null"), ("voices[].character", "string"), ("voices[].identity_id", "string"),
               ("voices[].status", "string"), ("voices[].voice_id", "string"),
               ("voices[].licence.rating", "string"), ("voices[].licence.reason", "string"),
-              ("voices[].made_from", "string"))),
+              ("voices[].made_from", "string"), ("voices[].adult_use_confirmed", "boolean"),
+              ("voices[].speaker_adult_confirmed", "boolean"))),
     R("POST", "/api/speak", "Speaking", "Speak text with one engine and answer with the finished WAV file.",
       body=(F("text", "string", "What to say, 1 to 10,000 characters. " + LONG_TEXT, True),
             F("engine", "string", "An engine id from `GET /api/catalog` whose `integration.service_api` is true. "

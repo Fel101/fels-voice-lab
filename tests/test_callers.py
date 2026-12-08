@@ -330,6 +330,38 @@ class VoiceListTests(ServiceCase):
             {"Rosa": "recording", "Ash": "words", "Kit": "words", "Lee": "recording", "Nell": "model", "af_heart": "model"},
         )
 
+    def test_a_voice_made_from_a_recording_says_both_of_its_speakers_statements(self):
+        # A program with 18+ content may speak with a voice cloned from a recording only when the Voice Slate clip it was
+        # first made from carried both of the speaker's statements, so the list says so for those voices alone.
+        cast = self.service.cast
+        both = {"adult_use_confirmed": True, "speaker_adult_confirmed": True}
+
+        def voice(name, origin="Recorded with Voice Slate", **kwargs):
+            identity = cast.create_identity(cast.create_character(name)["id"], "qwen3-tts-1.7b-base", "Recorded")
+            return cast.add_reference(
+                identity["id"],
+                f"{name}.wav",
+                tone_wav(),
+                transcript="A test line.",
+                origin=origin,
+                allowed_use="Permitted for test use",
+                **kwargs,
+            )
+
+        rosa = voice("Rosa", statements=both)
+        voice("Ida", statements={"adult_use_confirmed": True})  # one of the two is not enough
+        voice("Kit", origin="Derived from local take 1 (qwen, abc).", parent_reference_id=rosa["id"])  # a take of Rosa's
+        voice("Lee")
+        voice("Ash", origin=f"{DESIGN_ORIGIN}voxcpm2; openbmb/VoxCPM2 revision abc.", statements=both)  # made from words
+        voices = self.voices()
+        self.assertEqual(
+            {
+                name: {key: voices[name][key] for key in both if key in voices[name]}
+                for name in ("Rosa", "Ida", "Kit", "Lee", "Ash", "af_heart")
+            },
+            {"Rosa": both, "Ida": {}, "Kit": both, "Lee": {}, "Ash": {}, "af_heart": {}},
+        )
+
     def test_a_voice_whose_speaker_permission_expired_is_not_ready(self):
         # The list says which voices can speak now, so a voice whose Slate release has run out is listed with the reason.
         self.installed.add("qwen3-tts-1.7b-base")
