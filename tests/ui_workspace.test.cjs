@@ -630,7 +630,7 @@ test('the Phonon pickers group the installed voices, keep a choice that is still
     {name: 'Azgorath', group: 'Characters', gender: null, age: null, character: true, description: 'An ancient demon.'}];
   const c = vm.createContext({LabText: labText, $: id => picks[id], document: {createElement: makeElement}, phononVoices: [],
     fetchJson: async url => { assert.equal(url, '/api/info'); return {phonon_voices: voices}; }});
-  vm.runInContext(sourceBetween('function phononVoiceLabel(', 'function openHistoryDb('), c);
+  vm.runInContext(sourceBetween('function phononVoiceLabel(', '// Recent clips are kept by the service'), c);
   assert.equal(await c.refreshPhononVoices(), 4);
   const picker = picks.phononVoice;
   assert.deepEqual(picker.children.map(group => [group.label, group.children.map(item => item.textContent)]), [

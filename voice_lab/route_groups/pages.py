@@ -1,14 +1,17 @@
 """The pages: the studio (serve.html) and the comparison page (compare.html) with the person's saved choices written into
-them (ui_preferences.py), the scripts they load, and the files under out/ that they play."""
+them (ui_preferences.py), the scripts they load, the files under out/ that they play, and Model studio's recent clips
+(recent_clips.py)."""
 
 from app_version import REPOSITORY
+from voice_lab.recent_clips import MAX_CLIP_BYTES, RecentClips
 
 DISCUSSIONS_URL = f"https://github.com/{REPOSITORY}/discussions"
 
 
 def register(router, lab):
-    """The Pages rows of api_spec.ROUTES, and the page's saved choices (/api/preferences)."""
+    """The Pages rows of api_spec.ROUTES, the page's saved choices (/api/preferences) and its recent clips."""
     serve, preferences = lab.serve, lab.preferences
+    recent = RecentClips(lab.library_root)
 
     @router.get("/", "/index.html")
     def main_page(self, parsed, req):
@@ -56,3 +59,23 @@ def register(router, lab):
             self._json(200, preferences.save(req))
         except OSError:
             self._json(500, {"error": "Could not save appearance preferences."})
+
+    @router.get("/api/recent-clips")
+    def recent_clips(self, parsed, req):
+        self._json(200, {"clips": recent.list()})
+
+    @router.post("/api/recent-clips")
+    def keep_recent_clip(self, parsed, req):
+        body = self._read_body(MAX_CLIP_BYTES)
+        try:
+            metadata = self._reference_metadata()
+        except ValueError as exc:
+            raise ValueError("Send the clip's request and meta as base64url JSON in the X-Reference-Metadata header.") from exc
+        self._json(201, {"clip": recent.save(body, metadata)})
+
+    @router.get("/api/recent-clips/{clip_id}/audio")
+    def recent_clip_audio(self, parsed, req, clip_id):
+        path = recent.audio_path(clip_id)
+        if path is None:
+            return self._json(404, {"error": "not found"})
+        self._send(200, path.read_bytes(), "audio/wav")

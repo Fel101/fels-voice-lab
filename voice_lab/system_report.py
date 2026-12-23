@@ -21,6 +21,7 @@ from voice_lab import asr_installation
 from voice_lab import connector_profiles
 from voice_lab import housekeeping
 from voice_lab import library_backup
+from voice_lab import recent_clips
 
 LOW_DISK_BYTES = 5 * 1024 ** 3
 # The Lab's own Python, which setup.bat fetches when the computer has none (tools/get_python.ps1).
@@ -264,6 +265,7 @@ def storage(state_root, out_dir):
     other = []
     for key, label, folder in (("backups", "Backups", root / library_backup.BACKUP_FOLDER),
                                ("conversions", "Voice conversions (not in a backup)", out / "conversions"),
+                               ("recent-clips", "Recent clips (not in a backup)", root.joinpath(*recent_clips.FOLDER)),
                                ("logs", "Service logs", out / "logs"), ("workers", "Worker scratch folders", out / "workers"),
                                ("desktop", "Desktop sessions", out / "desktop"),
                                ("spoken", "Clips spoken for other apps", out / "spoken")):

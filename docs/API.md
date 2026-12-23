@@ -3495,6 +3495,9 @@ These serve the Lab's own pages. They can change at any time and are not part of
 | GET | `/out/*` | A file from the program's `out` folder, such as a finished voice conversion and its manifest. |
 | GET | `/api/preferences` | Read the saved theme, page language and update preference. |
 | POST | `/api/preferences` | Save each preference supplied, keeping the saved values of the others. |
+| GET | `/api/recent-clips` | List the last clips made in Model studio, oldest first. |
+| POST | `/api/recent-clips` | Keep a clip made in Model studio, and drop all but the newest 20. |
+| GET | `/api/recent-clips/{clip_id}/audio` | Play a recent clip. |
 | GET | `/api/reference-audio` | Play a recording from the reference screen by path. |
 | GET | `/api/references` | List the recordings the reference screen offers. |
 | GET | `/api/voice-library` | List the saved voices the voice picker offers. |

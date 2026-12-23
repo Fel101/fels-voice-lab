@@ -182,52 +182,46 @@ function fillPhononVoices(voices) {
 function refreshPhononVoices() {
   return fetchJson('/api/info').then(function (info) { fillPhononVoices(info.phonon_voices); return phononVoices.length; });
 }
-function openHistoryDb() {
-  return new Promise(/** @param {(value?: any) => void} resolve @param {(reason?: any) => void} reject */ function (resolve, reject) {
-    if (!window.indexedDB) { reject(new Error(LabText.t('studio.this_browser_does_not_provide'))); return; }
-    var request = window.indexedDB.open('voice-lab-studio', 1);
-    request.onupgradeneeded = function () {
-      var db = request.result;
-      if (!db.objectStoreNames.contains('runs')) { db.createObjectStore('runs', {keyPath:'id', autoIncrement:true}); }
-    };
-    request.onsuccess = function () { resolve(request.result); };
-    request.onerror = function () { reject(request.error || new Error(LabText.t('studio.could_not_open_local_generation'))); };
+// Recent clips are kept by the service, with the library (voice_lab/recent_clips.py): the desktop window's own storage is
+// deleted when it closes.
+function persistHistory(blob, body, meta, createdAt) {
+  var metadata = {request:body, meta:meta};
+  if (createdAt) { metadata.created_at = createdAt; }
+  return fetch('/api/recent-clips', {method:'POST', headers:{'Content-Type':'audio/wav',
+    'X-Reference-Metadata':encodeReferenceMetadata(metadata)}, body:blob}).then(function (response) {
+    if (!response.ok) { return response.json().then(function (answer) { throw new Error(answer.error || String(response.status)); }); }
   });
 }
-function persistHistory(blob, body, meta) {
-  return openHistoryDb().then(function (db) {
-    return new Promise(/** @param {(value?: any) => void} resolve @param {(reason?: any) => void} reject */ function (resolve, reject) {
-      var tx = db.transaction('runs', 'readwrite'), store = tx.objectStore('runs');
-      store.add({body:body, meta:meta, audio:blob, createdAt:Date.now()});
-      tx.oncomplete = function () { db.close(); resolve(); };
-      tx.onerror = function () { db.close(); reject(tx.error || new Error(LabText.t('studio.could_not_save_the_generated'))); };
-      tx.onabort = function () { db.close(); reject(tx.error || new Error(LabText.t('studio.local_generation_history_write_was'))); };
-    });
-  }).then(function () {
-    return openHistoryDb().then(function (db) {
-      return new Promise(/** @param {(value?: any) => void} resolve @param {(reason?: any) => void} reject */ function (resolve, reject) {
-        var tx = db.transaction('runs', 'readwrite'), store = tx.objectStore('runs'), request = store.getAll();
-        request.onsuccess = function () {
-          var rows = request.result.sort(function (a,b) { return a.id - b.id; });
-          rows.slice(0, Math.max(0, rows.length - 20)).forEach(function (row) { store.delete(row.id); });
-        };
-        tx.oncomplete = function () { db.close(); resolve(); };
-        tx.onerror = function () { db.close(); reject(tx.error || new Error(LabText.t('studio.could_not_trim_local_generation'))); };
-        tx.onabort = function () { db.close(); reject(tx.error || new Error(LabText.t('studio.local_generation_history_update_was'))); };
-      });
-    });
+// Up to version 1.1.0 a browser kept them itself. The clips it still has move to the service, each leaving the browser once it
+// is kept there. A browser that has none is left without a database.
+function withBrowserClips(mode, work) {
+  return new Promise(/** @param {(value?: any) => void} resolve @param {(reason?: any) => void} reject */ function (resolve, reject) {
+    if (!window.indexedDB) { resolve(null); return; }
+    var request = window.indexedDB.open('voice-lab-studio', 1), isNew = false;
+    request.onupgradeneeded = function () { isNew = true; request.transaction.abort(); };
+    request.onerror = function () { if (isNew) { resolve(null); } else { reject(request.error); } };
+    request.onsuccess = function () {
+      var db = request.result, tx = db.transaction('runs', mode), wanted = work(tx.objectStore('runs'));
+      tx.oncomplete = function () { db.close(); resolve(wanted.result); };
+      tx.onabort = function () { db.close(); reject(tx.error); };
+    };
+  });
+}
+function moveBrowserClips() {
+  return withBrowserClips('readonly', function (store) { return store.getAll(); }).then(function (rows) {
+    return (rows || []).sort(function (a, b) { return a.id - b.id; }).reduce(function (before, row) {
+      return before.then(function () { return persistHistory(row.audio, row.body, row.meta, row.createdAt); })
+        .then(function () { return withBrowserClips('readwrite', function (store) { return store.delete(row.id); }); });
+    }, Promise.resolve());
   });
 }
 function restoreHistory() {
-  return openHistoryDb().then(function (db) {
-    return new Promise(/** @param {(value?: any) => void} resolve @param {(reason?: any) => void} reject */ function (resolve, reject) {
-      var tx = db.transaction('runs', 'readonly'), request = tx.objectStore('runs').getAll();
-      request.onsuccess = function () {
-        var rows = request.result.sort(function (a,b) { return a.id - b.id; });
-        rows.forEach(function (row) { makeHistory(row.audio, row.body, row.meta); });
-      };
-      tx.oncomplete = function () { db.close(); resolve(); };
-      tx.onerror = function () { db.close(); reject(tx.error || new Error(LabText.t('studio.could_not_restore_local_generation'))); };
+  // A clip that could not move stays in the browser, and is tried again the next time the page opens.
+  return moveBrowserClips().catch(function () {}).then(function () { return fetchJson('/api/recent-clips'); }).then(function (result) {
+    return Promise.all(result.clips.map(function (clip) {
+      return fetch(clip.audio_url).then(function (response) { return response.ok ? response.blob() : null; });
+    })).then(function (blobs) {
+      blobs.forEach(function (blob, index) { if (blob) { makeHistory(blob, result.clips[index].request, result.clips[index].meta); } });
     });
   }).catch(function (error) { $('err').textContent = LabText.t('studio.local_generation_history_is_unavailable', {message: error.message}); });
 }

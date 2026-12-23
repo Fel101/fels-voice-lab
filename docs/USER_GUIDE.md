@@ -684,11 +684,14 @@ the comparison audio and manifests used by the evaluation database. Retain neede
 installation's model caches, environments and native receipts separately if
 retaining offline use.
 
-Recent simple studio clips are browser-session history rather than the durable
-Cast store. The desktop shell uses a private WebView session; download those
-clips or save them to Cast before closing. Saved voice recordings, takes, scenes and
-Drama job history remain on disk. Logs and manifests can include private scripts
-or paths; do not upload them without review.
+**Recent clips** keeps the last 20 clips made in **Model studio**, with their text and
+settings, in the library's `out/recent-clips` folder. They are still there when the
+window opens again. An older clip goes when a new one is made, and none of them is in a
+backup, so save a clip's WAV or make it a Cast voice to keep it. To remove them all, close
+the Lab and delete that folder. Clips that an older version kept in your browser move there
+the first time you open the page in that browser. Saved voice recordings, takes, scenes and
+Drama job history also remain on disk. Logs, manifests and recent clips can include private
+scripts or paths; do not upload them without review.
 
 ### System: the report, FFmpeg, disk space and storage
 

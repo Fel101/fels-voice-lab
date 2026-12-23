@@ -928,6 +928,7 @@ Three things are outside the folder:
 - **[Fel's Voice Slate](https://github.com/Fel101/fels-voice-slate),** the companion recorder, which is a separate program in
   its own folder.
 
-The desktop window runs in private mode and deletes its temporary browser data when it closes, so it leaves nothing behind. To
+The desktop window runs in private mode and deletes its temporary browser data when it closes. What you make stays in the Lab's
+own folders. To
 remove one model and keep the Lab, press **Uninstall…** on its card in **Models & features**: it shows what it would delete first,
 and leaves what another installed model uses. Each model's section above also lists its folders, for removing it by hand.

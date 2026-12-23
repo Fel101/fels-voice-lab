@@ -73,6 +73,7 @@ EXAMPLE_ID = "0123456789abcdef0123456789abcdef"
 # examples against the patterns and the patterns against the routes serve.py really matches.
 PATH_PARAMS = {
     "character_id": ("A character's id, from `GET /api/cast`.", ID, EXAMPLE_ID),
+    "clip_id": ("A recent clip's id, from `GET /api/recent-clips`.", "[0-9]{15}-[a-f0-9]{12}", "001798067540834-0123456789ab"),
     "identity_id": ("A voice identity's id, from `GET /api/cast`.", ID, EXAMPLE_ID),
     "reference_id": ("A reference recording version's id, from `GET /api/cast`.", ID, EXAMPLE_ID),
     "take_id": ("A take's id: the `X-Take-Id` header of a performance, or an entry of `GET /api/takes`.", ID, EXAMPLE_ID),
@@ -1319,6 +1320,16 @@ ROUTES = [
       body=(F("theme", "string", "`system`, `light`, `dark` or `forest`."),
             F("check_updates", "boolean", "Ask GitHub for a newer release once a day when the page opens."),
             F("language", "string", "A page language offered beside Theme. The default is English (`en`)."))),
+    R("GET", "/api/recent-clips", "Page helpers", "List the last clips made in Model studio, oldest first.", internal=True,
+      reply="`clips`, each with `id`, `created_at`, `request` (what it was made from), `meta` (the line shown under it) and "
+            "`audio_url`."),
+    R("POST", "/api/recent-clips", "Page helpers", "Keep a clip made in Model studio, and drop all but the newest 20.",
+      internal=True, status=201, body_kind="audio", reply="`clip`, as `GET /api/recent-clips` lists it.",
+      metadata=(F("request", "object", "What the clip was made from, with its `engine` and `text`.", True),
+                F("meta", "string", "The line shown under the clip.", True),
+                F("created_at", "integer", "When it was made, in milliseconds since 1970. Default now.")),
+      errors=((413, "The clip is over 64 MiB."),)),
+    R("GET", "/api/recent-clips/{clip_id}/audio", "Page helpers", "Play a recent clip.", internal=True, reply_kind="wav"),
     R("GET", "/api/reference-audio", "Page helpers", "Play a recording from the reference screen by path.", internal=True,
       reply_kind="audio"),
     R("GET", "/api/references", "Page helpers", "List the recordings the reference screen offers.", internal=True),

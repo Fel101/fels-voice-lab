@@ -906,6 +906,65 @@ class GenerateAfterInstallTests(unittest.TestCase):
 
 
 @unittest.skipUnless(BROWSER, "needs headless Microsoft Edge or Google Chrome")
+class RecentClipsPageTests(unittest.TestCase):
+    """The desktop window's browser storage is deleted when it closes, so each page here has a browser profile of its own."""
+
+    OLD_CLIP = """new Promise((resolve, reject) => {
+        const request = indexedDB.open('voice-lab-studio', 1);
+        request.onupgradeneeded = () => request.result.createObjectStore('runs', {keyPath: 'id', autoIncrement: true});
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+            const db = request.result, tx = db.transaction('runs', 'readwrite');
+            tx.objectStore('runs').add({body: {engine: 'kokoro', text: 'Kept by the browser.', speed: 1}, meta: 'an old clip',
+                audio: new Blob([wavHeader(24000, 2400), new Uint8Array(4800)], {type: 'audio/wav'}), createdAt: 1790000000000});
+            tx.oncomplete = () => { db.close(); resolve(true); };
+        };
+    })"""
+    LEFT = """indexedDB.databases().then((all) => !all.length ? 'none' : new Promise((resolve) => {
+        const request = indexedDB.open('voice-lab-studio', 1);
+        request.onsuccess = () => {
+            const count = request.result.transaction('runs').objectStore('runs').count();
+            count.onsuccess = () => { request.result.close(); resolve(count.result); };
+        };
+    }))"""
+    SHOWN = "[...document.querySelectorAll('#hist article .title span')].map((row) => row.textContent).join('|')"
+
+    def test_clips_outlive_the_window_and_the_ones_a_browser_kept_move(self):
+        with tempfile.TemporaryDirectory(prefix="voice-lab-browser-", ignore_cleanup_errors=True) as temp, \
+                mock.patch.object(serve, "discover_kokoro_voices", lambda: ["af_heart"]):
+            server = FlowServer(Path(temp))
+            page = None
+            try:
+                page = DevToolsPage(BROWSER)
+                page.open(server.base + "/#studio")
+                page.wait_until("document.getElementById('engine').value === 'kokoro'")
+                self.assertEqual(page.evaluate(self.LEFT), "none", "a browser with no old clips is given no database")
+                page.evaluate("document.getElementById('text').value = 'Heard before the window closed.'")
+                page.click("#go")
+                page.wait_until("document.querySelectorAll('#hist article').length === 1 && !document.getElementById('go').disabled")
+                self.assertEqual(page.evaluate("document.getElementById('err').textContent"), "")
+                page.close()
+
+                page = DevToolsPage(BROWSER)  # the window opens again, with nothing left in its storage
+                page.open(server.base + "/#library")
+                page.wait_until("document.querySelectorAll('#hist article').length === 1")
+                self.assertIn("Heard before the window closed.", page.evaluate(self.SHOWN))
+                page.wait_until("document.querySelector('#hist audio').readyState > 0")
+                page.evaluate(self.OLD_CLIP)  # as version 1.1.0 left it in a browser
+                page.open(server.base + "/?again#library")
+                page.wait_until("document.querySelectorAll('#hist article').length === 2")
+                newest, oldest = page.evaluate(self.SHOWN).split("|")
+                self.assertIn("Heard before the window closed.", newest)
+                self.assertIn("Kept by the browser.", oldest)
+                self.assertEqual(page.evaluate(self.LEFT), 0, "it moved, and is not moved twice")
+                self.assertEqual(page.problems, [])
+            finally:
+                if page is not None:
+                    page.close()
+                server.close()
+
+
+@unittest.skipUnless(BROWSER, "needs headless Microsoft Edge or Google Chrome")
 class InstallWindowTests(unittest.TestCase):
     def test_stop_with_the_keyboard_and_retry_from_the_model_card(self):
         from voice_lab.engine_install import EngineInstaller

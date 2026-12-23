@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **Clips made in Model studio are still there after you close the window.** **Recent clips** lived in the window's own
+  browser storage, which is deleted when it closes. The last 20 are now kept in the Lab's folder, in `out/recent-clips`,
+  and show in the desktop window and in a browser alike. Clips that a browser still holds move there when you open the
+  page in it. They are not in a backup: save a clip's WAV or make it a Cast voice to keep it.
+- **The menu stays beside the page after an update.** The "Updated to version" note pushed it far below the page on Cast
+  library, Models and other long pages until the note was closed.
+- **Connected apps says at once that NPC Forge and Altera are not running.** It took six seconds.
+
 ## 1.1.0 — 2026-12-08
 
 **From 1.0.4, press Update now** on **System & backups**, or run `update.bat` or the new Setup.exe. It keeps your library
