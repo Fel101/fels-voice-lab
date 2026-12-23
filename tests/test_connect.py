@@ -3,9 +3,11 @@ opening on this Lab's own service when one already runs on its port."""
 
 import json
 import os
+import socket
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
@@ -21,6 +23,7 @@ from voice_lab import desktop  # noqa: E402
 from voice_lab import fels_suite  # noqa: E402
 from voice_lab import lab_address  # noqa: E402
 from voice_lab import serve  # noqa: E402
+from voice_lab.route_groups import system  # noqa: E402
 
 
 def stand_in_app(case, health):
@@ -127,10 +130,27 @@ class ConnectRouteTests(unittest.TestCase):
         )
         old_forge = json.loads((ROOT / "tests" / "suite_vectors.json").read_text("utf-8"))["answers"]["npc-forge-1.0.0"]
         self.enterContext(mock.patch.object(fels_suite, "ask_health", {"http://127.0.0.1:8765": old_forge}.get))
+        self.enterContext(mock.patch.object(system, "_listening", lambda url: True))
         answer = self.service.get_json("/api/system/connected-apps")
         self.assertEqual(answer["apps"]["npc-forge"], {"url": "http://127.0.0.1:8765", "version": "1.0.0", "notes": []})
         self.assertEqual(answer["apps"]["altera"], {"url": None, "version": None, "notes": []})
         self.assertIn("which is not a full path", answer["suite_problem"])
+
+    def test_a_closed_port_is_not_waited_for_and_an_open_one_is_asked(self):
+        with socket.socket() as closed, socket.socket() as listening:
+            closed.bind(("127.0.0.1", 0))  # held, but not listening
+            listening.bind(("127.0.0.1", 0))
+            listening.listen(1)
+            asked = []
+            with mock.patch.object(fels_suite, "ask_health", lambda url: asked.append(url) or {"status": "ok"}):
+                started = time.monotonic()
+                self.assertIsNone(system._ask_if_listening("http://127.0.0.1:%d" % closed.getsockname()[1]))
+                self.assertLess(time.monotonic() - started, 1.5)
+                open_url = "http://127.0.0.1:%d" % listening.getsockname()[1]
+                self.assertEqual(system._ask_if_listening(open_url), {"status": "ok"})
+                self.assertEqual(system._ask_if_listening("http://studio.example:1"), {"status": "ok"})
+                self.assertEqual(system._ask_if_listening("http://127.0.0.1:port"), {"status": "ok"})
+        self.assertEqual(asked, [open_url, "http://studio.example:1", "http://127.0.0.1:port"])
 
 
 class JoiningTests(unittest.TestCase):

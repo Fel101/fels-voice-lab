@@ -2,9 +2,10 @@
 backups, their checks and restores (library_backup.py), cleaning up out/ (housekeeping.py), checking for updates
 (updates.py), Update now (self_update.py), and choosing the library the desktop app opens."""
 
+import socket
 import sys
 from voice_lab import asr_installation
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlsplit
 
 from app_version import APP_NAME, REPOSITORY, VERSION
 from voice_lab.common import LAB, ram_report
@@ -16,6 +17,29 @@ from voice_lab import library_backup
 from voice_lab import system_report
 from voice_lab import updates
 from voice_lab.self_update import UpdateNowError
+
+LISTEN_SECONDS = 0.5
+
+
+def _listening(url):
+    """Whether anything accepts a connection at a local address. A program that runs accepts one at once, however busy it
+    is; Windows keeps trying a closed port for two seconds, which Connected apps would spend on every address it tries."""
+    try:
+        parts = urlsplit(url)
+        host, port = parts.hostname, parts.port or 80
+    except ValueError:
+        return True  # not an address to test here: ask_health says what it makes of it
+    if host not in ("127.0.0.1", "localhost"):
+        return True
+    try:
+        socket.create_connection((host, port), timeout=LISTEN_SECONDS).close()
+    except OSError:
+        return False
+    return True
+
+
+def _ask_if_listening(url):
+    return fels_suite.ask_health(url) if _listening(url) else None
 
 
 def register(router, lab):
@@ -138,7 +162,7 @@ def register(router, lab):
     def connected_apps(self, parsed, req):
         apps = {}
         for app in ("npc-forge", "altera"):
-            found = fels_suite.find_app(app)
+            found = fels_suite.find_app(app, _ask_if_listening)
             health = found["health"]
             version = None
             if health is not None:
