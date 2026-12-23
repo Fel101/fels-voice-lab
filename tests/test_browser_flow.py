@@ -843,6 +843,38 @@ class EmptyLibraryPageTests(unittest.TestCase):
 
 
 @unittest.skipUnless(BROWSER, "needs headless Microsoft Edge or Google Chrome")
+class UpdateNoteLayoutTests(unittest.TestCase):
+    def test_the_note_after_an_update_leaves_the_menu_beside_the_page(self):
+        """The note once took the menu's row, which is as tall as the page: on Models the menu began 4,900 pixels down."""
+        # From the top of the page: scrolled down, the menu stays in view and is measured there.
+        top = "window.scrollTo(0, 0), Math.round(document.querySelector('%s').getBoundingClientRect().top)"
+        with tempfile.TemporaryDirectory(prefix="voice-lab-browser-", ignore_cleanup_errors=True) as temp:
+            server = FlowServer(Path(temp))
+            server.server.RequestHandlerClass.lab.updater.notice = lambda: None  # whatever this Lab's last update left
+            page = None
+            try:
+                page = DevToolsPage(BROWSER)
+                page.open(server.base + "/#models")
+                page.wait_until("!$('models').hidden && document.querySelectorAll('#modelOverview > *').length > 0")
+                menu, models = page.evaluate(top % ".workspace-nav"), page.evaluate(top % "#models")
+                self.assertEqual(menu, models, "without the note")
+                page.evaluate("$('updateNoticeTitle').textContent = 'Updated', $('updateNotice').hidden = false")
+                self.assertGreater(page.evaluate("$('models').offsetHeight"), 600, "a page long enough to show it")
+                note = page.evaluate("$('updateNotice').offsetHeight")
+                self.assertLess(note, 300)
+                self.assertGreater(page.evaluate(top % ".workspace-nav"), menu)
+                self.assertLess(page.evaluate(top % ".workspace-nav"), menu + note + 60)
+                self.assertEqual(page.evaluate(top % ".workspace-nav"), page.evaluate(top % "#models"))
+                page.evaluate("$('updateNotice').hidden = true")  # not its button, which would dismiss this Lab's own note
+                self.assertEqual(page.evaluate(top % ".workspace-nav"), menu)
+                self.assertEqual(page.problems, [])
+            finally:
+                if page is not None:
+                    page.close()
+                server.close()
+
+
+@unittest.skipUnless(BROWSER, "needs headless Microsoft Edge or Google Chrome")
 class GenerateAfterInstallTests(unittest.TestCase):
     def test_a_page_opened_before_kokoro_was_installed_speaks_once_it_is(self):
         installed = []  # the Kokoro voices on disk: none while the page opens, two once the installer has run

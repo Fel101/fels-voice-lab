@@ -192,7 +192,9 @@ pre { white-space:pre-wrap; }
   .speed-table th, .speed-table td { padding-inline:4px; overflow-wrap:anywhere; }
 }
 .workflow-note { background:var(--soft); border-radius:10px; padding:16px 18px; margin:20px 0; }
-.update-notice { margin:12px 0 0; }
+/* A row of its own under the header. The menu and the page then share the row below it: .workspace is held in row 2. */
+.update-notice { grid-column:1/-1; margin:12px 0 0; }
+.workspace-ready .update-notice:not([hidden]) ~ .workspace { grid-row:3; }
 .update-advice { margin:8px 0; padding-left:20px; }
 .update-advice li { margin:6px 0; }
 .update-advice button { margin-left:8px; }
