@@ -10,7 +10,7 @@
   page in it. They are not in a backup: save a clip's WAV or make it a Cast voice to keep it.
 - **The menu stays beside the page after an update.** The "Updated to version" note pushed it far below the page on Cast
   library, Models and other long pages until the note was closed.
-- **Connected apps says at once that NPC Forge and Altera are not running.** It took six seconds.
+- **Connected apps finds out sooner that NPC Forge and Altera are not running:** in under two seconds instead of six.
 
 ## 1.1.0 — 2026-12-08
 

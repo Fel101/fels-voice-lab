@@ -686,7 +686,7 @@ retaining offline use.
 
 **Recent clips** keeps the last 20 clips made in **Model studio**, with their text and
 settings, in the library's `out/recent-clips` folder. They are still there when the
-window opens again. An older clip goes when a new one is made, and none of them is in a
+window opens again. Only the newest 20 stay, and none of them is in a
 backup, so save a clip's WAV or make it a Cast voice to keep it. To remove them all, close
 the Lab and delete that folder. Clips that an older version kept in your browser move there
 the first time you open the page in that browser. Saved voice recordings, takes, scenes and

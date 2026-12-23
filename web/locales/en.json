@@ -706,7 +706,7 @@
     "books.play_m4b": "Play M4B",
     "books.verify_export": "Verify export",
     "library.recent_clips": "Recent clips",
-    "library.your_latest_20_studio_generations": "Your latest 20 Model studio clips, kept in the Lab's folder on this computer. An older clip goes when a new one is made: to keep one, save its WAV or make it a Cast voice. Character takes are saved separately in Perform lines and Scenes.",
+    "library.your_latest_20_studio_generations": "Your latest 20 Model studio clips, kept in the Lab's folder on this computer. Only the newest 20 stay: to keep a clip for good, save its WAV or make it a Cast voice. Character takes are saved separately in Perform lines and Scenes.",
     "library.generate_a_clip_in_model": "Generate a clip in Model studio to hear it here.",
     "models.models_features": "Models & features",
     "models.each_card_is_a_voice": "Each card is a voice model. Press Install on a model the app can install itself, and Test to check that an installed model speaks on this computer: the test loads it and speaks one short sentence. Models the app cannot install yet are listed under More models, with what each one needs.",

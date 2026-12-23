@@ -706,7 +706,7 @@
     "books.play_m4b": "Reproducir M4B",
     "books.verify_export": "Verificar exportación",
     "library.recent_clips": "Clips recientes",
-    "library.your_latest_20_studio_generations": "Tus últimos 20 clips del Estudio de modelos, guardados en la carpeta del Lab en este ordenador. Cada clip nuevo sustituye al más antiguo: para conservar uno, guarda su WAV o conviértelo en una voz del reparto. Las tomas de los personajes se guardan por separado en Interpretar líneas y Escenas.",
+    "library.your_latest_20_studio_generations": "Tus últimos 20 clips del Estudio de modelos, guardados en la carpeta del Lab en este ordenador. Solo quedan los 20 más nuevos: para conservar un clip, guarda su WAV o conviértelo en una voz del reparto. Las tomas de los personajes se guardan por separado en Interpretar líneas y Escenas.",
     "library.generate_a_clip_in_model": "Generar un clip en Estudio de modelos para escucharlo aquí.",
     "models.models_features": "Modelos y funciones",
     "models.each_card_is_a_voice": "Cada tarjeta es un modelo de voz. Presiona Instalar en un modelo que la app puede instalarse sola, y Prueba para verificar que un modelo instalado hable en esta computadora: la prueba carga el modelo y habla una frase corta. Los modelos que la app no puede instalar aún se listan bajo Más modelos, con lo que cada uno necesita.",
