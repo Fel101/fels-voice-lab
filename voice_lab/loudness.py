@@ -61,6 +61,22 @@ def measure(audio, sample_rate):
     return record
 
 
+def hold_true_peak(audio, sample_rate, ceiling):
+    """The audio with its true peak at or under `ceiling` dBTP, and the gain in dB (zero or less) it took after limiting.
+    Soft-knee limiting leaves samples below the knee untouched; the rebuilt peak is read again afterwards."""
+    limit = 10 ** ((ceiling - 0.03) / 20)
+    knee = limit * 0.83
+    amplitude = np.abs(audio)
+    excess = np.maximum(amplitude - knee, 0)
+    limited = np.minimum(amplitude, knee) + (limit - knee) * np.tanh(excess / (limit - knee))
+    audio = np.copysign(limited, audio)
+    peak = measure(audio, sample_rate)["true_peak_dbtp"]
+    if peak is None or peak <= ceiling - 0.02:
+        return audio, 0.0
+    reduction = ceiling - 0.03 - peak
+    return audio * 10 ** (reduction / 20), reduction
+
+
 def measure_file(path):
     audio, rate = sf.read(path, dtype="float32", always_2d=True)
     return measure(audio, rate)

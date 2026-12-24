@@ -127,17 +127,7 @@ def master(root, raw, settings):
     audio *= 10 ** (gain / 20)
     reduction = 0.0
     if limit:
-        limit_amplitude = 10 ** ((ceiling - 0.03) / 20)
-        # Soft-knee limiting leaves samples below the knee untouched. Verify the rebuilt peak afterwards.
-        knee = limit_amplitude * 0.83
-        amplitude = np.abs(audio)
-        excess = np.maximum(amplitude - knee, 0)
-        limited = np.minimum(amplitude, knee) + (limit_amplitude - knee) * np.tanh(excess / (limit_amplitude - knee))
-        audio = np.copysign(limited, audio)
-        peak = loudness.measure(audio, rate)["true_peak_dbtp"]
-        if peak is not None and peak > ceiling - 0.02:
-            reduction = ceiling - 0.03 - peak
-            audio *= 10 ** (reduction / 20)
+        audio, reduction = loudness.hold_true_peak(audio, rate, ceiling)
     precision = settings.get("precision", "PCM_24")
     if precision != "FLOAT" and np.max(np.abs(audio)) >= 1:
         raise ValueError("The result would clip in PCM. Reduce gain or enable the true-peak limiter.")

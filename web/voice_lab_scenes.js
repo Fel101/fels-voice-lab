@@ -2226,6 +2226,7 @@ function exportRequest() {
     fade_out_ms: exportNumber('exportFadeOut', LabText.t('scenes.fade_out')) || 0,
     loudness_lufs: lufs,
     loudness_true_peak: lufs === null ? null : exportNumber('exportTruePeak', LabText.t('scenes.true_peak')),
+    loudness_match: $('exportLoudnessMatch').value,
     limiter_dbfs: exportNumber('exportLimiter', LabText.t('scenes.limiter_ceiling')),
   };
 }

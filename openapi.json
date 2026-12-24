@@ -8880,11 +8880,15 @@
                   },
                   "loudness_lufs": {
                     "type": "number",
-                    "description": "Normalize each clip to this loudness."
+                    "description": "Bring each clip to this loudness with one gain, which the manifest records."
                   },
                   "loudness_true_peak": {
                     "type": "number",
                     "description": "True-peak ceiling with `loudness_lufs`. Default -1."
+                  },
+                  "loudness_match": {
+                    "type": "string",
+                    "description": "`line` (default): every line reaches the target. `scene`: the scene does, and its lines keep their differences."
                   },
                   "limiter_dbfs": {
                     "type": "number",
@@ -9066,11 +9070,15 @@
                   },
                   "loudness_lufs": {
                     "type": "number",
-                    "description": "Normalize each clip to this loudness."
+                    "description": "Bring each clip to this loudness with one gain, which the manifest records."
                   },
                   "loudness_true_peak": {
                     "type": "number",
                     "description": "True-peak ceiling with `loudness_lufs`. Default -1."
+                  },
+                  "loudness_match": {
+                    "type": "string",
+                    "description": "`line` (default): every line reaches the target. `scene`: the scene does, and its lines keep their differences."
                   },
                   "limiter_dbfs": {
                     "type": "number",

@@ -624,7 +624,9 @@ fieldset.workflow-controls { border:0; padding:0; margin:0; min-width:0; }
       <label class="field compact">{{ui:scenes.fade_out_ms}}<input id="exportFadeOut" type="number" min="0" step="1" value="0"></label></div>
     <div class="row"><label class="field compact">{{ui:scenes.loudness_target_lufs_blank_off}}<input id="exportLufs" type="number" min="-70" max="-5" step="0.1"></label>
       <label class="field compact">{{ui:scenes.true_peak_dbtp}}<input id="exportTruePeak" type="number" min="-9" max="0" step="0.1" value="-1"></label>
+      <label class="field compact">{{ui:scenes.loudness_match}}<select id="exportLoudnessMatch"><option value="line">{{ui:scenes.match_each_line}}</option><option value="scene">{{ui:scenes.match_the_scene}}</option></select></label>
       <label class="field compact">{{ui:scenes.limiter_ceiling_dbfs_blank_off}}<input id="exportLimiter" type="number" min="-24" max="0" step="0.1"></label></div>
+    <p class="meta">{{ui:scenes.loudness_target_help}}</p>
     <div class="cast-actions"><button type="button" id="exportPreview">{{ui:scenes.check_what_goes_in}}</button><button class="go" type="button" id="exportCreate">{{ui:scenes.create_package}}</button></div>
     <p id="exportError" role="alert"></p><p class="meta" id="exportStatus"></p>
     <pre id="exportLog" class="meta" style="white-space:pre-wrap"></pre>
@@ -1109,7 +1111,7 @@ fieldset.workflow-controls { border:0; padding:0; margin:0; min-width:0; }
 <div id="backupList" class="take"></div>
 <h4>{{ui:system.where_backups_go}}</h4>
 <div class="row"><label class="field compact">{{ui:system.save_backups_in}}<select id="backupPlace"></select></label>
-  <label class="field compact" id="backupPathWrap" hidden>{{ui:system.folder_full_path}}<input id="backupPath" type="text" maxlength="400" autocomplete="off" spellcheck="false"></label></div>
+  <label class="field compact" id="backupPathWrap" hidden>{{ui:system.folder_full_path}}<input id="backupPath" type="text" style="min-width:min(34rem,85vw)" maxlength="400" autocomplete="off" spellcheck="false"></label></div>
 <div class="row"><label class="field compact">{{ui:system.back_up_by_itself}}<select id="backupEvery"><option value="off">{{ui:system.never}}</option><option value="day">{{ui:system.every_day}}</option><option value="week">{{ui:system.every_week}}</option></select></label>
   <label class="field compact" id="backupKeepWrap">{{ui:system.keep_the_last}}<input id="backupKeep" type="number" min="1" max="30" step="1" value="5"></label>
   <button type="button" id="backupPlanSave">{{ui:system.save_these_choices}}</button></div>

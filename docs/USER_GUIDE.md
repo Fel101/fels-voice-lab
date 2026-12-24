@@ -357,6 +357,14 @@ honours it plays exactly the take's length; one that does not adds a few tens of
 the start, and captions follow the take, not that silence.
 Verifying a package checks each file's codec as well as its hash.
 
+A **Loudness target** makes the files play at the level you choose, such as -16 LUFS for a podcast or a game. **Each line**
+brings every line to the target, whichever voice or model made it, and builds the scene from those. **The whole scene** gives
+all of it one gain, so a whisper stays quieter than a shout. Each file gets a single gain from its first sample to its last,
+and peaks that would pass the **True peak** are limited. The manifest says what each file measured, the gain it got and what it
+measures now, and the log names lines that could not get within 0.5 LUFS, such as a one-word line too short to measure. The
+copies of your takes and `scene-mix-raw.wav` stay as they are. The manifest also lists the trim, silence, fades and gain of
+every edited take in the package.
+
 ### Timed scenes from subtitle files
 
 In **Scenes & batch**, open **Import a script** and choose a UTF-8 `.srt` or `.vtt` file under **Script or subtitle file**.

@@ -15,10 +15,15 @@
 - **Backups on another drive.** Choose the drive or folder every new backup goes to.
 - **Delete a backup from the page.** **Delete…** asks first and moves that file to the Recycle Bin. (#18)
 - **The service log on the page.** **System & backups** shows its last lines, with your home folder left out. (#19)
+- **Exported lines that play equally loud.** With a loudness target, choose whether **each line** reaches it or **the whole
+  scene** does, which keeps a whisper quieter than a shout. The manifest names the target and the gain each file got. (#11)
+- **An export names the edits.** The manifest lists the trim, silence, fades and gain of every edited take it holds. (#15)
 - **Retire a whole character.** **Retire character…** and **Restore character** are beside its notes in Cast.
 
 ### Changed
 
+- **A loudness target now applies one gain to each file.** It used FFmpeg's `loudnorm` filter, which kept changing the level
+  within a line and wrote a 24 kHz line as a 192 kHz file. The sample rate now stays as it was.
 - **Cast says what a voice is waiting for.** A voice you have not approved says so, and that other apps cannot use it until
   then, instead of "Ready to use". A recording nobody has rated says **No licence rating yet**, not "Not cleared", which is
   a rating.

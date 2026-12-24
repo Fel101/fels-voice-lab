@@ -1177,8 +1177,10 @@ ROUTES = [
             F("trim_start_seconds", "number", "Cut from the start of each clip."),
             F("trim_end_seconds", "number", "Cut from the end of each clip."),
             F("fade_in_ms", "integer", "Fade in."), F("fade_out_ms", "integer", "Fade out."),
-            F("loudness_lufs", "number", "Normalize each clip to this loudness."),
+            F("loudness_lufs", "number", "Bring each clip to this loudness with one gain, which the manifest records."),
             F("loudness_true_peak", "number", "True-peak ceiling with `loudness_lufs`. Default -1."),
+            F("loudness_match", "string", "`line` (default): every line reaches the target. `scene`: the scene does, and its "
+                                          "lines keep their differences."),
             F("limiter_dbfs", "number", "Peak limiter ceiling.")),
       reply="`dry_run` and `log`: the plan, line by line."),
     R("POST", "/api/exports", "Exports", "Write an export package. An existing package is never overwritten.", status=201,
@@ -1190,8 +1192,10 @@ ROUTES = [
             F("trim_start_seconds", "number", "Cut from the start of each clip."),
             F("trim_end_seconds", "number", "Cut from the end of each clip."),
             F("fade_in_ms", "integer", "Fade in."), F("fade_out_ms", "integer", "Fade out."),
-            F("loudness_lufs", "number", "Normalize each clip to this loudness."),
+            F("loudness_lufs", "number", "Bring each clip to this loudness with one gain, which the manifest records."),
             F("loudness_true_peak", "number", "True-peak ceiling with `loudness_lufs`. Default -1."),
+            F("loudness_match", "string", "`line` (default): every line reaches the target. `scene`: the scene does, and its "
+                                          "lines keep their differences."),
             F("limiter_dbfs", "number", "Peak limiter ceiling.")),
       reply="`ok`, `export` (the package's summary) and `log`.",
       errors=((409, "Another package is still being written."),)),

@@ -18,6 +18,7 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path, PurePath
@@ -30,6 +31,7 @@ from scipy.signal import resample_poly
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from voice_lab import export_level  # noqa: E402  one measured gain per clip for a loudness target
 from voice_lab import ffmpeg_tools  # noqa: E402  finding FFmpeg and what this build can encode
 from voice_lab import synthetic_label  # noqa: E402  the AI-generated speech label every delivered file carries
 from voice_lab import timed_scene  # noqa: E402  the same mixer used for timed previews
@@ -63,7 +65,7 @@ CSV_FIELDS = [
     "source_audio_sha256", "output_path", "output_sha256", "codec", "sample_rate",
     "channels", "duration_seconds", "reference_version_id", "reference_provenance_json",
     "model_json", "runtime_json", "take_settings_json", "license_json", "processing_steps_json", "text",
-    "licence_rating", "licence_reason",
+    "licence_rating", "licence_reason", "take_edits_json",
 ]
 
 
@@ -261,6 +263,8 @@ def load_takes(root, scene):
                 actual_hash = sha256_file(media)
                 if actual_hash != take["audio_sha256"]:
                     raise ExportError(f"Selected take {take_id} source hash does not match Cast.")
+                edit = take.pop("edit_json", "")  # a Cast database from before take edits has no such column
+                take["edit"] = json.loads(edit) if edit else None
                 take["media_path"] = media
                 take["source_hash_verified"] = actual_hash
                 take["segment_id"] = segment_id
@@ -345,17 +349,13 @@ def ffmpeg_filters(args, duration):
         if fade > output_duration:
             raise ExportError("Fade-out duration cannot exceed the trimmed clip duration.")
         filters.append(f"afade=t=out:st={output_duration - fade:.6f}:d={fade:.6f}")
-    if args.loudness_lufs is not None:
-        filters.append(
-            f"loudnorm=I={args.loudness_lufs:.2f}:TP={args.loudness_true_peak:.2f}:LRA=11"
-        )
     if args.limiter_dbfs is not None:
         limit = 10 ** (args.limiter_dbfs / 20.0)
         filters.append(f"alimiter=limit={limit:.9f}:level=false")
     return filters, output_duration
 
 
-def processing_steps(args, fmt, output_duration):
+def processing_steps(args, fmt, output_duration, level=None):
     steps = [f"FFmpeg transcode to {fmt.upper()}"]
     if args.output_rate:
         steps.append(f"resample to {args.output_rate} Hz")
@@ -367,11 +367,8 @@ def processing_steps(args, fmt, output_duration):
         steps.append(f"fade in over {args.fade_in_ms} ms")
     if args.fade_out_ms:
         steps.append(f"fade out over {args.fade_out_ms} ms")
-    if args.loudness_lufs is not None:
-        steps.append(
-            f"FFmpeg loudnorm target {args.loudness_lufs:.2f} LUFS, "
-            f"{args.loudness_true_peak:.2f} dBTP"
-        )
+    if level is not None:
+        steps.append(export_level.step(level))
     if args.limiter_dbfs is not None:
         steps.append(f"FFmpeg alimiter ceiling {args.limiter_dbfs:.2f} dBFS")
     return steps, output_duration
@@ -563,13 +560,25 @@ def line_fit(duration_seconds, target_ms):
     return fit_status(duration_seconds, target_ms / 1000.0)
 
 
-def make_scene_mix(root, selected, output_path, timeline=None):
+def line_audio(item):
+    """A line's selected takes one after another at the first take's sample rate, as its line file holds them."""
+    rate = item["takes"][0]["probe"]["sample_rate"]
+    return np.concatenate([resample_audio(*read_audio_mono(take["media_path"]), rate) for take in item["takes"]]), rate
+
+
+def make_scene_mix(root, selected, output_path, timeline=None, factors=None):
+    """Assemble the scene. `factors` turns each line up or down by its own factor first; the raw mix has none."""
+
+    def samples(item, take):
+        audio, rate = read_audio_mono(take["media_path"])
+        return (audio * np.float32(factors[item["line"]["line_id"]]) if factors else audio), rate
+
     output_rate = timed_scene.SAMPLE_RATE if timeline else selected[0]["takes"][0]["probe"]["sample_rate"]
     timing = None
     if timeline:
         tracks = (
             (item["line"], [
-                timed_scene.resample_take(*read_audio_mono(take["media_path"])) for take in item["takes"]
+                timed_scene.resample_take(*samples(item, take)) for take in item["takes"]
             ]) for item in selected
         )
         try:
@@ -595,8 +604,7 @@ def make_scene_mix(root, selected, output_path, timeline=None):
                 current_sample += silence
             line_start_sample = current_sample
             for take in item["takes"]:
-                audio, source_rate = read_audio_mono(take["media_path"])
-                audio = resample_audio(audio, source_rate, rate)
+                audio = resample_audio(*samples(item, take), rate)
                 parts.append(audio)
                 current_sample += len(audio)
             line_samples = current_sample - line_start_sample
@@ -706,6 +714,8 @@ def run_preflight(args):
         raise ExportError("--loudness-lufs must be between -70 and -5 LUFS.")
     if args.loudness_true_peak is not None and not -9 <= args.loudness_true_peak <= 0:
         raise ExportError("--loudness-true-peak must be between -9 and 0 dBTP.")
+    if getattr(args, "loudness_match", "line") not in export_level.MATCH:
+        raise ExportError("--loudness-match must be line or scene.")
     if args.limiter_dbfs is not None and not -24 <= args.limiter_dbfs <= 0:
         raise ExportError("--limiter-dbfs must be between -24 and 0 dBFS.")
     if args.trim_start_seconds or args.trim_end_seconds or args.fade_in_ms or args.fade_out_ms or args.loudness_lufs is not None or args.limiter_dbfs is not None:
@@ -717,7 +727,7 @@ def run_preflight(args):
 
 
 def _asset_record(*, root, asset_type, scene, line=None, take=None, output_path, output_hash,
-                  media, processing_steps, source_hash=None, licence=None):
+                  media, processing_steps, source_hash=None, licence=None, level=None):
     model = (take or {}).get("model", {})
     engine_id = (take or {}).get("engine_id") or ""
     reference = reference_provenance(root, take) if take else {}
@@ -741,6 +751,13 @@ def _asset_record(*, root, asset_type, scene, line=None, take=None, output_path,
         "model": model,
         "runtime": model.get("runtime") or model.get("backend") or {},
         "take_settings": (take or {}).get("settings"),
+        # How each edited take here was made from its parent: the trim, silence, fades and gain of voice_lab/take_edit.py.
+        "take_edits": {
+            part["id"]: {"parent_take_id": part.get("parent_take_id"), **part["edit"]}
+            for part in ((line or {}).get("_takes") or ([take] if take else []))
+            if part.get("edit")
+        },
+        **({"loudness": level} if level is not None else {}),
         "reference_provenance": reference,
         "license": license_profile(engine_id, model, reference),
         "licence": licence or take["licence"],
@@ -775,6 +792,7 @@ def write_manifest_csv(path, records):
                 "take_settings_json": json.dumps(row.get("take_settings"), ensure_ascii=False, sort_keys=True),
                 "selected_take_ids_json": json.dumps(row.get("selected_take_ids", []), ensure_ascii=False),
                 "license_json": json.dumps(row.get("license"), ensure_ascii=False, sort_keys=True),
+                "take_edits_json": json.dumps(row.get("take_edits") or {}, ensure_ascii=False, sort_keys=True),
                 "licence_rating": row["licence"]["rating"],
                 "licence_reason": row["licence"]["reason"],
                 "processing_steps_json": json.dumps(row.get("processing_steps"), ensure_ascii=False),
@@ -814,7 +832,17 @@ def export_package(args):
     line_audio_sources = []
     line_outputs = {}
     take_original_paths = {}
+    scratch = tempfile.TemporaryDirectory(prefix="voice-lab-export-", ignore_cleanup_errors=True)
     try:
+        scene_dir = destination / "scene"
+        scene_mix_path = scene_dir / "scene-mix-raw.wav"
+        scene_timing = make_scene_mix(root, selected, scene_mix_path, scene.get("timeline"))
+        levels = None
+        if args.loudness_lufs is not None:
+            levels = export_level.Levels(
+                args.loudness_lufs, args.loudness_true_peak, getattr(args, "loudness_match", "line"),
+                trim=(args.trim_start_seconds, args.trim_end_seconds), folder=scratch.name)
+            levels.plan([(item["line"]["line_id"], *line_audio(item)) for item in selected], read_audio_mono(scene_mix_path))
         char_folders = {}
         # The phoneme rules for aligned English takes live in Kokoro's environment: one call there covers every line.
         prime_for_takes([take for item in selected for take in item["takes"]])
@@ -856,12 +884,7 @@ def export_package(args):
                 source_probe = item["takes"][0]["probe"]
                 line_source_steps = ["selected take WAV used as the one-line source"]
             else:
-                source_rate = item["takes"][0]["probe"]["sample_rate"]
-                line_parts = []
-                for seg_take in item["takes"]:
-                    audio, rate = read_audio_mono(seg_take["media_path"])
-                    line_parts.append(resample_audio(audio, rate, source_rate))
-                assembled = np.concatenate(line_parts)
+                assembled, source_rate = line_audio(item)
                 line_source = destination / "derived" / "line-sources" / "characters" / char_folder / f"{stub}.wav"
                 write_pcm16(line_source, assembled, source_rate)
                 source_probe = probe_media(line_source, args.ffprobe)
@@ -906,13 +929,18 @@ def export_package(args):
                     "status": "written", "timing_source": track["timing"]["source"], "path": track_output}
             else:
                 line_outputs[line["line_id"]]["lip_sync"] = {"status": "not_written", "reason": track_reason}
+            level = None
+            delivered_from = line_source
+            if levels is not None:
+                delivered_from, level = levels.line(line["line_id"], line_source)
+                line_outputs[line["line_id"]]["loudness"] = level
             for fmt in formats:
                 extension, _ = FORMAT_CONFIG[fmt]
                 output_name = f"{stub}{extension}"
                 out_path = destination / "deliverables" / fmt / "characters" / char_folder / output_name
-                output_duration = transcode(args.ffmpeg, line_source, out_path, fmt, args, source_probe)
+                output_duration = transcode(args.ffmpeg, delivered_from, out_path, fmt, args, source_probe)
                 media = probe_media(out_path, args.ffprobe)
-                proc_steps, _ = processing_steps(args, fmt, output_duration)
+                proc_steps, _ = processing_steps(args, fmt, output_duration, level)
                 line_record = dict(line)
                 line_record["_takes"] = item["takes"]
                 records.append(_asset_record(
@@ -921,7 +949,7 @@ def export_package(args):
                     output_path=out_path.relative_to(destination).as_posix(),
                     output_hash=sha256_file(out_path), media=media,
                     processing_steps=line_source_steps + proc_steps,
-                    licence=line_licence,
+                    licence=line_licence, level=level,
                     source_hash=start_take["audio_sha256"] if len(item["takes"]) == 1 else None,
                 ))
                 line_outputs[line["line_id"]]["deliverables"][fmt] = out_path.relative_to(destination).as_posix()
@@ -941,9 +969,6 @@ def export_package(args):
             transcript_line = " ".join(line["text"].split()) if scene.get("timeline") else line["text"]
             transcripts.append(f"{char_name}\t{line['line_id']}\t{transcript_line}")
 
-        scene_dir = destination / "scene"
-        scene_mix_path = scene_dir / "scene-mix-raw.wav"
-        scene_timing = make_scene_mix(root, selected, scene_mix_path, scene.get("timeline"))
         scene_probe = probe_media(scene_mix_path, args.ffprobe)
         scene_licence = worst_licence(*(take["licence"] for item in selected for take in item["takes"]))
         scene_license_profiles = {}
@@ -966,19 +991,27 @@ def export_package(args):
         scene_record["line_selections"] = selected_map
         scene_record["license_profiles"] = scene_license_profiles
         records.append(scene_record)
+        scene_level, scene_source, scene_step = None, scene_mix_path, "source: raw scene mix"
+        if levels is not None:
+            factors = levels.scene_factors()
+            if factors:
+                scene_source = Path(scratch.name) / "scene-lines-matched.wav"
+                make_scene_mix(root, selected, scene_source, scene.get("timeline"), factors)
+                scene_step = "source: the scene assembled again with each line at its own gain"
+            scene_source, scene_level = levels.scene(scene_source)
         for fmt in formats:
             extension, _ = FORMAT_CONFIG[fmt]
             out_path = scene_dir / f"scene-mix{extension}"
-            output_duration = transcode(args.ffmpeg, scene_mix_path, out_path, fmt, args, scene_probe)
+            output_duration = transcode(args.ffmpeg, scene_source, out_path, fmt, args, scene_probe)
             media = probe_media(out_path, args.ffprobe)
-            proc_steps, _ = processing_steps(args, fmt, output_duration)
+            proc_steps, _ = processing_steps(args, fmt, output_duration, scene_level)
             record = _asset_record(
                 root=root,
                 asset_type=f"scene_mix_{fmt}", scene=scene, line=None, take=None,
                 output_path=out_path.relative_to(destination).as_posix(),
                 output_hash=sha256_file(out_path), media=media,
-                processing_steps=["source: raw scene mix"] + proc_steps,
-                licence=scene_licence,
+                processing_steps=[scene_step] + proc_steps,
+                licence=scene_licence, level=scene_level,
             )
             record["selected_take_ids"] = scene_record["selected_take_ids"]
             record["line_selections"] = selected_map
@@ -1094,8 +1127,11 @@ def export_package(args):
                 "fade_out_ms": args.fade_out_ms,
                 "loudness_lufs": args.loudness_lufs,
                 "loudness_true_peak_dbtp": args.loudness_true_peak,
+                "loudness_match": levels.match if levels is not None else None,
                 "limiter_dbfs": args.limiter_dbfs,
             },
+            # The target, and the one gain each line and the scene mix were given to reach it (voice_lab/export_level.py).
+            **({"loudness": levels.report()} if levels is not None else {}),
             # Every delivered file and the scene mix carry this comment (synthetic_label.py); verify checks it is there.
             "synthetic_label": synthetic_label.comment(),
             "timing": {
@@ -1128,6 +1164,8 @@ def export_package(args):
         print(f"Export complete: {destination}")
         print(f"Scene lines: {len(selected)}; original take WAVs: {sum(len(i['takes']) for i in selected)}")
         print(f"Deliverables: {len(selected) * len(formats)} line files + {len(formats)} scene mixes")
+        if levels is not None:
+            print(levels.summary())
         print(f"Scene mix: {scene_mix_path} ({scene_probe['duration_seconds']:.3f}s, {scene_probe['sample_rate']} Hz)")
         for char_id, char_folder in char_folders.items():
             count = sum(item["line"]["character_id"] == char_id for item in selected)
@@ -1136,6 +1174,8 @@ def export_package(args):
         marker = destination / "INCOMPLETE.txt"
         marker.write_text(f"Export stopped with {type(exc).__name__}: {exc}\n", encoding="utf-8")
         raise
+    finally:
+        scratch.cleanup()
 
 
 def verify_export(args):
@@ -1279,8 +1319,10 @@ def verify_export(args):
 def add_processing_arguments(parser):
     parser.add_argument("--wav-precision", choices=WAV_CODECS, default="PCM_16", help="Encoding for WAV deliverables.")
     parser.add_argument("--output-rate", type=int, help="Explicit deliverable sample rate, 8000–192000 Hz.")
-    parser.add_argument("--loudness-lufs", type=float, help="Explicit FFmpeg loudnorm target, -70 through -5 LUFS.")
-    parser.add_argument("--loudness-true-peak", type=float, help="Loudnorm true-peak target; requires --loudness-lufs (defaults to -1 dBTP).")
+    parser.add_argument("--loudness-lufs", type=float, help="Bring each clip to this loudness with one gain, -70 through -5 LUFS.")
+    parser.add_argument("--loudness-true-peak", type=float, help="The highest true peak a clip may have after that gain; requires --loudness-lufs (defaults to -1 dBTP).")
+    parser.add_argument("--loudness-match", choices=export_level.MATCH, default="line",
+                        help="line: every line reaches the target. scene: the scene does, and its lines keep their differences.")
     parser.add_argument("--limiter-dbfs", type=float, help="Explicit FFmpeg limiter ceiling, -24 through 0 dBFS.")
     parser.add_argument("--trim-start-seconds", type=float, default=0.0, help="Explicitly trim this amount from each line's start.")
     parser.add_argument("--trim-end-seconds", type=float, default=0.0, help="Explicitly trim this amount from each line's end.")

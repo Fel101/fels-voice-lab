@@ -23,6 +23,7 @@ sys.path.insert(0, str(ROOT))
 from voice_lab import export_panel
 from voice_lab import ffmpeg_tools
 from voice_lab import lipsync
+from voice_lab import loudness
 from voice_lab import serve
 from voice_lab.cast_store import CastStore
 from tools import scene_export
@@ -289,6 +290,77 @@ class ExportPackageTests(ExportPanelBase):
         with self.assertRaisesRegex(ValueError, "already exists"):
             export_panel.run(self.root, req)
         self.assertTrue(export_panel.verify(self.root, folder)["ok"], "a refused overwrite must leave the package intact")
+
+    def level_lines(self, scene_id, gains):
+        """Choose, for each line, an edit of its take with this much gain."""
+        takes = {}
+        for line, gain in zip(self.scenes.get_scene(scene_id)["lines"], gains, strict=True):
+            segment = line["segments"][0]["id"]
+            parent = (line.get("selected_takes") or {}).get(segment) or line["selected_take_id"]
+            take, _again = self.cast.create_edited_take(parent, {"gain_db": gain})
+            self.scenes.select_take(scene_id, line["line_id"], take["id"], segment)
+            takes[line["line_id"]] = (take["id"], parent)
+        return takes
+
+    def package(self, scene_id, name, **request):
+        made = export_panel.run(self.root, {"scene_id": scene_id, "formats": ["wav"], "name": name, **request})
+        folder = self.root / "out" / "exports" / made["export"]["name"]
+        self.assertTrue(export_panel.verify(self.root, made["export"]["name"])["ok"])
+        return folder, json.loads((folder / "manifest.json").read_text(encoding="utf-8")), made["log"]
+
+    def test_a_loudness_target_gives_each_line_or_the_scene_one_gain_and_the_manifest_says_which(self):
+        scene_id = self.render_selected_scene()
+        takes = self.level_lines(scene_id, (-3.0, -15.0))
+
+        def heard(folder, manifest):
+            lines = {
+                row["line_id"]: loudness.measure_file(folder / row["output_path"])
+                for row in manifest["assets"]
+                if row["asset_type"] == "line_deliverable_wav"
+            }
+            return lines, loudness.measure_file(folder / "scene" / "scene-mix.wav")
+
+        plain, manifest, _log = self.package(scene_id, "plain")
+        before, _scene = heard(plain, manifest)
+        apart = before["line-001"]["integrated_lufs"] - before["line-002"]["integrated_lufs"]
+        self.assertGreater(apart, 9)
+        self.assertNotIn("loudness", manifest)
+
+        folder, manifest, log = self.package(scene_id, "matched", loudness_lufs=-20)
+        lines, scene = heard(folder, manifest)
+        for reading in (*lines.values(), scene):
+            self.assertAlmostEqual(reading["integrated_lufs"], -20, delta=0.3)
+            self.assertLessEqual(reading["true_peak_dbtp"], -0.9)
+        self.assertEqual({sf.info(path).samplerate for path in folder.rglob("*.wav")}, {24000}, "the sample rate stays")
+        self.assertEqual(manifest["transforms"]["loudness_match"], "line")
+        gains = {key: row["gain_db"] for key, row in manifest["loudness"]["lines"].items()}
+        self.assertAlmostEqual(gains["line-002"] - gains["line-001"], apart, delta=0.3)
+        delivered = next(row for row in manifest["assets"] if row["asset_type"] == "line_deliverable_wav")
+        self.assertEqual(delivered["loudness"], manifest["loudness"]["lines"][delivered["line_id"]])
+        self.assertIn(f"gain {delivered['loudness']['gain_db']:+.1f} dB for -20.0 LUFS", " ".join(delivered["processing_steps"]))
+        self.assertIn("Loudness: each line brought to -20.0 LUFS", log)
+        raw = [row["output_sha256"] for row in manifest["assets"] if row["asset_type"] == "original_take_wav"]
+        self.assertEqual(sorted(raw), sorted(self.cast.get_take(take)["audio_sha256"] for take, _parent in takes.values()))
+
+        folder, manifest, _log = self.package(scene_id, "scene", loudness_lufs=-20, loudness_match="scene", trim_start_seconds=0.02)
+        lines, scene = heard(folder, manifest)
+        self.assertAlmostEqual(scene["integrated_lufs"], -20, delta=0.3)
+        self.assertAlmostEqual(lines["line-001"]["integrated_lufs"] - lines["line-002"]["integrated_lufs"], apart, delta=0.5)
+        self.assertEqual(len({row["gain_db"] for row in manifest["loudness"]["lines"].values()}), 1)
+        with self.assertRaisesRegex(ValueError, "line or scene"):
+            export_panel.run(self.root, {"scene_id": scene_id, "loudness_lufs": -20, "loudness_match": "word"})
+
+    def test_an_edited_take_is_listed_with_its_edit_and_its_parent(self):
+        scene_id = self.render_selected_scene()
+        takes = self.level_lines(scene_id, (-3.0, -4.5))
+        folder, manifest, _log = self.package(scene_id, "edited")
+        for row in manifest["assets"]:
+            if row["asset_type"] in ("original_take_wav", "line_deliverable_wav"):
+                take_id, parent = takes[row["line_id"]]
+                edit = row["take_edits"][take_id]
+                self.assertEqual((edit["parent_take_id"], edit["request"]["gain_db"]), (parent, {"line-001": -3.0, "line-002": -4.5}[row["line_id"]]))
+                self.assertEqual(edit["result"]["start_seconds"], 0)
+        self.assertIn("take_edits_json", (folder / "manifest.csv").read_text(encoding="utf-8-sig").splitlines()[0])
 
     def test_studio_routes_return_preview_create_list_and_verify_over_http(self):
         scene_id = self.render_selected_scene()

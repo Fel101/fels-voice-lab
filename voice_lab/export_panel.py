@@ -83,6 +83,9 @@ def _build_args(state_root, req, *, dry_run):
     if not isinstance(precision, str) or precision not in _exporter().WAV_CODECS:
         raise ValueError("Choose WAV PCM_16, PCM_24 or FLOAT.")
     loudness = _number(req, "loudness_lufs", float)
+    match = req.get("loudness_match") or "line"
+    if match not in ("line", "scene"):
+        raise ValueError("loudness_match must be line or scene.")
     return Namespace(
         command="export", project_root=str(state_root), scene_id=scene_id, character_id=None,
         formats=formats, name=name, filename_template=template, dry_run=dry_run,
@@ -96,6 +99,7 @@ def _build_args(state_root, req, *, dry_run):
         loudness_lufs=loudness,
         # The exporter applies -1 dBTP when a loudness target is set without a true-peak value.
         loudness_true_peak=_number(req, "loudness_true_peak", float) if loudness is not None else None,
+        loudness_match=match,
         limiter_dbfs=_number(req, "limiter_dbfs", float),
     )
 

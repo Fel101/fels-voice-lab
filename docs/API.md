@@ -3072,8 +3072,9 @@ Check an export request and report what it would write, writing nothing.
 | `trim_end_seconds` | number | Cut from the end of each clip. |
 | `fade_in_ms` | integer | Fade in. |
 | `fade_out_ms` | integer | Fade out. |
-| `loudness_lufs` | number | Normalize each clip to this loudness. |
+| `loudness_lufs` | number | Bring each clip to this loudness with one gain, which the manifest records. |
 | `loudness_true_peak` | number | True-peak ceiling with `loudness_lufs`. Default -1. |
+| `loudness_match` | string | `line` (default): every line reaches the target. `scene`: the scene does, and its lines keep their differences. |
 | `limiter_dbfs` | number | Peak limiter ceiling. |
 
 **Answer:** `200`, JSON. `dry_run` and `log`: the plan, line by line.
@@ -3096,8 +3097,9 @@ Write an export package. An existing package is never overwritten.
 | `trim_end_seconds` | number | Cut from the end of each clip. |
 | `fade_in_ms` | integer | Fade in. |
 | `fade_out_ms` | integer | Fade out. |
-| `loudness_lufs` | number | Normalize each clip to this loudness. |
+| `loudness_lufs` | number | Bring each clip to this loudness with one gain, which the manifest records. |
 | `loudness_true_peak` | number | True-peak ceiling with `loudness_lufs`. Default -1. |
+| `loudness_match` | string | `line` (default): every line reaches the target. `scene`: the scene does, and its lines keep their differences. |
 | `limiter_dbfs` | number | Peak limiter ceiling. |
 
 **Answer:** `201`, JSON. `ok`, `export` (the package's summary) and `log`.
