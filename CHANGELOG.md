@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 — 2026-12-23
+
+**From 1.1.0, press Update now** on **System & backups**, or run `update.bat` or the new Setup.exe. It keeps your library
+and models. [Every change in detail](docs/releases/1.2.0.md).
 
 ### Added
 
@@ -20,7 +23,7 @@
 - **An export names the edits.** The manifest lists the trim, silence, fades and gain of every edited take it holds. (#15)
 - **A Windows notification when a long batch ends.** It says how many lines are ready or failed, for a batch that took over
   a minute, and also when an automatic backup fails. A box under the batch switches it off.
-- **Retire a whole character.** **Retire character…** and **Restore character** are beside its notes in Cast.
+- **Retire a whole character.** **Retire character…** and **Restore character** are beside its notes in Cast. (#20)
 
 ### Changed
 
@@ -44,6 +47,12 @@
 - The links beside a project no longer run together.
 - A page language chosen while the page is still loading is no longer ignored.
 - **Connected apps finds out sooner that NPC Forge and Altera are not running:** in under two seconds instead of six.
+
+### For scripts and the other apps
+
+- New: `POST /api/projects/{id}/archive`, `POST /api/system/backups/schedule`, `POST /api/system/backups/delete` and
+  `GET /api/system/log`. `POST /api/exports` takes `loudness_match`, `line` or `scene`. Suite API 1 is unchanged.
+- The library gains one table when you first archive a project; Voice Lab 1.1.0 still opens it after an `update.bat --undo`.
 
 ## 1.1.0 — 2026-12-08
 
