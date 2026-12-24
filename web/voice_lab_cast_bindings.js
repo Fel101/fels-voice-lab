@@ -47,6 +47,7 @@ $('referenceFile').addEventListener('change',function(){var file=this.files&&thi
 $('previewReference').addEventListener('click',previewReferenceClip);
  $('noiseReductionEnabled').addEventListener('change',syncNoiseReductionFields);
  $('noiseReductionStrength').addEventListener('input',syncNoiseReductionFields);
+document.addEventListener('themechange',function(){if(drawnReference)drawReferenceWave.apply(null,drawnReference);});
 ['trimStart','trimEnd','referenceChannel','referenceRate'].forEach(function(id){$(id).addEventListener('input',function(){if(referenceBuffer){try{var r=activeTrim();drawReferenceWave(referenceBuffer,r.start,r.end);}catch(_){}}});});
 $('micStart').addEventListener('click',beginMicCapture);$('micStop').addEventListener('click',stopMicCapture);
 $('saveReference').addEventListener('click',saveUploadedReference);$('saveReferenceVersion').addEventListener('click',saveEditedReferenceVersion);
@@ -80,6 +81,8 @@ $('retireReference').addEventListener('click',function(){var identity=activeIden
 $('restoreReference').addEventListener('click',function(){var identity=activeIdentity(),ref=selectedReferenceVersion();if(!identity||!ref)return;restoreAction('reference',ref.id,'this recording version').then(function(message){$('referenceStatus').textContent=message;return refreshCast(identity.character_id,identity.id);}).catch(apiFailure);});
 $('purgeReference').addEventListener('click',function(){var identity=activeIdentity(),ref=selectedReferenceVersion();if(!identity||!ref)return;purgeAction('reference',ref.id,LabText.t('cast.this_recording_version_and_everything')).then(function(message){if(message)$('referenceStatus').textContent=message;return refreshCast(identity.character_id,identity.id);}).catch(apiFailure);});
 $('approveFixedIdentity').addEventListener('click',function(){var identity=activeIdentity();if(!identity)return;saveIdentityUpdate({status:'approved'}).then(function(){return refreshCast(identity.character_id,identity.id);}).catch(apiFailure);});
+$('retireCharacter').addEventListener('click',function(){changeCharacterRetirement(retireAction);});
+$('restoreCharacter').addEventListener('click',function(){changeCharacterRetirement(restoreAction);});
 $('performCharacter').addEventListener('change',function(){renderPerformanceCharacter();loadCurrentTakes();});
 $('performIdentity').addEventListener('change',function(){renderPerformanceIdentity();loadCurrentTakes();});
 $('performReference').addEventListener('change',loadCurrentTakes);$('lineId').addEventListener('change',loadCurrentTakes);

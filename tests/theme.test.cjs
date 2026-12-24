@@ -10,11 +10,12 @@ const source = fs.readFileSync(path.join(__dirname, '..', 'web', 'theme.js'), 'u
 function fixture(fetch) {
   const root = {dataset:{theme:'dark'}};
   const picker = {value:'system',addEventListener(event, listener){this.change = listener;}};
-  const status = {textContent:''};
+  const status = {textContent:''}, told = [], system = {addEventListener(event, listener){this.change = listener;}};
   const context = vm.createContext({LabText: labText, document:{documentElement:root,
-    getElementById:id=>id==='themeChoice'?picker:status},fetch,Promise});
+    getElementById:id=>id==='themeChoice'?picker:status,dispatchEvent:event=>told.push(event.type+' '+root.dataset.theme)},
+    window:{matchMedia:()=>system},Event,fetch,Promise});
   vm.runInContext(source,context);
-  return {root,picker,status};
+  return {root,picker,status,told,system};
 }
 const flush = () => new Promise(resolve=>setImmediate(resolve));
 
@@ -26,6 +27,14 @@ test('theme restores saved choice and applies changes before the save completes'
   assert.equal(root.dataset.theme,'light');
   await flush();assert.deepEqual(calls,[['/api/preferences',{theme:'light'}]]);
   assert.equal(status.textContent,'');
+});
+
+test('drawings are told of a new theme once it applies, and when Windows changes between light and dark', () => {
+  const {picker,told,system}=fixture(()=>Promise.resolve({ok:true}));
+  picker.value='light';picker.change();
+  picker.value='auto';picker.change();
+  system.change();
+  assert.deepEqual(told,['themechange light','themechange light']);
 });
 
 test('every theme in the menu is applied and saved, and an unknown one is ignored', async () => {

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="system"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en" data-theme="system" data-notify="none"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{ui:shell.fel_s_voice_lab}}</title>
 <style>
 :root { color-scheme:light; --bg:#f3f5f4; --fg:#202b29; --muted:#596b66; --card:#fff; --line:#d6e0dc; --accent:#187562; --soft:#eaf4ef; --err:#b52d22; }
@@ -16,7 +16,7 @@ h1 { font-size:1.5rem; margin:0 0 4px; } h2 { font-size:1.08rem; margin:0 0 10px
 .field.compact { flex:0 1 auto; min-width:150px; }
 textarea { width:100%; min-height:76px; box-sizing:border-box; font:inherit; padding:10px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--fg); }
 textarea#text { min-height:110px; }
-select,button,input { font:inherit; } select,input[type=text],input[type=number] { max-width:100%; padding:6px 9px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--fg); }
+select,button,input { font:inherit; } select,input[type=text],input[type=search],input[type=number] { max-width:100%; padding:6px 9px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--fg); }
 input[type=range] { width:min(250px,55vw); } button { padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--fg); cursor:pointer; }
 button.go { background:var(--accent); color:#fff; border-color:var(--accent); font-weight:600; }
 button:disabled { opacity:.5; cursor:wait; } a { color:var(--accent); }
@@ -37,6 +37,9 @@ canvas.wave { width:100%; height:100px; border:1px solid var(--line); border-rad
 .licence-badge.conditions { color:light-dark(#93600f,#d4a24c); }
 .licence-badge.unclear { color:light-dark(#b45309,#f0883e); }
 .licence-badge.no { color:light-dark(#c4321f,#ff6b5e); }
+.licence-badge.unrated { color:var(--muted); font-weight:600; }
+.voice-filters .field, .voice-bulk .field { flex:0 1 220px; } .voice-bulk { align-items:end; }
+.voice-tick { float:right; margin:0 0 0 8px; }
 strong + .licence-badge { margin-inline-start:8px; }
 .reference-filters { display:flex; gap:16px; flex-wrap:wrap; margin:6px 0; font-size:.85rem; color:var(--muted); }
 .reference-tools details { overflow-wrap:anywhere; } .reference-details { white-space:pre-wrap; }
@@ -89,6 +92,10 @@ html:not(.workspace-ready) .workspace { grid-row:auto; }
 #home ul, #home ol { padding-inline-start:24px; }
 #home li { padding-block:6px; }
 #homeRecent { list-style:none; padding-inline-start:0; }
+#projectRows { list-style:none; padding:0; }
+#projectRows li { padding:10px 0; border-bottom:1px solid var(--line); }
+#projectRows li.archived { opacity:.75; }
+#projectRows .cast-actions { margin-top:6px; align-items:baseline; }
 #homeRecent li { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 12px; border-bottom:1px solid var(--line); }
 .workspace h2 { font-size:1.5rem; letter-spacing:-.035em; margin-bottom:8px; }
 .workspace h3 { font-size:1rem; }
@@ -97,7 +104,7 @@ html:not(.workspace-ready) .workspace { grid-row:auto; }
 .field { min-width:0; gap:7px; }
 .field.compact { min-width:140px; max-width:100%; }
 .cast-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin:18px 0; }
-input[type=text],input[type=number],select,textarea { padding:10px 12px; background:var(--bg); }
+input[type=text],input[type=search],input[type=number],select,textarea { padding:10px 12px; background:var(--bg); }
 input[type=file] { width:100%; font-size:.85rem; }
 button { padding:9px 14px; min-height:40px; font-size:.9rem; }
 button.go { background:var(--accent); color:var(--bg); }
@@ -192,7 +199,9 @@ pre { white-space:pre-wrap; }
   .speed-table th, .speed-table td { padding-inline:4px; overflow-wrap:anywhere; }
 }
 .workflow-note { background:var(--soft); border-radius:10px; padding:16px 18px; margin:20px 0; }
-.update-notice { margin:12px 0 0; }
+/* A row of its own under the header. The menu and the page then share the row below it: .workspace is held in row 2. */
+.update-notice { grid-column:1/-1; margin:12px 0 0; }
+.workspace-ready .update-notice:not([hidden]) ~ .workspace { grid-row:3; }
 .update-advice { margin:8px 0; padding-left:20px; }
 .update-advice li { margin:6px 0; }
 .update-advice button { margin-left:8px; }
@@ -292,7 +301,18 @@ fieldset.workflow-controls { border:0; padding:0; margin:0; min-width:0; }
     <label class="field">{{ui:cast.find_a_voice}}<input id="voiceSearch" type="text" placeholder="{{ui:cast.name_character_role_or_model}}"></label>
     <button id="refreshVoices" type="button">{{ui:cast.refresh_voices}}</button>
   </div>
+  <div class="row voice-filters">
+    <label class="field">{{ui:cast.status_filter}}<select id="voiceStatusFilter"><option value="">{{ui:cast.any_status}}</option><option value="approved">{{ui:cast.status.approved}}</option><option value="candidate">{{ui:cast.status.candidate}}</option><option value="rejected">{{ui:cast.status.rejected}}</option></select></label>
+    <label class="field">{{ui:cast.model_filter}}<select id="voiceModelFilter"><option value="">{{ui:cast.any_model}}</option></select></label>
+    <label class="field">{{ui:cast.licence_filter}}<select id="voiceLicenceFilter"><option value="">{{ui:cast.any_licence}}</option><option value="unrated">{{ui:cast.licence_unrated}}</option><option value="yes">{{ui:cast.licence_yes}}</option><option value="conditions">{{ui:cast.licence_conditions}}</option><option value="unclear">{{ui:cast.licence_unclear}}</option><option value="no">{{ui:cast.licence_no}}</option></select></label>
+  </div>
   <label class="meta"><input id="showRetiredVoices" type="checkbox"> {{ui:cast.show_retired_voices}}</label>
+  <div class="row voice-bulk">
+    <label class="meta"><input id="voiceTickAll" type="checkbox"> {{ui:cast.tick_all_shown}}</label>
+    <button id="voiceApproveTicked" type="button" disabled></button>
+    <label class="field">{{ui:cast.rating_for_ticked}}<select id="voiceTickedRating"><option value="">{{ui:cast.licence_not_rated}}</option><option value="yes">{{ui:cast.licence_yes}}</option><option value="conditions">{{ui:cast.licence_conditions}}</option><option value="unclear">{{ui:cast.licence_unclear}}</option><option value="no">{{ui:cast.licence_no}}</option></select></label>
+    <button id="voiceRateTicked" type="button" disabled></button>
+  </div>
   <p id="voiceLibraryStatus" class="meta" role="status" aria-live="polite"></p>
   <div id="voiceGallery" class="voice-gallery" aria-label="{{ui:cast.saved_voices}}"></div>
   </div>
@@ -319,7 +339,8 @@ fieldset.workflow-controls { border:0; padding:0; margin:0; min-width:0; }
   </div>
   <div class="cast-actions"><button type="button" id="createCharacter">{{ui:cast.create_character}}</button><label class="field compact">{{ui:cast.open_character}}<select id="characterSelect"></select></label></div>
   <label class="field">{{ui:cast.character_notes}}<textarea id="characterNotes" placeholder="{{ui:cast.what_stays_the_same_about}}"></textarea></label>
-  <div class="cast-actions"><button type="button" id="saveCharacter">{{ui:cast.save_notes}}</button></div>
+  <div class="cast-actions"><button type="button" id="saveCharacter">{{ui:cast.save_notes}}</button><button type="button" id="retireCharacter" hidden>{{ui:cast.retire_character}}</button><button type="button" id="restoreCharacter" hidden>{{ui:cast.restore_character}}</button></div>
+  <p class="meta" id="characterRetirement" role="status"></p>
   <hr>
   <div class="cast-grid">
     <label class="field">{{ui:cast.model}}<select id="identityEngine"></select></label>
@@ -506,6 +527,7 @@ fieldset.workflow-controls { border:0; padding:0; margin:0; min-width:0; }
     <button type="button" id="sceneCancel">{{ui:scenes.cancel_after_this_line}}</button><button type="button" id="sceneStopNow">{{ui:scenes.stop_now}}</button><button type="button" id="sceneRetry">{{ui:scenes.try_the_failed_lines_again}}</button>
     <a id="sceneJobManifest" href="#" hidden>{{ui:scenes.batch_record_json}}</a></div>
   <progress id="sceneProgress" max="1" value="0" style="width:100%" aria-label="{{ui:scenes.batch_progress}}"></progress><details><summary>{{ui:scenes.takes_from_this_batch}}</summary><div id="sceneJobRows" class="take"></div></details>
+  <label class="meta" id="batchNotifyWrap" hidden><input id="batchNotify" type="checkbox"> {{ui:scenes.notify_when_done}}</label>
   </div>
   <div id="scenePlayers" hidden>
   <label class="field">{{ui:scenes.scene_exactly_as_rendered}}<audio id="scenePreviewPlayer" controls></audio></label>
@@ -603,7 +625,9 @@ fieldset.workflow-controls { border:0; padding:0; margin:0; min-width:0; }
       <label class="field compact">{{ui:scenes.fade_out_ms}}<input id="exportFadeOut" type="number" min="0" step="1" value="0"></label></div>
     <div class="row"><label class="field compact">{{ui:scenes.loudness_target_lufs_blank_off}}<input id="exportLufs" type="number" min="-70" max="-5" step="0.1"></label>
       <label class="field compact">{{ui:scenes.true_peak_dbtp}}<input id="exportTruePeak" type="number" min="-9" max="0" step="0.1" value="-1"></label>
+      <label class="field compact">{{ui:scenes.loudness_match}}<select id="exportLoudnessMatch"><option value="line">{{ui:scenes.match_each_line}}</option><option value="scene">{{ui:scenes.match_the_scene}}</option></select></label>
       <label class="field compact">{{ui:scenes.limiter_ceiling_dbfs_blank_off}}<input id="exportLimiter" type="number" min="-24" max="0" step="0.1"></label></div>
+    <p class="meta">{{ui:scenes.loudness_target_help}}</p>
     <div class="cast-actions"><button type="button" id="exportPreview">{{ui:scenes.check_what_goes_in}}</button><button class="go" type="button" id="exportCreate">{{ui:scenes.create_package}}</button></div>
     <p id="exportError" role="alert"></p><p class="meta" id="exportStatus"></p>
     <pre id="exportLog" class="meta" style="white-space:pre-wrap"></pre>
@@ -875,6 +899,7 @@ fieldset.workflow-controls { border:0; padding:0; margin:0; min-width:0; }
     <label class="field compact">{{ui:projects.type}}<select id="projectsKind"><option value="">{{ui:projects.all}}</option><option value="scene">{{ui:projects.scenes}}</option><option value="dub">{{ui:projects.timed_scenes}}</option><option value="book">{{ui:projects.books}}</option></select></label>
     <button id="searchProjects" type="button">{{ui:projects.search}}</button>
   </div>
+  <label class="meta"><input id="projectsArchived" type="checkbox"> {{ui:projects.show_archived}}</label>
   <ul id="projectRows"></ul>
   <details><summary>{{ui:projects.export_heading}}</summary>
     <label class="field">{{ui:projects.archive_project}}<select id="projectArchive"></select></label>
@@ -1085,6 +1110,14 @@ fieldset.workflow-controls { border:0; padding:0; margin:0; min-width:0; }
 <progress id="backupProgress" max="100" value="0" style="width:100%" aria-label="{{ui:system.backup_progress}}" hidden></progress>
 <p class="meta" id="backupStatus" role="status"></p>
 <div id="backupList" class="take"></div>
+<h4>{{ui:system.where_backups_go}}</h4>
+<div class="row"><label class="field compact">{{ui:system.save_backups_in}}<select id="backupPlace"></select></label>
+  <label class="field compact" id="backupPathWrap" hidden>{{ui:system.folder_full_path}}<input id="backupPath" type="text" style="min-width:min(34rem,85vw)" maxlength="400" autocomplete="off" spellcheck="false"></label></div>
+<div class="row"><label class="field compact">{{ui:system.back_up_by_itself}}<select id="backupEvery"><option value="off">{{ui:system.never}}</option><option value="day">{{ui:system.every_day}}</option><option value="week">{{ui:system.every_week}}</option></select></label>
+  <label class="field compact" id="backupKeepWrap">{{ui:system.keep_the_last}}<input id="backupKeep" type="number" min="1" max="30" step="1" value="5"></label>
+  <button type="button" id="backupPlanSave">{{ui:system.save_these_choices}}</button></div>
+<p class="meta" id="backupPlanHelp">{{ui:system.automatic_backups_help}}</p>
+<p class="meta" id="backupPlanState" role="status"></p>
 <div id="restoreBox" class="workflow-note" hidden>
   <strong>{{ui:system.restore}} <span id="restoreName"></span></strong>
   <p class="meta">{{ui:system.a_restore_never_changes_your}} <code>restored</code> {{ui:system.and_keeps_it_only_when}}</p>
@@ -1093,6 +1126,11 @@ fieldset.workflow-controls { border:0; padding:0; margin:0; min-width:0; }
 </div>
 <div class="cast-actions"><button type="button" id="restoreUse" hidden>{{ui:system.open_the_restored_library_next}}</button></div>
 <p class="meta" id="restoreHint" hidden>{{ui:system.to_look_at_it_now}} <code id="restoreCommand"></code></p>
+<h3>{{ui:system.service_log}}</h3>
+<details id="serviceLogBox"><summary>{{ui:system.show_the_last_lines}}</summary>
+<p class="meta">{{ui:system.what_the_log_holds}} <code id="serviceLogFile"></code></p>
+<div class="cast-actions"><button type="button" id="serviceLogRefresh">{{ui:system.read_again}}</button></div>
+<pre id="serviceLog" class="install-log" tabindex="0" aria-label="{{ui:system.service_log}}"></pre></details>
 </section>
 </main>
 <dialog id="installDialog" class="install-dialog" aria-labelledby="installTitle"><h3 id="installTitle"></h3><p class="meta" id="installState" aria-live="polite"></p><div id="installPlan" class="install-plan"></div><pre id="installLog" class="install-log" hidden></pre><div class="cast-actions"><button id="installGo" type="button" class="go" hidden>{{ui:shell.install_now}}</button><button id="installStop" type="button" hidden>{{ui:studio.stop_install}}</button><button id="installClose" type="button">{{ui:shell.cancel}}</button></div></dialog>

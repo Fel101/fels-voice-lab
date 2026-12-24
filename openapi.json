@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Fel's Voice Lab HTTP API",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "summary": "The local service behind the Voice Lab's pages, for scripts and other programs.",
     "description": "Listens on 127.0.0.1 only. JSON in, JSON out, except where a call returns audio. Every error is a JSON object with an `error` message. See docs/API.md for the conventions, the speaking calls and the command-line tool.",
     "license": {
@@ -6193,11 +6193,76 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "archived",
+            "in": "query",
+            "required": false,
+            "description": "`1` lists the archived ones too.",
+            "schema": {
+              "type": "integer"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Project IDs, title, type, voices, takes and job status.",
+            "description": "Project IDs, title, type, voices, takes and job status, `updated_at` (when it was last saved or rendered) and `archived`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/archive": {
+      "post": {
+        "operationId": "post_api_projects_project_id_archive",
+        "summary": "Put a project out of the project lists, or bring it back. Nothing is deleted.",
+        "tags": [
+          "Production"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "archived": {
+                    "type": "boolean",
+                    "description": "True to put it away, false to bring it back."
+                  }
+                },
+                "required": [
+                  "archived"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "description": "A project's id, from `GET /api/projects`.",
+            "example": "0123456789abcdef0123456789abcdef",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`project`: its `id` and `archived`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8815,11 +8880,15 @@
                   },
                   "loudness_lufs": {
                     "type": "number",
-                    "description": "Normalize each clip to this loudness."
+                    "description": "Bring each clip to this loudness with one gain, which the manifest records."
                   },
                   "loudness_true_peak": {
                     "type": "number",
                     "description": "True-peak ceiling with `loudness_lufs`. Default -1."
+                  },
+                  "loudness_match": {
+                    "type": "string",
+                    "description": "`line` (default): every line reaches the target. `scene`: the scene does, and its lines keep their differences."
                   },
                   "limiter_dbfs": {
                     "type": "number",
@@ -9001,11 +9070,15 @@
                   },
                   "loudness_lufs": {
                     "type": "number",
-                    "description": "Normalize each clip to this loudness."
+                    "description": "Bring each clip to this loudness with one gain, which the manifest records."
                   },
                   "loudness_true_peak": {
                     "type": "number",
                     "description": "True-peak ceiling with `loudness_lufs`. Default -1."
+                  },
+                  "loudness_match": {
+                    "type": "string",
+                    "description": "`line` (default): every line reaches the target. `scene`: the scene does, and its lines keep their differences."
                   },
                   "limiter_dbfs": {
                     "type": "number",
@@ -9882,7 +9955,7 @@
         ],
         "responses": {
           "200": {
-            "description": "`folder`, `backups`, `plan`, `task` and `suggested_folder`.",
+            "description": "`folder` (where the next one goes), `backups` (each with its own `folder`), `schedule`, `plan`, `task` and `suggested_folder`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9938,6 +10011,138 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/system/backups/schedule": {
+      "post": {
+        "operationId": "post_api_system_backups_schedule",
+        "summary": "Choose where backups go, and whether the Lab makes them by itself.",
+        "tags": [
+          "System"
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "every": {
+                    "type": "string",
+                    "description": "`off`, `day` or `week`. Backups are made while the Lab is open and no model is working."
+                  },
+                  "keep": {
+                    "type": "integer",
+                    "description": "How many automatic backups to keep, 1 to 30. Older automatic ones are deleted once a newer one has been checked; one made by hand never is."
+                  },
+                  "folder": {
+                    "type": "string",
+                    "description": "The full path of the folder for every new backup, or empty for the library's own `backups`."
+                  },
+                  "include": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The optional sections an automatic backup adds."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`schedule`: the choices, `last_at`, `next_at`, `due`, `problem` (why the last one failed), `reachable`, `same_drive` and this computer's `drives`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/system/backups/delete": {
+      "post": {
+        "operationId": "post_api_system_backups_delete",
+        "summary": "Delete one backup. On Windows it goes to the Recycle Bin.",
+        "tags": [
+          "System"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "The backup's file name, from the list."
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`deleted`: its `name` and `folder`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A backup, check or restore is running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/system/log": {
+      "get": {
+        "operationId": "get_api_system_log",
+        "summary": "Read the last lines of this run's service log.",
+        "tags": [
+          "System"
+        ],
+        "responses": {
+          "200": {
+            "description": "`file` and `lines`, oldest first, with your home folder shown as `~`. The log never holds texts, request bodies or query strings.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
                 }
               }
             }
@@ -10200,6 +10405,8 @@
     "GET /api/drama3/jobs/{job_id}/package",
     "GET /api/preferences",
     "GET /api/projects/recent",
+    "GET /api/recent-clips",
+    "GET /api/recent-clips/{clip_id}/audio",
     "GET /api/reference-audio",
     "GET /api/references",
     "GET /api/scenes/{scene_id}/preview",
@@ -10234,6 +10441,7 @@
     "POST /api/drama3/jobs",
     "POST /api/drama3/jobs/{job_id}/cancel",
     "POST /api/preferences",
+    "POST /api/recent-clips",
     "POST /api/system/connect/port",
     "POST /api/system/open-folder",
     "POST /api/system/use-library",

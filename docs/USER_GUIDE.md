@@ -202,6 +202,11 @@ or blend can have a playable audition without a voice recording. A missing audit
 recording is reported rather than replaced with invented audio. Opening a card
 does not generate speech or approve the voice.
 
+A card says when a voice **waits for your approval**: until you approve it, other apps cannot speak with it. The lists above
+the cards show only the voices with one status, model or licence. To deal with several at once, tick their cards, or **Tick
+all shown**, then press **Approve ticked** or choose a rating and press **Save rating on ticked**. The Lab names the voices
+and asks before it changes them.
+
 In the editor, record or import a voice recording, look at its waveform and edits, enter
 its **Exact words in the recording**, **Where it comes from** and **Who may use it, and
 how**, then **Approve this version**. A saved version never changes: a new recording or
@@ -214,7 +219,7 @@ it. Voice Slate clip imports are documented in [the bridge guide](RECORDER_BRIDG
 Cast cards and take rows show the stricter of the model's licence and the recording's allowed use.
 For a cloned voice, open **Edit voice**, select the saved recording version, read **Who may use it,
 and how**, then choose a **Recording licence rating** and press **Save licence rating**. Until you
-choose a rating, a recording of a person is **Not cleared**. A voice designed from words takes the
+choose a rating, a recording of a person counts as **Not cleared**, and its Cast card says **No licence rating yet**. A voice designed from words takes the
 rating of the model that designed it, and a recording made from a take takes the take's rating. A
 trimmed or cleaned version keeps its recording's rating; a version with another origin or allowed use
 needs its own. Existing takes follow the rating of the version they used, including when you change
@@ -276,8 +281,8 @@ keeps the original's text, voice, settings and model, and its card says what was
 measured again on the new audio, so a trim that leaves too little speech gets the usual flag. Its word times and Kokoro
 phoneme times, when the original has them, move with the trim, and a word the trim removes leaves the record; fades and
 gain change no time. Retiring a take blocks its edits too, and purging it deletes them. A scene can choose an edited take
-like any other take for its line. An exported package names the take it used and does not list the edit steps; look the take
-up in Cast to see them. This is not the Drama model's own previous-take editing, which the model does not offer.
+like any other take for its line, and an exported package's manifest lists the edit's steps beside the take. An open editor stays
+open with its settings when the take list is drawn again, and closes when the edit is saved. This is not the Drama model's own previous-take editing, which the model does not offer.
 
 ### Scenes and batch
 
@@ -312,6 +317,10 @@ take whose waveform checks flag something says so under it, and **Takes from thi
 the same checks as Perform, each with **Use this take**. **Build the scene from the chosen takes** puts the chosen takes and
 the pauses together in script order, as **Scene, exactly as rendered** and **Scene, evened out in loudness**; a timing target
 is advisory.
+
+On Windows, a notification says when a batch that took more than a minute has ended, and how many lines are ready or failed.
+The box under the batch switches it off. Windows' own **Do not disturb** and notification settings apply too. The same box
+covers the notification for an automatic backup that failed.
 See [the scene schema](scenes/scene-schema-v1.md).
 
 ### Import a script
@@ -356,6 +365,14 @@ pick up an FFmpeg you have just installed yourself. MP3 is written as variable b
 honours it plays exactly the take's length; one that does not adds a few tens of milliseconds of silence at
 the start, and captions follow the take, not that silence.
 Verifying a package checks each file's codec as well as its hash.
+
+A **Loudness target** makes the files play at the level you choose, such as -16 LUFS for a podcast or a game. **Each line**
+brings every line to the target, whichever voice or model made it, and builds the scene from those. **The whole scene** gives
+all of it one gain, so a whisper stays quieter than a shout. Each file gets a single gain from its first sample to its last,
+and peaks that would pass the **True peak** are limited. The manifest says what each file measured, the gain it got and what it
+measures now, and the log names lines that could not get within 0.5 LUFS, such as a one-word line too short to measure. The
+copies of your takes and `scene-mix-raw.wav` stay as they are. The manifest also lists the trim, silence, fades and gain of
+every edited take in the package.
 
 ### Timed scenes from subtitle files
 
@@ -417,7 +434,11 @@ Inspired by VoiceStudio by **Palash Debnath (`debpalash`) and the VoiceStudio co
 
 ### Move a project or share a voice
 
-Open **Projects** to find a scene, timed scene or audiobook by its title or words. To move a project to another Lab,
+Open **Projects** to find a scene, timed scene or audiobook by its title or words. Each row says when the project was last
+changed. **Archive** takes one out of this list and out of Home, for finished work and old tests. Nothing is deleted, and it
+stays in the lists of **Scenes & batch** and **Stories**. Tick **Show archived**, then **Bring back**, to undo it.
+
+To move a project to another Lab,
 choose **Export a project**, then download the file. In the second Lab open **Import a project or voice file**,
 check the file and choose an approved local voice for each source voice. Import makes a fresh copy. You can include
 the book cover or portable voice recordings when exporting.
@@ -529,7 +550,8 @@ local Vulkan driver-loss incident. See [Drama details](DRAMA3.md).
 
 **Retire** stops new use without deleting anything. Retire a voice in the Cast library,
 a recording version with **Retire this recording** in the Cast editor, or a take in
-Perform lines. A retired item still plays for review, but Perform, Scenes, Compare,
+Perform lines. **Retire character…** in the Cast editor retires a character with all its voices, and **Restore character**
+brings it back. A retired item still plays for review, but Perform, Scenes, Compare,
 voice conversion, the Drama studio, the lists of voice recordings and exports refuse it. Retiring
 a voice also blocks its recordings and takes. Retiring a recording also blocks its
 takes and any versions or recordings made from it. Retiring a take blocks the edits made from it. Retiring a voice or a recording
@@ -586,6 +608,10 @@ loaded the model and spoke one short sentence. A test describes the model as it 
 records the model pin and the packages installed in the model's environment. If either changes, the card
 reads **test out of date** until you press **Test again**. Tests saved by an older build have no record
 of either and read as out of date once.
+
+The lists where you choose a model say how long speech takes with it here, such as "10 s of speech takes about 5 s". That is
+the middle value of its last clips on the device it uses now, or its test when it has made none. A model you have never used
+or tested shows no time.
 
 Press **Test** on a card to run that test. The first test loads the model, which can
 take a minute or more, and other model requests are refused until it finishes. A failed test shows its
@@ -684,11 +710,14 @@ the comparison audio and manifests used by the evaluation database. Retain neede
 installation's model caches, environments and native receipts separately if
 retaining offline use.
 
-Recent simple studio clips are browser-session history rather than the durable
-Cast store. The desktop shell uses a private WebView session; download those
-clips or save them to Cast before closing. Saved voice recordings, takes, scenes and
-Drama job history remain on disk. Logs and manifests can include private scripts
-or paths; do not upload them without review.
+**Recent clips** keeps the last 20 clips made in **Model studio**, with their text and
+settings, in the library's `out/recent-clips` folder. They are still there when the
+window opens again. Only the newest 20 stay, and none of them is in a
+backup, so save a clip's WAV or make it a Cast voice to keep it. To remove them all, close
+the Lab and delete that folder. Clips that an older version kept in your browser move there
+the first time you open the page in that browser. Saved voice recordings, takes, scenes and
+Drama job history also remain on disk. Logs, manifests and recent clips can include private
+scripts or paths; do not upload them without review.
 
 ### System: the report, FFmpeg, disk space and storage
 
@@ -754,8 +783,16 @@ discarded, and the page says why. There must be room for the library plus 64 MB.
 stopping leaves a `.part` file or a `.backup-` folder, which the next backup removes once it is a day old.
 
 The page lists the newest 25 backups. **Check** reads one in full again, which is worth doing after you copy it to another
-drive. Keep a copy on another drive: a backup beside the library does not survive that drive failing. It is not
-encrypted, so it holds your recordings and scripts the way the library does.
+drive. **Delete…** asks first, then moves that one file to the Recycle Bin. A backup is not encrypted, so it holds your
+recordings and scripts the way the library does.
+
+**Where backups go, and automatic backups**, under the list, chooses the folder for every new backup: beside the library, on
+another drive, or any folder you name. Choose another drive if you have one, because a backup beside the library does not
+survive that drive failing. **Back up by itself** makes one every day or every week while the Lab is open and no model is
+working, with the parts that were ticked when you pressed **Save these choices**. **Keep the last** says how many automatic
+ones stay: when a new one has been written and checked, the oldest automatic one past that number is deleted for good. A
+backup you made yourself is never deleted for you. If an automatic backup fails, because its drive is not connected, for
+example, the page says why and the Lab tries again an hour later.
 
 **Restore** never changes the library you are using. It unpacks into a new folder, `restored/<name>` inside the library
 folder, checks every file and database, opens the stores (which moves a database from an older structure forward in the
@@ -784,7 +821,7 @@ The same from a terminal:
 `create` backs up the library the desktop app opens, or the one `--state-root` names, and `--to` chooses the folder.
 `verify` exits with status 1 and lists what is wrong when a backup does not check out. `restore` takes a folder that does
 not exist yet or is empty, and `--use` or a later `use` points the desktop app at it. `use` with the folder you came from
-switches back. Nothing here schedules backups or merges a backup into a library that already holds work.
+switches back. Nothing here merges a backup into a library that already holds work.
 
 ### The service log, cleanup and safety copies
 
@@ -797,7 +834,8 @@ the page in the `X-Request-Id` header, and a script or assistant that sends its 
 `X-Request-Id` (letters, digits, `.`, `_` and `-`) finds that ID in the log. The log never
 holds script text, the words of voice recordings or request bodies, and the query part of an address
 is dropped. An error message or a path can still carry a fragment of a name, so read the log
-before you share it. One run's log stops growing at about 6 MB.
+before you share it. One run's log stops growing at about 6 MB. **System & backups, Service log** shows its last 200 lines,
+with your home folder written as `~`.
 
 When the service starts it clears away what past runs left in `out/`, in the background, and
 never in Cast, Scenes or exports: the temporary-audio folder of a worker that has exited

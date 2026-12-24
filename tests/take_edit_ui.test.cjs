@@ -28,6 +28,7 @@ class El{
   pause(){this.world.paused++;}
   play(){this.world.played++;return this.world.playRejects?Promise.reject(new Error('The browser would not start playback.')):Promise.resolve();}
   load(){}
+  focus(){this.world.document.activeElement=this;}
   getContext(){return this.world.ctx;}
   getBoundingClientRect(){return {left:this.world.rectLeft||0,width:900};}
   setPointerCapture(){}
@@ -38,7 +39,9 @@ function world(){
   w.ctx={fillStyle:'',strokeStyle:'',clearRect(){},beginPath(){},moveTo(x,y){w.path.push(['m',x,y]);},lineTo(x,y){w.path.push(['l',x,y]);},stroke(){},
     fillRect(...args){w.drawn.push({style:this.fillStyle,rect:args});}};
   w.page=new El('div',w);
-  w.document={createElement:tag=>new El(tag,w),createTextNode:text=>{const node=new El('#text',w);node.textContent=text;return node;},body:{}};
+  w.document={createElement:tag=>new El(tag,w),createTextNode:text=>{const node=new El('#text',w);node.textContent=text;return node;},body:{},handlers:{},
+    addEventListener(type,fn){this.handlers[type]=fn;}};
+  w.document.activeElement=w.document.body;
   w.fetch=(url,options)=>{const call=Object.assign({url,options},deferred());w.calls.push(call);return call.promise;};
   w.URL={createObjectURL:blob=>{const url='blob:'+(w.urls.length+1);w.urls.push(url);return url;},revokeObjectURL:url=>w.revoked.push(url)};
   const context=vm.createContext({LabText: labText,document:w.document,fetch:w.fetch,URL:w.URL,getComputedStyle:()=>({getPropertyValue:name=>name}),
@@ -320,17 +323,16 @@ test('Save sends the key, then a repeat of the same edit sends the same key, and
   assert.notEqual(JSON.parse(p.w.calls[3].options.body).idempotency_key,first.idempotency_key,'another edit is another request');
 });
 
-test('a saved edit is announced, the list is refreshed, and the next save is a new request',async()=>{
+test('a saved edit is announced, its panel closes, and the list is refreshed',async()=>{
   const p=await openPanel();
   p.field('gain_db').value='3';
   p.button('Save as new take').fire('click');
-  const key=JSON.parse(p.w.calls[1].options.body).idempotency_key;
   reply(p.w.calls[1],{status:201,json:{take:{duration_seconds:1.5},replayed:false}});
   await tick();
   assert.deepEqual(p.shown,['Saved as a new take, 1.50 s. The original is unchanged.']);
   assert.equal(p.refreshed.length,1);
-  p.button('Save as new take').fire('click');
-  assert.notEqual(JSON.parse(p.w.calls[2].options.body).idempotency_key,key);
+  assert.equal(p.panel(),undefined);
+  assert.equal(p.open.attrs['aria-expanded'],'false');
 });
 
 test('a replayed save says it was already saved',async()=>{
@@ -347,7 +349,7 @@ test('a refresh that fails after a good save is reported as the refresh, not the
   reply(p.w.calls[1],{status:201,json:{take:{duration_seconds:1.5},replayed:false}});
   await tick();
   assert.deepEqual(p.shown,['Saved as a new take, 1.50 s. The original is unchanged.','Could not list takes.']);
-  assert.equal(p.text('alert').textContent,'');
+  assert.equal(p.panel(),undefined,'the edit is saved, so its panel is done');
 });
 
 test('dragging across the waveform chooses the part to keep; a click changes nothing',async()=>{
@@ -503,14 +505,68 @@ test('a refused preview of an edit that has since changed is not shown',async()=
   assert.equal(p.text('alert').textContent,'');
 });
 
-test('a preview that arrives after the take list was drawn again is dropped',async()=>{
-  const p=await openPanel();
-  p.field('gain_db').value='3';p.button('Hear the edit').fire('click');
-  p.w.page.removeChild(p.article);                       // the list was reloaded: this panel is no longer on the page
+// The take list drawn again: every row is new. Returns the take's new row.
+function drawAgain(p,take=TAKE){
+  p.w.page.removeChild(p.article);
+  const article=p.w.page.appendChild(new El('article',p.w)),actions=article.appendChild(new El('div',p.w));
+  p.w.context.appendTakeEditor(article,take,actions,()=>Promise.resolve(),()=>{});
+  return {article,open:actions.children[0],panel:()=>descendants(article).find(node=>node.className==='take-edit')};
+}
+
+test('an open panel moves to its take when the list is drawn again, with its settings and a preview on its way',async()=>{
+  const p=await openPanel(),panel=p.panel(),gain=p.field('gain_db');
+  gain.value='3';p.button('Hear the edit').fire('click');
+  const row=drawAgain(p);
+  assert.equal(row.panel(),panel);
+  assert.equal(gain.value,'3');
+  assert.equal(row.open.attrs['aria-expanded'],'true');
   reply(p.w.calls[1],{headers:{'X-Audio-Seconds':'2.00','X-Peak-Dbfs':'-7'}});
   await tick();
-  assert.equal(p.w.urls.length,0);
-  assert.equal(p.text('alert').textContent,'');
+  assert.equal(p.w.urls.length,1,'the preview it asked for still arrives');
+  assert.equal(p.w.calls.length,2,'and the waveform is not read again');
+  row.open.fire('click');
+  assert.equal(row.panel(),undefined,'the new button closes it');
+  assert.equal(row.open.attrs['aria-expanded'],'false');
+  row.open.fire('click');
+  assert.notEqual(row.panel(),panel,'and opens a fresh one');
+});
+
+test('the field in use keeps the keyboard when the panel moves, and the keyboard is not taken from anything else',async()=>{
+  const p=await openPanel(),gain=p.field('gain_db'),body=p.w.document.body;
+  p.panel().fire('focusin',{target:gain});
+  let row=drawAgain(p);
+  await tick();
+  assert.equal(p.w.document.activeElement,gain);
+  const other=new El('input',p.w);p.w.document.activeElement=other;
+  p.article=row.article;row=drawAgain(p);
+  await tick();
+  assert.equal(p.w.document.activeElement,other);
+  row.panel().fire('focusout',{relatedTarget:other});p.w.document.activeElement=body;
+  p.article=row.article;drawAgain(p);
+  await tick();
+  assert.equal(p.w.document.activeElement,body);
+});
+
+test('a panel closes when its take is retired or no longer listed',async()=>{
+  const retired=await openPanel(),row=drawAgain(retired,{...TAKE,retired:true});
+  assert.equal(row.panel(),undefined);
+  const gone=await openPanel();
+  gone.w.context.closeUnlistedTakeEditors([TAKE]);
+  assert.notEqual(gone.panel(),undefined);
+  gone.w.context.closeUnlistedTakeEditors([{id:'f'.repeat(32)}]);
+  assert.equal(gone.panel(),undefined);
+  assert.equal(gone.open.attrs['aria-expanded'],'false');
+});
+
+test('a change of theme draws an open waveform again in the new colours, and a closed one not at all',async()=>{
+  const p=await openPanel();
+  p.w.drawn.length=0;
+  p.w.document.handlers.themechange();
+  assert.ok(p.w.drawn.length>0);
+  p.button('Close').fire('click');
+  p.w.drawn.length=0;
+  p.w.document.handlers.themechange();
+  assert.equal(p.w.drawn.length,0);
 });
 
 test('ticking the silence box makes an earlier preview out of date',async()=>{

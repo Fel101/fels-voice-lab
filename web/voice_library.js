@@ -12,9 +12,14 @@
     return names[id]||fallback||id||LabText.t('cast.source_model_not_recorded');
   }
   function identityLabel(identity){return engineName(identity.engine_id)+' · '+identity.label+' ('+LabText.statusName(identity.status)+')';}
+  var ticked=new Set();
+  // Nobody has rated its recording. "Not cleared" is a rating someone chose, or the model's own.
+  function unrated(voice){return !!voice.licence&&voice.identity_kind==='reference'&&voice.licence.rating==='unclear'&&!voice.licence_rating;}
   function visibleVoices(){
-    var query=el('voiceSearch').value.trim().toLowerCase();
+    var query=el('voiceSearch').value.trim().toLowerCase(),state=el('voiceStatusFilter').value,model=el('voiceModelFilter').value,licence=el('voiceLicenceFilter').value;
     return library.voices.filter(function(voice){
+      if(state&&(voice.identity_status||'candidate')!==state||model&&voice.engine_id!==model)return false;
+      if(licence&&(unrated(voice)?'unrated':(voice.licence||{}).rating)!==licence)return false;
       return !query||[voice.character_name,voice.character_description,voice.identity_label,engineName(voice.engine_id,voice.engine_name),
         engineName(voice.generation_engine_id,voice.generation_engine_name)].join(' ').toLowerCase().indexOf(query)>=0;
     });
@@ -90,7 +95,7 @@
       try{await openVoice(voice,target);}catch(error){status(error.message);}finally{setNavigationBusy(false);}
     });return button;
   }
-  function setNavigationBusy(value){busyNavigation=value;el('voiceGallery').querySelectorAll('button').forEach(function(button){button.disabled=value||!!button._referenceMissing||!!button._retired;});}
+  function setNavigationBusy(value){busyNavigation=value;el('voiceGallery').querySelectorAll('button').forEach(function(button){button.disabled=value||!!button._referenceMissing||!!button._retired;});showTicked();}
   function retirementControls(voice){
     var report='',show=function(message){report=message;status(message);};
     // The refresh redraws the cards and writes the voice count into the same line, so the report goes back above it.
@@ -101,8 +106,60 @@
     controls.push(global.retirementButton(LabText.t('cast.delete_this_voice_for_good'),function(){return global.purgeAction('identity',voice.identity_id,'this voice');},after,show));
     return controls;
   }
+  function fillModelFilter(){
+    var select=el('voiceModelFilter'),before=select.value,models=new Map();
+    library.voices.forEach(function(voice){models.set(voice.engine_id,engineName(voice.engine_id,voice.engine_name));});
+    select.textContent='';global.option(select,'',LabText.t('cast.any_model'));
+    Array.from(models).sort(function(a,b){return a[1].localeCompare(b[1]);}).forEach(function(model){global.option(select,model[0],model[1]);});
+    select.value=models.has(before)?before:'';
+  }
+  // Only what is both ticked and shown is changed, so a filter never hides a voice that a button would still reach.
+  function tickedVoices(){return visibleVoices().filter(function(voice){return ticked.has(voice.identity_id)&&!voice.retired;});}
+  function showTicked(){
+    var count=tickedVoices().length,able=visibleVoices().filter(function(voice){return !voice.retired;}).length;
+    el('voiceApproveTicked').textContent=LabText.t('cast.approve_ticked',{count:count});
+    el('voiceRateTicked').textContent=LabText.t('cast.rate_ticked',{count:count});
+    el('voiceApproveTicked').disabled=busyNavigation||!count;
+    el('voiceRateTicked').disabled=busyNavigation||!count||!el('voiceTickedRating').value;
+    el('voiceTickAll').checked=count>0&&count===able;
+    el('voiceTickAll').disabled=busyNavigation||!able;
+  }
+  async function changeTicked(question,change){
+    var voices=tickedVoices(),saved=0,problems=[];
+    if(busyNavigation||!voices.length)return;
+    if(!global.confirm(LabText.t(question.key,Object.assign({names:voices.map(function(voice){return voice.character_name;}).join('\n')},question.values))))return;
+    setNavigationBusy(true);
+    for(var index=0;index<voices.length;index++){
+      var voice=voices[index];status(LabText.t('cast.saving_ticked',{done:index+1,total:voices.length}));
+      try{await change(voice);saved++;ticked.delete(voice.identity_id);}
+      catch(error){problems.push(LabText.t('cast.ticked_not_saved',{name:voice.character_name,message:error.message}));}
+    }
+    setNavigationBusy(false);
+    await global.refreshCast();await refresh();
+    status([LabText.plural('cast.ticked_saved',saved)].concat(problems,el('voiceLibraryStatus').textContent).join('\n'));
+  }
+  function approveTicked(){
+    return changeTicked({key:'cast.confirm_approve_ticked'},function(voice){
+      return global.fetchJson('/api/identities/'+voice.identity_id+'/update',voice.identity_kind==='reference'
+        ?{status:'approved',reference_version_id:voice.preferred_reference_id}:{status:'approved'});
+    });
+  }
+  function rateTicked(){
+    var select=el('voiceTickedRating'),rating=select.value;if(!rating)return Promise.resolve();
+    return changeTicked({key:'cast.confirm_rate_ticked',values:{rating:LabText.label('cast.licence_'+rating,rating)}},function(voice){
+      if(voice.identity_kind!=='reference')throw new Error(LabText.t('cast.rated_by_its_model'));
+      return global.fetchJson('/api/identities/'+voice.identity_id+'/update',{licence_rating:rating,licence_reference_id:voice.preferred_reference_id});
+    });
+  }
+  function tickBox(voice){
+    var box=node('input',undefined,'voice-tick');box.type='checkbox';box.checked=ticked.has(voice.identity_id);
+    box.setAttribute('aria-label',LabText.t('cast.tick_voice',{character_name:voice.character_name}));
+    box.addEventListener('change',function(){if(box.checked)ticked.add(voice.identity_id);else ticked.delete(voice.identity_id);showTicked();});
+    return box;
+  }
   function render(){
     var gallery=el('voiceGallery');if(!gallery)return;
+    showTicked();
     gallery.querySelectorAll('audio').forEach(function(audio){audio.pause();});gallery.textContent='';
     var voices=visibleVoices(),summary=LabText.plural('system.voice_count', voices.length);
     status(summary+(voices.length?LabText.t('cast.listen_below_then_choose_where'):LabText.t('cast.no_voices_match_clear_the')));
@@ -111,9 +168,10 @@
       // A preset voice is its model's own: until a take says which model made its audition, that model made it.
       var preset=voice.identity_kind==='fixed_voice'||voice.identity_kind==='preset_voice',blend=String((voice.engine_options||{}).voice||'').split(',').filter(Boolean);
       var maker=voice.generation_engine_id||(preset?voice.engine_id:null),makerName=voice.generation_engine_id?voice.generation_engine_name:(preset?voice.engine_name:null);
+      if(!voice.retired)card.appendChild(tickBox(voice));
       card.appendChild(node('span',LabText.statusName(voice.identity_status||'candidate')+(voice.identity_kind==='fixed_voice'?(blend.length>1?LabText.t('cast.speaker_blend'):LabText.t('cast.preset_voice_2')):''),'voice-kind'));
       card.appendChild(node('h3',parts[0]));card.appendChild(node('p',parts.slice(1).join(' · ')||voice.identity_label,'voice-role'));
-      if(voice.licence)appendLicenceBadge(card,voice.licence);
+      if(voice.licence)appendLicenceBadge(card,voice.licence,unrated(voice));
       // A voice cloned from a recording, such as a Voice Slate clip, was not made by a model until one of its takes was.
       card.appendChild(node('p',maker||makerName?LabText.t('cast.created_with', {model: engineName(maker,makerName)})
         :voice.identity_kind==='reference'?LabText.t('cast.made_from_a_recording'):LabText.t('cast.source_model_not_recorded')));
@@ -125,7 +183,8 @@
         audio.addEventListener('play',function(){gallery.querySelectorAll('audio').forEach(function(other){if(other!==audio)other.pause();});});card.appendChild(audio);
       }else card.appendChild(node('p',LabText.t('cast.no_saved_audition_yet_generate'),'meta'));
       if(voice.identity_kind==='fixed_voice')card.appendChild(node('p',blend.length>1 ? LabText.t('cast.kokoro_blend_info', {voices: blend.join(',')}) : LabText.t('cast.kokoro_preset_info', {voice: blend.join(',')}),'meta'));
-      else if(voice.identity_kind==='reference')card.appendChild(node('p',LabText.plural('cast.recording_versions_available', voice.reference_count)+' '+(voice.preferred_reference_available?LabText.t('cast.ready_to_use'):LabText.t('cast.voice_recording_unavailable')),'meta'));
+      else if(voice.identity_kind==='reference')card.appendChild(node('p',LabText.plural('cast.recording_versions_available', voice.reference_count)+' '+(voice.preferred_reference_available?(voice.identity_status==='approved'?LabText.t('cast.ready_to_use'):''):LabText.t('cast.voice_recording_unavailable')),'meta'));
+      if(!voice.retired&&(voice.identity_status||'candidate')==='candidate')card.appendChild(node('p',LabText.t('cast.waiting_for_approval'),'meta'));
       var buttons=node('div',undefined,'cast-actions');
       var studio=action(voice,LabText.t('cast.use_in_model_studio'),'studio');studio._referenceMissing=voice.identity_kind==='reference'&&!voice.preferred_reference_available;studio.disabled=busyNavigation||studio._referenceMissing;
       var perform=action(voice,LabText.t('cast.perform_lines'),'perform');
@@ -164,11 +223,15 @@
     var request=++revision;
     try{
       var result=await global.fetchJson('/api/voice-library'+(el('showRetiredVoices').checked?'?include_retired=1':''));if(request!==revision)return;
-      library={voices:result.voices||[]};render();
+      library={voices:result.voices||[]};fillModelFilter();render();
     }catch(error){if(request===revision)status(LabText.t('cast.saved_voices_unavailable', {message: error.message}));}
   }
   document.addEventListener('DOMContentLoaded',function(){
     el('showRetiredVoices').addEventListener('change',refresh);
+    ['voiceStatusFilter','voiceModelFilter','voiceLicenceFilter'].forEach(function(id){el(id).addEventListener('change',render);});
+    el('voiceTickAll').addEventListener('change',function(){var on=el('voiceTickAll').checked;visibleVoices().forEach(function(voice){if(on&&!voice.retired)ticked.add(voice.identity_id);else ticked.delete(voice.identity_id);});render();});
+    el('voiceTickedRating').addEventListener('change',showTicked);
+    el('voiceApproveTicked').addEventListener('click',approveTicked);el('voiceRateTicked').addEventListener('click',rateTicked);
     el('voiceSearch').addEventListener('input',render);el('refreshVoices').addEventListener('click',refresh);
     ['engine','voice','kokoroLanguage','mode','dramaMode','voxMode','qwenSpeaker','qwenLanguage','clone',
       'reference','qwenReference','voxReference','voxPromptReference','dramaReference','chatterboxReference'].forEach(function(id){

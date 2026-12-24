@@ -1,5 +1,59 @@
 # Changelog
 
+## 1.2.0 — 2026-12-23
+
+**From 1.1.0, press Update now** on **System & backups**, or run `update.bat` or the new Setup.exe. It keeps your library
+and models. [Every change in detail](docs/releases/1.2.0.md).
+
+### Added
+
+- **Approve or rate several voices at once.** In **Cast library**, filter by status, model and licence, tick the voices and
+  press **Approve ticked** or **Save rating on ticked**. It names them and asks first.
+- **Archive a project.** **Archive** in **Projects** takes a scene or book out of that list and out of Home's **Recent
+  work**, without deleting anything. **Show archived** finds it again. Both lists say when each was last changed.
+- **The model pickers say how fast each model is here.** Such as "10 s of speech takes about 5 s", from the clips and tests
+  this computer has made, on the CPU or the graphics card, whichever the model uses now.
+- **Automatic backups.** In **System & backups**, choose every day or every week and how many to keep. They are made while
+  the Lab is open and no model is working, and an older one is removed only once a new one has been checked. (#12)
+- **Backups on another drive.** Choose the drive or folder every new backup goes to.
+- **Delete a backup from the page.** **Delete…** asks first and moves that file to the Recycle Bin. (#18)
+- **The service log on the page.** **System & backups** shows its last lines, with your home folder left out. (#19)
+- **Exported lines that play equally loud.** With a loudness target, choose whether **each line** reaches it or **the whole
+  scene** does, which keeps a whisper quieter than a shout. The manifest names the target and the gain each file got. (#11)
+- **An export names the edits.** The manifest lists the trim, silence, fades and gain of every edited take it holds. (#15)
+- **A Windows notification when a long batch ends.** It says how many lines are ready or failed, for a batch that took over
+  a minute, and also when an automatic backup fails. A box under the batch switches it off.
+- **Retire a whole character.** **Retire character…** and **Restore character** are beside its notes in Cast. (#20)
+
+### Changed
+
+- **A loudness target now applies one gain to each file.** It used FFmpeg's `loudnorm` filter, which kept changing the level
+  within a line and wrote a 24 kHz line as a 192 kHz file. The sample rate now stays as it was.
+- **Cast says what a voice is waiting for.** A voice you have not approved says so, and that other apps cannot use it until
+  then, instead of "Ready to use". A recording nobody has rated says **No licence rating yet**, not "Not cleared", which is
+  a rating.
+
+### Fixed
+
+- **Clips made in Model studio are still there after you close the window.** **Recent clips** lived in the window's own
+  browser storage, which is deleted when it closes. The last 20 are now kept in the Lab's folder, in `out/recent-clips`,
+  and show in the desktop window and in a browser alike. Clips that a browser still holds move there when you open the
+  page in it. They are not in a backup: save a clip's WAV or make it a Cast voice to keep it.
+- **The menu stays beside the page after an update.** The "Updated to version" note pushed it far below the page on Cast
+  library, Models and other long pages until the note was closed.
+- An open take editor stays open, with its settings, when the take list is drawn again after a new take. (#17)
+- Waveforms take the new colours at once when the theme changes. (#16)
+- **Check the chosen package** no longer refuses a good package when a long line has more than one caption.
+- The links beside a project no longer run together.
+- A page language chosen while the page is still loading is no longer ignored.
+- **Connected apps finds out sooner that NPC Forge and Altera are not running:** in under two seconds instead of six.
+
+### For scripts and the other apps
+
+- New: `POST /api/projects/{id}/archive`, `POST /api/system/backups/schedule`, `POST /api/system/backups/delete` and
+  `GET /api/system/log`. `POST /api/exports` takes `loudness_match`, `line` or `scene`. Suite API 1 is unchanged.
+- The library gains one table when you first archive a project; Voice Lab 1.1.0 still opens it after an `update.bat --undo`.
+
 ## 1.1.0 — 2026-12-08
 
 **From 1.0.4, press Update now** on **System & backups**, or run `update.bat` or the new Setup.exe. It keeps your library

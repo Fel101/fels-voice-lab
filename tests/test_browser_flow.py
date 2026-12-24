@@ -38,6 +38,7 @@ from voice_lab import serve
 from app_version import VERSION
 from voice_lab.cast_store import CastStore
 from voice_lab.evaluation_store import EvaluationStore
+from voice_lab.recent_clips import RecentClips
 from voice_lab.scene_store import SceneBatchRunner, SceneStore
 from voice_lab.worker_pool import read_catalog
 
@@ -628,6 +629,20 @@ class BrowserFlowTests(unittest.TestCase):
                 for name, value in (("start_seconds", "0.05"), ("end_seconds", "0.4"), ("fade_in_ms", "20"), ("fade_out_ms", "50"),
                                     ("gain_db", "-3")):
                     page.set_value(edit_field(name), value)
+                # The list is drawn again, as after a new take: the panel stays open with its settings and the keyboard in its
+                # field. Then a change of theme draws its waveform again.
+                page.call("Emulation.setFocusEmulationEnabled", {"enabled": True})  # focus events need a window in front
+                page.evaluate(f"document.querySelector({json.dumps(edit_field('gain_db'))}).focus()")
+                page.evaluate("window.oldRow = document.querySelector('#takeList article:has(.take-edit)')")
+                page.evaluate("loadCurrentTakes()")
+                page.wait_until("!oldRow.isConnected && document.querySelector('#takeList .take-edit') !== null")
+                self.assertEqual(page.evaluate("[document.querySelectorAll('#takeList .take-edit').length, document.activeElement.dataset.editField,"
+                                               " document.activeElement.value]"), [1, "gain_db", "-3"])
+                pixel = "[...document.querySelector('#takeList .take-edit canvas').getContext('2d').getImageData(890, 4, 1, 1).data].join()"
+                light = page.evaluate(pixel)
+                page.set_value("#themeChoice", "dark")
+                self.assertNotEqual(page.evaluate(pixel), light)
+                page.set_value("#themeChoice", "light")
                 page.evaluate(edit_button("Hear the edit") + ".click()")
                 page.wait_until("document.querySelector('#takeList .take-edit [role=status]').textContent.startsWith('The edited clip is 0.35 s')")
                 self.assertTrue(page.evaluate("document.querySelector('#takeList .take-edit audio').src.startsWith('blob:')"))
@@ -649,7 +664,7 @@ class BrowserFlowTests(unittest.TestCase):
                 page.click("#refreshVoices")
                 page.wait_until("document.querySelector('#voiceGallery article audio') !== null")
                 self.assertIn("Created with Qwen Base 1.7B", page.evaluate("document.getElementById('voiceGallery').textContent"))
-                self.assertIn("Not cleared", page.evaluate("document.querySelector('#voiceGallery .licence-badge').textContent"))
+                self.assertIn("No licence rating yet", page.evaluate("document.querySelector('#voiceGallery .licence-badge').textContent"))
                 page.evaluate("[...document.querySelectorAll('#voiceGallery button')].find((b) => b.textContent === 'Edit voice').click()")
                 page.wait_until("document.getElementById('castEditor').open && !document.getElementById('referenceLicence').hidden")
                 page.set_value("#referenceLicenceRating", "conditions")
@@ -843,6 +858,92 @@ class EmptyLibraryPageTests(unittest.TestCase):
 
 
 @unittest.skipUnless(BROWSER, "needs headless Microsoft Edge or Google Chrome")
+class CastBulkPageTests(unittest.TestCase):
+    def test_ticked_voices_are_approved_and_rated_and_a_character_is_retired_and_restored(self):
+        ready = "document.getElementById('voiceApproveTicked').textContent === '%s'"
+        with tempfile.TemporaryDirectory(prefix="voice-lab-browser-", ignore_cleanup_errors=True) as temp:
+            server = FlowServer(Path(temp))
+            voices = []
+            for name in ("Ada", "Ben"):
+                character = server.cast.create_character(name, "")
+                voice = server.cast.create_identity(character["id"], "voxcpm2", "Calm")
+                server.cast.add_reference(voice["id"], "clip.wav", wav_bytes(6.0), transcript="The gate is open.",
+                                          origin="My own voice", allowed_use="Any use")
+                voices.append(voice["id"])
+            server.cast.create_identity(character["id"], "kokoro", "Preset", {"voice": "af_heart"})
+            page = None
+            try:
+                page = DevToolsPage(BROWSER)
+                page.open(server.base + "/#cast")
+                page.wait_until("document.querySelectorAll('#voiceGallery article').length === 3")
+                page.evaluate("window.confirm = () => true")
+                self.assertEqual(page.evaluate("document.querySelectorAll('#voiceGallery .licence-badge.unrated').length"), 2)
+                page.set_value("#voiceModelFilter", "voxcpm2")
+                page.wait_until("document.querySelectorAll('#voiceGallery article').length === 2")
+                page.click("#voiceTickAll")
+                page.wait_until(ready % "Approve ticked (2)")
+                page.click("#voiceApproveTicked")
+                page.wait_until("document.getElementById('voiceLibraryStatus').textContent.startsWith('Saved 2 voices.')")
+                self.assertEqual([server.cast.get_identity(voice)["status"] for voice in voices], ["approved"] * 2)
+                self.assertTrue(page.evaluate("document.getElementById('voiceApproveTicked').disabled"), "the ticks are used up")
+                page.click("#voiceTickAll")
+                page.set_value("#voiceTickedRating", "yes")
+                page.wait_until("!document.getElementById('voiceRateTicked').disabled")
+                page.click("#voiceRateTicked")
+                page.wait_until("!document.querySelector('#voiceGallery .licence-badge.unrated')")
+                rated = [voice["licence_rating"] for person in server.cast.list_cast() for voice in person["identities"]]
+                self.assertEqual(sorted(rated, key=str), [None, "yes", "yes"])
+                page.evaluate("document.getElementById('castEditor').open = true")
+                page.wait_until("!document.getElementById('retireCharacter').hidden")
+                page.click("#retireCharacter")
+                page.wait_until("!document.getElementById('restoreCharacter').hidden && !document.getElementById('restoreCharacter').disabled")
+                self.assertEqual([person["retired"] for person in server.cast.list_cast()], [True, False])
+                self.assertIn("Retired this character", page.evaluate("document.getElementById('characterRetirement').textContent"))
+                page.click("#restoreCharacter")
+                page.wait_until("!document.getElementById('retireCharacter').hidden")
+                self.assertEqual([person["retired"] for person in server.cast.list_cast()], [False, False])
+                page.evaluate("document.getElementById('castEditor').open = false, window.scrollTo(0, 0)")
+                page.screenshot("cast-bulk", "#castBrowsing")
+                self.assertEqual(page.problems, [])
+            finally:
+                if page is not None:
+                    page.close()
+                server.close()
+
+
+@unittest.skipUnless(BROWSER, "needs headless Microsoft Edge or Google Chrome")
+class UpdateNoteLayoutTests(unittest.TestCase):
+    def test_the_note_after_an_update_leaves_the_menu_beside_the_page(self):
+        """The note once took the menu's row, which is as tall as the page: on Models the menu began 4,900 pixels down."""
+        # From the top of the page: scrolled down, the menu stays in view and is measured there.
+        top = "window.scrollTo(0, 0), Math.round(document.querySelector('%s').getBoundingClientRect().top)"
+        with tempfile.TemporaryDirectory(prefix="voice-lab-browser-", ignore_cleanup_errors=True) as temp:
+            server = FlowServer(Path(temp))
+            server.server.RequestHandlerClass.lab.updater.notice = lambda: None  # whatever this Lab's last update left
+            page = None
+            try:
+                page = DevToolsPage(BROWSER)
+                page.open(server.base + "/#models")
+                page.wait_until("!$('models').hidden && document.querySelectorAll('#modelOverview > *').length > 0")
+                menu, models = page.evaluate(top % ".workspace-nav"), page.evaluate(top % "#models")
+                self.assertEqual(menu, models, "without the note")
+                page.evaluate("$('updateNoticeTitle').textContent = 'Updated', $('updateNotice').hidden = false")
+                self.assertGreater(page.evaluate("$('models').offsetHeight"), 600, "a page long enough to show it")
+                note = page.evaluate("$('updateNotice').offsetHeight")
+                self.assertLess(note, 300)
+                self.assertGreater(page.evaluate(top % ".workspace-nav"), menu)
+                self.assertLess(page.evaluate(top % ".workspace-nav"), menu + note + 60)
+                self.assertEqual(page.evaluate(top % ".workspace-nav"), page.evaluate(top % "#models"))
+                page.evaluate("$('updateNotice').hidden = true")  # not its button, which would dismiss this Lab's own note
+                self.assertEqual(page.evaluate(top % ".workspace-nav"), menu)
+                self.assertEqual(page.problems, [])
+            finally:
+                if page is not None:
+                    page.close()
+                server.close()
+
+
+@unittest.skipUnless(BROWSER, "needs headless Microsoft Edge or Google Chrome")
 class GenerateAfterInstallTests(unittest.TestCase):
     def test_a_page_opened_before_kokoro_was_installed_speaks_once_it_is(self):
         installed = []  # the Kokoro voices on disk: none while the page opens, two once the installer has run
@@ -870,6 +971,96 @@ class GenerateAfterInstallTests(unittest.TestCase):
             finally:
                 if page is not None:
                     page.close()
+                server.close()
+
+
+@unittest.skipUnless(BROWSER, "needs headless Microsoft Edge or Google Chrome")
+class RecentClipsPageTests(unittest.TestCase):
+    """The desktop window's browser storage is deleted when it closes, so each page here has a browser profile of its own."""
+
+    OLD_CLIP = """new Promise((resolve, reject) => {
+        const request = indexedDB.open('voice-lab-studio', 1);
+        request.onupgradeneeded = () => request.result.createObjectStore('runs', {keyPath: 'id', autoIncrement: true});
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+            const db = request.result, tx = db.transaction('runs', 'readwrite');
+            tx.objectStore('runs').add({body: {engine: 'kokoro', text: 'Kept by the browser.', speed: 1}, meta: 'an old clip',
+                audio: new Blob([wavHeader(24000, 2400), new Uint8Array(4800)], {type: 'audio/wav'}), createdAt: 1790000000000});
+            tx.oncomplete = () => { db.close(); resolve(true); };
+        };
+    })"""
+    LEFT = """indexedDB.databases().then((all) => !all.length ? 'none' : new Promise((resolve) => {
+        const request = indexedDB.open('voice-lab-studio', 1);
+        request.onsuccess = () => {
+            const count = request.result.transaction('runs').objectStore('runs').count();
+            count.onsuccess = () => { request.result.close(); resolve(count.result); };
+        };
+    }))"""
+    SHOWN = "[...document.querySelectorAll('#hist article .title span')].map((row) => row.textContent).join('|')"
+
+    def test_clips_outlive_the_window_and_the_ones_a_browser_kept_move(self):
+        with tempfile.TemporaryDirectory(prefix="voice-lab-browser-", ignore_cleanup_errors=True) as temp, \
+                mock.patch.object(serve, "discover_kokoro_voices", lambda: ["af_heart"]):
+            server = FlowServer(Path(temp))
+            page = None
+            try:
+                page = DevToolsPage(BROWSER)
+                page.open(server.base + "/#studio")
+                page.wait_until("document.getElementById('engine').value === 'kokoro'")
+                self.assertEqual(page.evaluate(self.LEFT), "none", "a browser with no old clips is given no database")
+                page.evaluate("document.getElementById('text').value = 'Heard before the window closed.'")
+                page.click("#go")
+                page.wait_until("document.querySelectorAll('#hist article').length === 1 && !document.getElementById('go').disabled")
+                self.assertEqual(page.evaluate("document.getElementById('err').textContent"), "")
+                page.close()
+
+                page = DevToolsPage(BROWSER)  # the window opens again, with nothing left in its storage
+                page.open(server.base + "/#library")
+                page.wait_until("document.querySelectorAll('#hist article').length === 1")
+                self.assertIn("Heard before the window closed.", page.evaluate(self.SHOWN))
+                page.wait_until("document.querySelector('#hist audio').readyState > 0")
+                page.evaluate(self.OLD_CLIP)  # as version 1.1.0 left it in a browser
+                page.open(server.base + "/?again#library")
+                page.wait_until("document.querySelectorAll('#hist article').length === 2")
+                newest, oldest = page.evaluate(self.SHOWN).split("|")
+                self.assertIn("Heard before the window closed.", newest)
+                self.assertIn("Kept by the browser.", oldest)
+                self.assertEqual(page.evaluate(self.LEFT), 0, "it moved, and is not moved twice")
+                self.assertEqual(page.problems, [])
+            finally:
+                if page is not None:
+                    page.close()
+                server.close()
+
+    def test_a_clip_made_while_the_saved_ones_are_still_read_shows_once_and_stays_in_the_player(self):
+        saved = RecentClips.list
+
+        def late(clips):  # answers once the new clip is saved too, as on a slow computer
+            deadline = time.monotonic() + 20
+            while len(saved(clips)) < 2 and time.monotonic() < deadline:
+                time.sleep(0.01)
+            return saved(clips)
+
+        with tempfile.TemporaryDirectory(prefix="voice-lab-browser-", ignore_cleanup_errors=True) as temp, \
+                mock.patch.object(serve, "discover_kokoro_voices", lambda: ["af_heart"]):
+            server = FlowServer(Path(temp))
+            page = DevToolsPage(BROWSER)
+            try:
+                for text, listing in (("Made yesterday.", saved), ("Made just now.", late)):
+                    with mock.patch.object(RecentClips, "list", listing):
+                        page.open(server.base + f"/?{len(text)}#studio")
+                        page.wait_until("document.getElementById('engine').value === 'kokoro'")
+                        page.evaluate(f"document.getElementById('text').value = '{text}'")
+                        page.click("#go")
+                        page.wait_until(f"{self.SHOWN}.includes('{text}') && !document.getElementById('go').disabled")
+                        page.wait_until(f"{self.SHOWN}.includes('Made yesterday.')")
+                newest, oldest = page.evaluate(self.SHOWN).split("|")
+                self.assertIn("Made just now.", newest)
+                self.assertIn("Made yesterday.", oldest)
+                self.assertTrue(page.evaluate("$('player').src === document.querySelector('#hist article').dataset.audioUrl"))
+                self.assertEqual(page.problems, [])
+            finally:
+                page.close()
                 server.close()
 
 
@@ -1350,6 +1541,49 @@ class ModelHelpPageTests(unittest.TestCase):
                 if page is not None:
                     page.close()
                 server.close()
+
+
+@unittest.skipUnless(BROWSER, "needs headless Microsoft Edge or Google Chrome")
+class BackupPageTests(unittest.TestCase):
+    def test_a_folder_and_a_schedule_are_kept_and_a_backup_is_made_there_and_deleted(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="voice-lab-browser-", ignore_cleanup_errors=True)))
+        server = FlowServer(root / "library")
+        self.addCleanup(server.close)
+        folder = root / "second drive"
+        page = DevToolsPage(BROWSER)
+        self.addCleanup(page.close)
+        page.open(server.base + "/#system")
+        page.wait_until("$('backupPlanState').textContent.includes('Automatic backups are off.')")
+        self.assertTrue(page.evaluate("$('backupPathWrap').hidden && $('backupKeepWrap').hidden"))
+        page.set_value("#backupPlace", "other")
+        page.set_value("#backupPath", str(folder))
+        page.set_value("#backupEvery", "week")
+        page.set_value("#backupKeep", "3")
+        page.set_checked("#backupSections input[value='dubs']", False)
+        page.click("#backupPlanSave")
+        page.wait_until("$('backupPlanState').textContent.startsWith('Saved.')")
+        state = page.evaluate("$('backupPlanState').textContent")
+        self.assertIn("The next one starts within a few minutes", state)
+        self.assertIn("Keeping 3 takes about", state)
+        page.click("#backupCreate")
+        page.wait_until("$('backupStatus').textContent.startsWith('Backup saved as')")
+        name = next(folder.glob("*.zip")).name
+        page.screenshot("backups", "#backupSections", "#backupPlanState")
+        page.open(server.base + "/#system")
+        page.wait_until("$('backupList').querySelectorAll('article').length === 1")
+        # The Lab keeps the folder's full name. A temporary folder's may be a short one, with RUNNER~1 for runneradmin.
+        self.assertEqual(page.evaluate("[$('backupPath').value, $('backupEvery').value, $('backupKeep').value]"),
+                         [str(folder.resolve()), "week", "3"])
+        self.assertFalse(page.evaluate("document.querySelector('#backupSections input[value=dubs]').checked"))
+        page.evaluate("window.confirm = (text) => { window.lastConfirm = text; return true; }")
+        with mock.patch("voice_lab.fels_suite._recycle", os.remove):
+            page.click(f"#backupList button[aria-label='Delete {name}']".replace("'", '"'))
+            page.wait_until("$('backupStatus').textContent.endsWith('is deleted.')")
+        self.assertIn(name, page.evaluate("window.lastConfirm"))
+        self.assertEqual(list(folder.glob("*.zip")), [])
+        page.click("#serviceLogBox summary")
+        page.wait_until("$('serviceLog').textContent === 'Nothing is logged yet.'")  # this test's Lab keeps no log
+        self.assertEqual(page.problems, [])
 
 
 @unittest.skipUnless(BROWSER, "needs headless Microsoft Edge or Google Chrome")

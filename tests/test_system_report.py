@@ -298,6 +298,7 @@ class StorageTests(TempBase):
             self.skipTest("this platform cannot say that the fixture's process number is unused")
         self.put(self.out / "conversions", "a.wav", 3000)
         self.put(self.root / "backups", "voice-lab-library-20261025-120000.zip", 500)
+        self.put(self.root / "out" / "recent-clips", "clip.wav", 40)
         self.put(self.out / "logs", "service-20261025-120000-1.log", 70)
         stale = self.out / "workers" / f"kokoro-{DEAD_PID}"
         stale.mkdir(parents=True)
@@ -311,8 +312,9 @@ class StorageTests(TempBase):
         self.assertGreater(cast["bytes"], 0)
         self.assertGreater(cast["files"], 2)
         other = {row["key"]: row["bytes"] for row in report["other"]}
-        self.assertEqual(list(other), ["backups", "conversions", "logs", "workers", "desktop", "spoken"])
+        self.assertEqual(list(other), ["backups", "conversions", "recent-clips", "logs", "workers", "desktop", "spoken"])
         self.assertEqual((other["backups"], other["conversions"], other["logs"], other["desktop"]), (500, 3000, 70, 0))
+        self.assertEqual(other["recent-clips"], 40, "beside the library, not in the program's out folder")
         self.assertEqual(report["cleanup"]["count"], 1)
         self.assertEqual(report["cleanup"]["by_kind"]["worker"]["count"], 1)
         self.assertTrue(stale.exists(), "measuring removes nothing")

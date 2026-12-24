@@ -40,6 +40,9 @@ var LabText = (function () {
   function dateTime(date) {
     return date.toLocaleString(regionalLocale);
   }
+  function day(date) {
+    return date.toLocaleDateString(regionalLocale);
+  }
 
   function format(template, values) {
     return template.replace(/\{([a-z][a-zA-Z0-9_]*)\}/g, function (placeholder, name) {
@@ -82,37 +85,35 @@ var LabText = (function () {
     return language !== 'en' && Object.hasOwn(messages, key) ? t(key) : payload.error || fallback;
   }
 
-  document.addEventListener('DOMContentLoaded', function () {
-    var picker = /** @type {HTMLSelectElement} */ (document.getElementById('languageChoice'));
+  // Listened for on the document: a language chosen while the page's other scripts still load counts too.
+  document.addEventListener('change', async function (event) {
+    var picker = /** @type {HTMLSelectElement} */ (event.target);
+    if (picker.id !== 'languageChoice' || picker.value === language) return;
     var status = document.getElementById('languageStatus');
-    if (!picker) return;
-    picker.addEventListener('change', async function () {
-      if (picker.value === language) return;
-      var discardScene = typeof sceneDirty !== 'undefined' && sceneDirty;
-      if (discardScene && !window.confirm(t('language.discard_scene'))) {
-        picker.value = language;
-        return;
-      }
-      status.textContent = '';
-      picker.disabled = true;
-      try {
-        var response = await fetch('/api/preferences', {
-          method: 'POST', headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({language: picker.value})
-        });
-        if (!response.ok) throw new Error();
-        // Loading the page again gives static and dynamic words the same language before anything paints.
-        if (discardScene) sceneDirty = false;
-        picker.disabled = false;
-        window.location.reload();
-      } catch (failure) {
-        picker.value = language;
-        picker.disabled = false;
-        status.textContent = t('language.save_failed');
-      }
-    });
+    var discardScene = typeof sceneDirty !== 'undefined' && sceneDirty;
+    if (discardScene && !window.confirm(t('language.discard_scene'))) {
+      picker.value = language;
+      return;
+    }
+    status.textContent = '';
+    picker.disabled = true;
+    try {
+      var response = await fetch('/api/preferences', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({language: picker.value})
+      });
+      if (!response.ok) throw new Error();
+      // Loading the page again gives static and dynamic words the same language before anything paints.
+      if (discardScene) sceneDirty = false;
+      picker.disabled = false;
+      window.location.reload();
+    } catch (failure) {
+      picker.value = language;
+      picker.disabled = false;
+      status.textContent = t('language.save_failed');
+    }
   });
 
   return {t: t, plural: plural, error: error, label: label, statusName: statusName,
-    language: language, languageName: languageName, dateTime: dateTime, list: list};
+    language: language, languageName: languageName, dateTime: dateTime, day: day, list: list};
 }());

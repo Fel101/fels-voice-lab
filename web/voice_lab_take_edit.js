@@ -86,19 +86,32 @@ function takeEditLabelled(label, input) {
   wrap.appendChild(takeEditElement('span', '', label)); wrap.appendChild(input);
   return wrap;
 }
+// The open panels by take. The take list is drawn anew after a take, a choice or an edit; an open panel then moves to its take's
+// new row with everything typed in it, and one whose take is no longer listed closes.
+var openTakeEditors = new Map();
+document.addEventListener('themechange', function () { openTakeEditors.forEach(function (editor) { editor.redraw(); }); });
+function closeUnlistedTakeEditors(takes) {
+  Array.from(openTakeEditors).forEach(function (entry) {
+    if (!takes.some(function (take) { return take.id === entry[0]; })) { entry[1].close(); }
+  });
+}
 // Adds an "Edit take…" button to a take's actions. It opens a panel under the take and closes it again.
 function appendTakeEditor(article, take, actions, after, show) {
   var button = takeEditElement('button', '', LabText.t('cast.edit_take')), slot = takeEditElement('div'), editor = null;
   button.type = 'button'; button.setAttribute('aria-expanded', 'false');
+  function onClose() { editor = null; button.setAttribute('aria-expanded', 'false'); }
+  function onOpen(opened) { editor = opened; button.setAttribute('aria-expanded', 'true'); }
   button.addEventListener('click', function () {
     if (editor) { editor.close(); return; }
-    editor = openTakeEditor(slot, take, after, show, function () { editor = null; button.setAttribute('aria-expanded', 'false'); });
-    button.setAttribute('aria-expanded', 'true');
+    onOpen(openTakeEditor(slot, take, after, show, onClose));
   });
   actions.appendChild(button); article.appendChild(slot);
+  var before = openTakeEditors.get(take.id);
+  if (before && take.retired) { before.close(); }
+  else if (before) { before.moveTo(slot, onClose); onOpen(before); }
 }
 function openTakeEditor(slot, take, after, show, onClose) {
-  var state = {wave:null, previewUrl:null, revision:0, key:takeEditKey(), closed:false, drag:null};
+  var state = {wave:null, previewUrl:null, revision:0, key:takeEditKey(), closed:false, drag:null, focus:null}, editor = null;
   var root = takeEditElement('div', 'take-edit'), inputs = {}, rows = [takeEditElement('div', 'row'), takeEditElement('div', 'row'), takeEditElement('div', 'row')];
   root.setAttribute('role', 'group'); root.setAttribute('aria-label', LabText.t('cast.edit_this_take'));
   root.appendChild(takeEditElement('p', 'meta', LabText.t('cast.drag_across_the_waveform_to')));
@@ -138,7 +151,7 @@ function openTakeEditor(slot, take, after, show, onClose) {
     return isFinite(start) && isFinite(end) && end > start ? {start:start, end:end} : null;
   }
   function redraw() { drawTakeWave(canvas, state.wave, kept()); }
-  function stale(revision) { return !root.isConnected || revision !== state.revision; }
+  function stale(revision) { return state.closed || revision !== state.revision; }
   function say(message) { status.textContent = message || ''; }
   function fail(error) { problem.textContent = error ? error.message : ''; }
   function clearPreview() {
@@ -206,17 +219,18 @@ function openTakeEditor(slot, take, after, show, onClose) {
     request.idempotency_key = state.key;
     save.disabled = hear.disabled = true; fail(null); say(LabText.t('cast.saving'));
     fetchJson('/api/takes/' + take.id + '/edit', request).then(function (result) {
-      state.key = takeEditKey();
+      closeEditor();
       show(result.replayed ? LabText.t('cast.that_edit_was_already_saved')
         : LabText.t('cast.saved_as_a_new_take', {seconds: result.take.duration_seconds.toFixed(2)}));
       return Promise.resolve(after()).catch(function (error) { show(error.message); });  // the save worked; only the refresh failed
     }, function (error) {
-      if (root.isConnected) { say(''); fail(error); } else { show(error.message); }
+      if (state.closed) { show(error.message); } else { say(''); fail(error); }
     }).then(function () { save.disabled = hear.disabled = false; });
   });
   function closeEditor() {
     if (state.closed) { return; }
     state.closed = true; clearPreview();
+    if (openTakeEditors.get(take.id) === editor) { openTakeEditors.delete(take.id); }
     if (root.parentNode) { root.parentNode.removeChild(root); }
     onClose();
   }
@@ -224,9 +238,19 @@ function openTakeEditor(slot, take, after, show, onClose) {
   slot.appendChild(root);
 
   fetchJson('/api/takes/' + take.id + '/waveform?points=' + TAKE_EDIT_POINTS).then(function (wave) {
-    if (!root.isConnected) { return; }
+    if (state.closed) { return; }
     state.wave = wave; hear.disabled = save.disabled = false; redraw();
     speech.textContent = wave.speech ? LabText.t('cast.speech_from_to_s_louder', {start_seconds: wave.speech.start_seconds.toFixed(2), end_seconds: wave.speech.end_seconds.toFixed(2), threshold_db: wave.speech.threshold_db}) : LabText.t('cast.no_speech_found_this_take');
   }).catch(function (error) { speech.textContent = ''; fail(error); });
-  return {close:closeEditor};
+  // The field in use keeps the keyboard when the panel moves.
+  root.addEventListener('focusin', function (event) { state.focus = event.target; });
+  root.addEventListener('focusout', function (event) { if (event.relatedTarget) { state.focus = null; } });
+  editor = {close:closeEditor, redraw:redraw, moveTo:function (next, closed) {
+    onClose = closed; next.appendChild(root);
+    Promise.resolve().then(function () {   // the row itself is not on the page yet
+      if (state.focus && document.activeElement === document.body) { state.focus.focus({preventScroll:true}); }
+    });
+  }};
+  openTakeEditors.set(take.id, editor);
+  return editor;
 }

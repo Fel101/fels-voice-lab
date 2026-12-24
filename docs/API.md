@@ -2544,6 +2544,7 @@ Search saved projects and share local project or voice files.
 | Method | Path | What it does |
 |---|---|---|
 | GET | [`/api/projects`](#get-api-projects) | Search local books, timed scenes and scenes. |
+| POST | [`/api/projects/{project_id}/archive`](#post-api-projects-project_id-archive) | Put a project out of the project lists, or bring it back. Nothing is deleted. |
 | POST | [`/api/portable/export`](#post-api-portable-export) | Create a portable archive. |
 | POST | [`/api/portable/preview`](#post-api-portable-preview) | Verify a portable ZIP without importing it. |
 | POST | [`/api/portable/voice-preview`](#post-api-portable-voice-preview) | Play a verified archive voice sample without importing. |
@@ -2565,8 +2566,25 @@ Search local books, timed scenes and scenes.
 |---|---|---|
 | `kind` | string | `scene`, `dub` (timed scene), or `book`. |
 | `q` | string | Search titles and script. |
+| `archived` | integer | `1` lists the archived ones too. |
 
-**Answer:** `200`, JSON. Project IDs, title, type, voices, takes and job status.
+**Answer:** `200`, JSON. Project IDs, title, type, voices, takes and job status, `updated_at` (when it was last saved or rendered) and `archived`.
+
+<a id="post-api-projects-project_id-archive"></a>
+
+#### `POST /api/projects/{project_id}/archive`
+
+Put a project out of the project lists, or bring it back. Nothing is deleted.
+
+| Path parameter | Meaning |
+|---|---|
+| `project_id` | A project's id, from `GET /api/projects`. |
+
+| Request field | Type | Meaning |
+|---|---|---|
+| `archived` (required) | boolean | True to put it away, false to bring it back. |
+
+**Answer:** `200`, JSON. `project`: its `id` and `archived`.
 
 <a id="post-api-portable-export"></a>
 
@@ -3054,8 +3072,9 @@ Check an export request and report what it would write, writing nothing.
 | `trim_end_seconds` | number | Cut from the end of each clip. |
 | `fade_in_ms` | integer | Fade in. |
 | `fade_out_ms` | integer | Fade out. |
-| `loudness_lufs` | number | Normalize each clip to this loudness. |
+| `loudness_lufs` | number | Bring each clip to this loudness with one gain, which the manifest records. |
 | `loudness_true_peak` | number | True-peak ceiling with `loudness_lufs`. Default -1. |
+| `loudness_match` | string | `line` (default): every line reaches the target. `scene`: the scene does, and its lines keep their differences. |
 | `limiter_dbfs` | number | Peak limiter ceiling. |
 
 **Answer:** `200`, JSON. `dry_run` and `log`: the plan, line by line.
@@ -3078,8 +3097,9 @@ Write an export package. An existing package is never overwritten.
 | `trim_end_seconds` | number | Cut from the end of each clip. |
 | `fade_in_ms` | integer | Fade in. |
 | `fade_out_ms` | integer | Fade out. |
-| `loudness_lufs` | number | Normalize each clip to this loudness. |
+| `loudness_lufs` | number | Bring each clip to this loudness with one gain, which the manifest records. |
 | `loudness_true_peak` | number | True-peak ceiling with `loudness_lufs`. Default -1. |
+| `loudness_match` | string | `line` (default): every line reaches the target. `scene`: the scene does, and its lines keep their differences. |
 | `limiter_dbfs` | number | Peak limiter ceiling. |
 
 **Answer:** `201`, JSON. `ok`, `export` (the package's summary) and `log`.
@@ -3338,6 +3358,9 @@ The service's report, folder sizes, library backups and housekeeping.
 | GET | [`/api/system`](#get-api-system) | Report the version, the system, the library, FFmpeg, disk space and engine states. |
 | GET | [`/api/system/storage`](#get-api-system-storage) | Measure the library's folders and what a cleanup would remove. |
 | GET | [`/api/system/backups`](#get-api-system-backups) | List backups, what a new one would include, and the running job. |
+| POST | [`/api/system/backups/schedule`](#post-api-system-backups-schedule) | Choose where backups go, and whether the Lab makes them by itself. |
+| POST | [`/api/system/backups/delete`](#post-api-system-backups-delete) | Delete one backup. On Windows it goes to the Recycle Bin. |
+| GET | [`/api/system/log`](#get-api-system-log) | Read the last lines of this run's service log. |
 | POST | [`/api/system/backups`](#post-api-system-backups) | Back up the library to one ZIP, in the background. |
 | POST | [`/api/system/backups/verify`](#post-api-system-backups-verify) | Read a backup back in full and check every file, in the background. |
 | POST | [`/api/system/backups/restore`](#post-api-system-backups-restore) | Restore a backup into a new folder inside the library, in the background. |
@@ -3394,7 +3417,46 @@ Measure the library's folders and what a cleanup would remove.
 
 List backups, what a new one would include, and the running job.
 
-**Answer:** `200`, JSON. `folder`, `backups`, `plan`, `task` and `suggested_folder`.
+**Answer:** `200`, JSON. `folder` (where the next one goes), `backups` (each with its own `folder`), `schedule`, `plan`, `task` and `suggested_folder`.
+
+<a id="post-api-system-backups-schedule"></a>
+
+#### `POST /api/system/backups/schedule`
+
+Choose where backups go, and whether the Lab makes them by itself.
+
+| Request field | Type | Meaning |
+|---|---|---|
+| `every` | string | `off`, `day` or `week`. Backups are made while the Lab is open and no model is working. |
+| `keep` | integer | How many automatic backups to keep, 1 to 30. Older automatic ones are deleted once a newer one has been checked; one made by hand never is. |
+| `folder` | string | The full path of the folder for every new backup, or empty for the library's own `backups`. |
+| `include` | string[] | The optional sections an automatic backup adds. |
+
+**Answer:** `200`, JSON. `schedule`: the choices, `last_at`, `next_at`, `due`, `problem` (why the last one failed), `reachable`, `same_drive` and this computer's `drives`.
+
+<a id="post-api-system-backups-delete"></a>
+
+#### `POST /api/system/backups/delete`
+
+Delete one backup. On Windows it goes to the Recycle Bin.
+
+| Request field | Type | Meaning |
+|---|---|---|
+| `name` (required) | string | The backup's file name, from the list. |
+
+**Answer:** `200`, JSON. `deleted`: its `name` and `folder`.
+
+| Also answers | When |
+|---|---|
+| `409` | A backup, check or restore is running. |
+
+<a id="get-api-system-log"></a>
+
+#### `GET /api/system/log`
+
+Read the last lines of this run's service log.
+
+**Answer:** `200`, JSON. `file` and `lines`, oldest first, with your home folder shown as `~`. The log never holds texts, request bodies or query strings.
 
 <a id="post-api-system-backups"></a>
 
@@ -3493,8 +3555,11 @@ These serve the Lab's own pages. They can change at any time and are not part of
 | GET | `/voice_lab_app.js` | A page script. |
 | GET | `/voice_lab_drama.js` | A page script. |
 | GET | `/out/*` | A file from the program's `out` folder, such as a finished voice conversion and its manifest. |
-| GET | `/api/preferences` | Read the saved theme, page language and update preference. |
+| GET | `/api/preferences` | Read the saved theme, page language, update check and notification choices. |
 | POST | `/api/preferences` | Save each preference supplied, keeping the saved values of the others. |
+| GET | `/api/recent-clips` | List the last clips made in Model studio, oldest first. |
+| POST | `/api/recent-clips` | Keep a clip made in Model studio, and drop all but the newest 20. |
+| GET | `/api/recent-clips/{clip_id}/audio` | Play a recent clip. |
 | GET | `/api/reference-audio` | Play a recording from the reference screen by path. |
 | GET | `/api/references` | List the recordings the reference screen offers. |
 | GET | `/api/voice-library` | List the saved voices the voice picker offers. |

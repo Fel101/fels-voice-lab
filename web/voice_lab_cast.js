@@ -53,7 +53,9 @@ function bufferAnalysis(buffer) {
   }
   return {peak:peak, rms:Math.sqrt(sum / Math.max(1,count)), clipped:clipped, seconds:buffer.duration};
 }
+var drawnReference = null;  // what the waveform shows, so that a change of theme can draw it again
 function drawReferenceWave(buffer, startSeconds, endSeconds) {
+  drawnReference = [buffer, startSeconds, endSeconds];
   var canvas = $('referenceWave'), ctx = canvas.getContext('2d'), width = canvas.width, height = canvas.height;
   ctx.clearRect(0, 0, width, height); ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--bg'); ctx.fillRect(0,0,width,height);
   if (!buffer) { return; }
@@ -182,8 +184,8 @@ function refreshCast(preferredCharacter, preferredIdentity) {
 }
 function renderActiveCharacter(preferredIdentity) {
   var character=activeCharacter(); $('identitySelect').textContent='';
-  if(!character){clearReferenceEditor();option($('identitySelect'),'',LabText.t('cast.create_or_open_a_character'),true);$('characterNotes').value='';$('referenceEditor').hidden=true;return;}
-  $('characterNotes').value=character.description||'';
+  if(!character){clearReferenceEditor();option($('identitySelect'),'',LabText.t('cast.create_or_open_a_character'),true);$('characterNotes').value='';updateCharacterRetirement(null);$('referenceEditor').hidden=true;return;}
+  $('characterNotes').value=character.description||'';updateCharacterRetirement(character);
   character.identities.forEach(function(identity){option($('identitySelect'),identity.id,VoiceLabLibrary.identityLabel(identity));});
   if(character.identities.some(function(i){return i.id===preferredIdentity;})){$('identitySelect').value=preferredIdentity;}
   else if(character.identities.length){$('identitySelect').value=character.identities[0].id;}
@@ -437,6 +439,20 @@ function selectedReferenceVersion(){
   var identity=activeIdentity();
   return identity&&(identity.references||[]).find(function(ref){return ref.id===$('referenceVersion').value;})||null;
 }
+function updateCharacterRetirement(character){
+  $('retireCharacter').hidden=!character||character.retired;
+  $('restoreCharacter').hidden=!character||!character.retired;
+  $('characterRetirement').textContent=character&&character.retired?retirementLabel(character):'';
+}
+function changeCharacterRetirement(action){
+  var character=activeCharacter();if(!character)return Promise.resolve();
+  $('retireCharacter').disabled=$('restoreCharacter').disabled=true;
+  return action('character',character.id,LabText.t('cast.this_character')).then(function(message){
+    if(message===null)return;
+    return refreshCast(character.id).then(function(){$('characterRetirement').textContent=message;});
+  }).catch(function(error){$('characterRetirement').textContent=error.message;})
+    .then(function(){$('retireCharacter').disabled=$('restoreCharacter').disabled=false;});
+}
 function updateReferenceRetirement(){
   var ref=selectedReferenceVersion();
   $('retireReference').hidden=!ref||ref.retired;
@@ -450,23 +466,26 @@ function updateReferenceLicence() {
   $('referenceLicenceRating').value = ref ? ref.licence_rating || '' : '';
   $('referenceLicenceStatus').textContent = '';
 }
-function appendLicenceBadge(parent, licence) {
+/** @param {any} parent @param {any} licence @param {boolean} [unrated] a recording nobody has rated: not the same as one rated "not cleared" */
+function appendLicenceBadge(parent, licence, unrated) {
   var labels = {
+    unrated: ['', LabText.t('cast.licence_unrated')],
     yes: ['✓', LabText.t('cast.licence_yes')],
     conditions: ['!', LabText.t('cast.licence_conditions')],
     unclear: ['?', LabText.t('cast.licence_unclear')],
     no: ['✕', LabText.t('cast.licence_no')],
   };
-  var label = labels[licence.rating];
+  var rating = unrated ? 'unrated' : licence.rating, label = labels[rating];
   if (!label) return;
   var badge = document.createElement('span');
-  badge.className = 'licence-badge ' + licence.rating;
-  badge.textContent = label.join(' ');
+  badge.className = 'licence-badge ' + rating;
+  badge.textContent = label.filter(Boolean).join(' ');
   badge.title = licence.reason;
   badge.setAttribute('aria-description', licence.reason);
   parent.appendChild(badge);
 }
 function renderTakes(takes){
+  closeUnlistedTakeEditors(takes);
   var container=$('takeList');container.textContent='';if(!takes.length){container.textContent=LabText.t('cast.no_saved_takes_for_this');return;}
   takes.slice().reverse().forEach(function(take){var article=document.createElement('article'),title=document.createElement('strong');title.textContent=LabText.t('cast.s', {character_name: take.character_name, identity_label: take.identity_label, line_id: take.line_id, status: LabText.statusName(take.status), seconds: take.duration_seconds.toFixed(2)});article.appendChild(title);
     if(take.licence)appendLicenceBadge(article,take.licence);

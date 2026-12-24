@@ -139,7 +139,7 @@ class PageTextTests(unittest.TestCase):
                 json.dumps({"theme": "dark", "check_updates": True, **extra}),
                 encoding="utf-8",
             )
-            self.assertEqual(store.get(), {"theme": "dark", "check_updates": True, "language": "en"})
+            self.assertEqual(store.get(), {"theme": "dark", "check_updates": True, "language": "en", "notify": True})
         before = store.path.read_bytes()
         with self.assertRaisesRegex(ValueError, "page language"):
             store.save({"language": "zz"})

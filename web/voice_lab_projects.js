@@ -41,7 +41,7 @@ async function refreshHome() {
         openProductionProject(project.kind, project.id);
       });
       kind.className = 'meta';
-      kind.textContent = projectKindName(project.kind);
+      kind.textContent = projectKindName(project.kind) + ' · ' + LabText.t('projects.last_changed', {date: LabText.dateTime(new Date(project.updated_at))});
       row.append(link, kind);
       list.appendChild(row);
     });
@@ -63,9 +63,24 @@ function projectJobStatus(status) {
     completed: LabText.t('projects.job_status.completed')
   }[status] || status;
 }
+function projectArchiveButton(project) {
+  var button = document.createElement('button'); button.type = 'button';
+  button.textContent = project.archived ? LabText.t('projects.bring_back') : LabText.t('projects.archive_it');
+  button.setAttribute('aria-label', project.archived ? LabText.t('projects.bring_back_title', {title: project.title}) : LabText.t('projects.archive_title', {title: project.title}));
+  button.addEventListener('click', async function() {
+    button.disabled = true;
+    try {
+      await fetchJson('/api/projects/' + project.id + '/archive', {archived: !project.archived});
+      await refreshProjects();
+      $('projectsStatus').textContent = project.archived ? LabText.t('projects.was_brought_back', {title: project.title})
+        : LabText.t('projects.was_archived', {title: project.title});
+    } catch (error) { button.disabled = false; projectsError(error); }
+  });
+  return button;
+}
 async function refreshProjects() {
   var read = ++projectRead;
-  var query = new URLSearchParams({q:$('projectsQuery').value,kind:$('projectsKind').value});
+  var query = new URLSearchParams({q:$('projectsQuery').value,kind:$('projectsKind').value,archived:$('projectsArchived').checked?'1':''});
   var [result,cast] = await Promise.all([fetchJson('/api/projects?'+query.toString()),fetchJson('/api/cast')]);
   if (read !== projectRead) return;
   productionProjects = result.projects || []; productionCast = cast.characters || [];
@@ -79,19 +94,21 @@ async function refreshProjects() {
     title.addEventListener('click', function(event) {event.preventDefault(); openProductionProject(project.kind,project.id);});
     var units = project.kind === 'book' ? LabText.plural('projects.passage_count', project.passages) : LabText.plural('projects.line_count', project.passages);
     info.textContent = ' · ' + [projectKindName(project.kind), units, LabText.plural('projects.voice_count', project.voices.length),
-      LabText.plural('projects.take_count', project.selected_takes), projectJobStatus(project.latest_job_status)].filter(Boolean).join(' · ');
+      LabText.plural('projects.take_count', project.selected_takes), projectJobStatus(project.latest_job_status),
+      LabText.t('projects.last_changed', {date: LabText.dateTime(new Date(project.updated_at))}),
+      project.archived ? LabText.t('projects.archived') : ''].filter(Boolean).join(' · ');
     line.append(title,info);
+    if (project.archived) line.className = 'archived';
+    var actions = document.createElement('div'); actions.className = 'cast-actions';
     [[LabText.t('projects.transcript'),project.transcript],[LabText.t('projects.job'),project.latest_job],
-      [LabText.t('projects.selected_take'),project.selected_take_ids.length?'/api/takes/'+project.selected_take_ids[0]+'/audio':'']]
+      [LabText.t('projects.selected_take'),project.selected_take_ids.length?'/api/takes/'+project.selected_take_ids[0]+'/audio':''],
+      [LabText.t('projects.latest_delivery'),(project.exports||[])[0]]]
       .forEach(function(item) {
         if(!item[1]) return;
-        var link=document.createElement('a'); link.textContent=' '+item[0]; link.href=item[1]; line.appendChild(link);
+        var link=document.createElement('a'); link.textContent=item[0]; link.href=item[1]; actions.appendChild(link);
       });
-    if (project.exports && project.exports.length) {
-      var receipt = document.createElement('a');
-      receipt.href = project.exports[0]; receipt.textContent = LabText.t('projects.latest_delivery');
-      line.appendChild(receipt);
-    }
+    actions.appendChild(projectArchiveButton(project));
+    line.appendChild(actions);
     rows.appendChild(line);
     option(select, project.id, LabText.t('projects.archive_option', {title: project.title, kind: projectKindName(project.kind)}));
   });
@@ -216,6 +233,7 @@ $('projectsQuery').addEventListener('keydown',function(event) {
   if(event.key==='Enter') refreshProjects().catch(projectsError);
 });
 $('projectsKind').addEventListener('change',function() {refreshProjects().catch(projectsError);});
+$('projectsArchived').addEventListener('change',function() {refreshProjects().catch(projectsError);});
 $('exportProjectArchive').addEventListener('click',function() {productionExport().catch(projectsError);});
 $('portableFile').addEventListener('change',closeArchiveReview);
 $('previewPortable').addEventListener('click',function() {reviewPortable().catch(projectsError);});

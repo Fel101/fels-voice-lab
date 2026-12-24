@@ -27,6 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote, urlparse
 
+from voice_lab.backup_schedule import BackupSchedule
 from voice_lab.common import DEVICES, LAB, OUT, free_ram_gb, pick_device, ram_report, require_ram
 from voice_lab.ram_needs import MIN_FREE_RAM_GB
 
@@ -39,6 +40,7 @@ from voice_lab import fels_suite
 from voice_lab import lab_address
 from voice_lab import library_backup
 from voice_lab import updates
+from voice_lab import windows_notice
 from voice_lab.self_update import SelfUpdate
 from app_version import APP_NAME, SUITE_API, VERSION
 from voice_lab.housekeeping import run_startup_sweep
@@ -65,6 +67,7 @@ PAGE_PATHS = ("/", "/index.html", "/compare", "/compare.html")
 MAX_REQUEST_BYTES = 64 * 1024
 MAX_SCENE_REQUEST_BYTES = 2 * 1024 * 1024
 MAX_BOOK_REQUEST_BYTES = 8 * 1024 * 1024
+NOTICE_AFTER_SECONDS = 60  # a batch that ended sooner was most likely watched
 # A body that is refused for its size is still read through, up to this size and this long, before the refusal goes out
 # (Handler._discard_body).
 MAX_DISCARD_BYTES = 512 * 1024 * 1024
@@ -418,8 +421,12 @@ class Lab:
         # Scenes and Comparisons default to the Cast store's own library, so a handler built on a temporary Cast store
         # cannot reach the real one.
         self.evaluations = evaluation_store or EvaluationStore(lab_root=self.library_root)
-        self.backups_folder = self.library_root / library_backup.BACKUP_FOLDER
         self.backup_task = library_backup.Task()
+        self.backup_schedule = BackupSchedule(
+            self.library_root, self.backup_task, self.make_backup, busy=lambda: bool(getattr(engines, "busy", False)),
+            failed=self.backup_failed)
+        self.notice = None  # shows a Windows notification (windows_notice.show); main() sets it, so no test shows one
+        self.batches.finished = self.batch_finished
         # How other programs find this service (lab_address.py): /api/health's lab_id says which Lab folder and library it
         # serves; main() says why it is not on the known port, if it is not, and whether the address file names it.
         self.lab_id = lab_address.lab_id(APP_ROOT, self.library_root)
@@ -446,6 +453,37 @@ class Lab:
 
                 self._live = Sessions(self.library_root)
             return self._live
+
+    def tell(self, title, text):
+        """A Windows notification with these (key, count, values), in the page's language, unless it was switched off."""
+        saved = self.preferences.get()
+        if self.notice is not None and saved["notify"]:
+            say = self.preferences.page_text.say
+            self.notice(*(say(saved["language"], key, count, **values) for key, count, values in (title, text)))
+
+    def batch_finished(self, job, seconds):
+        """Say that a batch has ended, when it ran long enough for someone to have gone to do something else."""
+        if seconds < NOTICE_AFTER_SECONDS:
+            return
+        name = {"name": job["scene_snapshot"].get("name", "")}
+        if job["failed"]:
+            self.tell(("notice.batch_failed", None, name), ("notice.lines_failed", job["failed"], {"total": job["total"]}))
+        else:
+            self.tell(("notice.batch_finished", None, name), ("notice.lines_rendered", job["completed"], {}))
+
+    def backup_failed(self, message, first):
+        self.log.event(f"automatic backup: {message}")
+        if first:
+            self.tell(("notice.backup_failed", None, {}), ("notice.backup_problem", None, {"problem": message}))
+
+    def make_backup(self, folder, include, progress):
+        """One backup of this library into a folder, with its line in the service log."""
+        work = self.logged(
+            "backup",
+            lambda report: library_backup.create(
+                self.library_root, folder, include=include, app=APP_NAME, version=VERSION, progress=report),
+            lambda result: f"{result['name']}, {result['files']} files, {result['bytes']} bytes")
+        return work(progress)
 
     def logged(self, kind, work, describe):
         """Wrap a backup, check or restore so the service log says how it ended: what was made and how big, or why it failed."""
@@ -969,6 +1007,7 @@ def main():
                                               request_log)
     lab = server.RequestHandlerClass.lab
     lab.address_note = address_note
+    lab.notice = windows_notice.show if windows_notice.AVAILABLE else None
     try:
         lab.in_address_file = lab_address.write(url, version=VERSION, root=APP_ROOT)
     except OSError as exc:  # other programs then look on the known port; the Lab itself works as before
@@ -1014,6 +1053,7 @@ def main():
         threading.Thread(target=preload, args=(engines, keys), daemon=True).start()
     batch_runner.start()
     server.RequestHandlerClass.lab.dub_jobs.start()
+    server.RequestHandlerClass.lab.backup_schedule.start()
     lab = server.RequestHandlerClass.lab
     if (lab.library_root / "data" / "automation" / "jobs.sqlite3").is_file():
         lab.automation().start()
@@ -1027,6 +1067,7 @@ def main():
         pass
     finally:
         server.RequestHandlerClass.lab.dub_jobs.close()
+        server.RequestHandlerClass.lab.backup_schedule.close()
         if lab._automation is not None:
             lab._automation.close()
         batch_runner.close(timeout=0)

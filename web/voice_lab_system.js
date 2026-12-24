@@ -1,6 +1,6 @@
 // System panel: what this PC is running, FFmpeg, disk and storage, library backups, and a report to copy for a bug report.
 // The server decides every fact (and redacts the report); the page shows what it is told and never guesses from the browser.
-var systemTaskTimer=null,backupPlan=null,suggestedFolder='';
+var systemTaskTimer=null,backupPlan=null,suggestedFolder='',backupSchedule=null,scheduleShown=false;
 function formatBytes(count){
   if(count===null||count===undefined)return LabText.t('system.unknown');
   var units=['bytes','KB','MB','GB','TB'],size=Number(count),index=0;
@@ -126,7 +126,7 @@ function taskMessage(task){
 function backupSections(plan){
   var box=$('backupSections');box.textContent='';var legend=document.createElement('legend');legend.textContent=LabText.t('system.also_include');box.appendChild(legend);
   plan.sections.filter(function(row){return row.optional;}).forEach(function(row){
-    var label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.name='backupSection';input.value=row.key;input.checked=true;
+    var label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.name='backupSection';input.value=row.key;input.checked=!backupSchedule||backupSchedule.include.indexOf(row.key)>=0;
     input.addEventListener('change',showBackupEstimate);
     label.appendChild(input);label.appendChild(document.createTextNode(' '+storageLabel(row.key,row.label)+' ('+formatBytes(row.bytes)+')'));box.appendChild(label);});
   showBackupEstimate();
@@ -150,23 +150,86 @@ function backupRow(backup,busy){
     var holds=document.createElement('p');holds.className='meta';
     holds.textContent=LabText.t('system.holds', {sections: Object.keys(backup.sections||{}).map(function(key){return storageLabel(key,backup.sections[key].label);}).join(', ')});article.appendChild(holds);
   }
+  if(backup.folder&&backup.folder!==$('backupFolder').textContent){var where=document.createElement('p');where.className='meta';where.textContent=LabText.t('system.in_folder',{folder:backup.folder});article.appendChild(where);}
   row.className='row';
   var check=document.createElement('button');check.type='button';check.textContent=LabText.t('system.check');check.disabled=!!busy;
   check.addEventListener('click',function(){startBackupTask('/api/system/backups/verify',{name:backup.name});});row.appendChild(check);
   if(!backup.problem){var restore=document.createElement('button');restore.type='button';restore.textContent=LabText.t('system.restore_2');restore.disabled=!!busy;
     restore.addEventListener('click',function(){showRestoreForm(backup.name);});row.appendChild(restore);}
+  var gone=document.createElement('button');gone.type='button';gone.textContent=LabText.t('system.delete_backup');gone.disabled=!!busy;
+  gone.setAttribute('aria-label',LabText.t('system.delete_backup_named',{name:backup.name}));
+  gone.addEventListener('click',function(){return deleteBackup(backup);});row.appendChild(gone);
   article.appendChild(row);return article;
+}
+function deleteBackup(backup){
+  if(!window.confirm(LabText.t('system.delete_backup_confirm',{name:backup.name,bytes:formatBytes(backup.bytes)})))return Promise.resolve();
+  $('systemError').textContent='';
+  if($('restoreBox').dataset.backup===backup.name)$('restoreBox').hidden=true;
+  return fetchJson('/api/system/backups/delete',{name:backup.name}).then(refreshBackups).then(function(){
+    $('backupStatus').textContent=LabText.t('system.backup_deleted',{name:backup.name});
+  }).catch(function(e){$('systemError').textContent=e.message;});
+}
+// Where backups go and the automatic ones. The boxes are filled once, and again after a save: a refresh leaves what is being typed.
+function fillSchedule(schedule){
+  var place=$('backupPlace');place.textContent='';
+  function add(value,text){var item=document.createElement('option');item.value=value;item.textContent=text;place.appendChild(item);}
+  add('',LabText.t('system.with_the_library',{folder:schedule.default_folder}));
+  schedule.drives.forEach(function(drive){add(drive.folder,LabText.t('system.place_on_a_drive',{folder:drive.folder,free:formatBytes(drive.free_bytes)}));});
+  add('other',LabText.t('system.another_folder'));
+  var listed=!schedule.folder||schedule.drives.some(function(drive){return drive.folder===schedule.folder;});
+  place.value=listed?schedule.folder:'other';
+  $('backupPath').value=listed?'':schedule.folder;
+  $('backupEvery').value=schedule.every;$('backupKeep').value=String(schedule.keep);
+  showScheduleFields();
+}
+function showScheduleFields(){
+  $('backupPathWrap').hidden=$('backupPlace').value!=='other';
+  $('backupKeepWrap').hidden=$('backupPlanHelp').hidden=$('backupEvery').value==='off';
+}
+function scheduleText(schedule){
+  var parts=[];
+  if(!schedule.reachable)parts.push(LabText.t('system.plan_away'));
+  else if(schedule.same_drive)parts.push(LabText.t('system.plan_same_drive'));
+  if(schedule.every==='off')return parts.concat(LabText.t('system.plan_off')).join(' ');
+  if(schedule.problem)parts.push(LabText.t('system.plan_failed',{date:whenText(schedule.problem_at),problem:schedule.problem}));
+  parts.push(schedule.last_at?LabText.t('system.plan_last',{date:whenText(schedule.last_at)}):LabText.t('system.plan_none_yet'));
+  parts.push(schedule.due?LabText.t('system.plan_soon'):LabText.t('system.plan_next',{date:LabText.day(new Date(schedule.next_at))}));
+  var total=0;backupPlan.sections.forEach(function(row){if(!row.optional||schedule.include.indexOf(row.key)>=0)total+=row.bytes;});
+  parts.push(LabText.t('system.plan_room',{count:schedule.keep,bytes:formatBytes(total*schedule.keep)}));
+  return parts.join(' ');
+}
+function renderSchedule(schedule){
+  if(!schedule)return;
+  if(!scheduleShown){scheduleShown=true;fillSchedule(schedule);}
+  $('backupPlanState').textContent=scheduleText(schedule);
+  $('backupPlanState').className=schedule.problem||!schedule.reachable?'meta take-checks flagged':'meta';
+}
+function saveSchedule(){
+  var place=$('backupPlace').value,button=$('backupPlanSave');
+  $('systemError').textContent='';button.disabled=true;
+  return fetchJson('/api/system/backups/schedule',{every:$('backupEvery').value,keep:Number($('backupKeep').value),
+    folder:place==='other'?$('backupPath').value.trim():place,include:chosenBackupSections()}).then(function(){
+    scheduleShown=false;return refreshBackups();
+  }).then(function(){$('backupPlanState').textContent=LabText.t('system.plan_saved')+' '+$('backupPlanState').textContent;})
+    .catch(function(e){$('systemError').textContent=e.message;}).then(function(){button.disabled=false;});
+}
+function readServiceLog(){
+  return fetchJson('/api/system/log').then(function(result){
+    $('serviceLogFile').textContent=result.file||'';
+    $('serviceLog').textContent=result.lines.length?result.lines.join('\n'):LabText.t('system.no_log_lines');
+    $('serviceLog').scrollTop=$('serviceLog').scrollHeight;
+  }).catch(function(e){$('serviceLog').textContent=LabText.t('system.could_not_read_the_log',{message:e.message});});
 }
 function showRestoreForm(name){
   $('restoreName').textContent=name;$('restoreFolder').value=suggestedFolder;$('restoreBox').hidden=false;$('restoreBox').dataset.backup=name;$('restoreFolder').focus();
 }
 function renderBackups(result){
-  $('backupFolder').textContent=result.folder;suggestedFolder=result.suggested_folder||'';backupPlan=result.plan;
+  $('backupFolder').textContent=result.folder;suggestedFolder=result.suggested_folder||'';backupPlan=result.plan;backupSchedule=result.schedule||null;
   if(!document.querySelector('input[name=backupSection]'))backupSections(result.plan);else showBackupEstimate();
   var list=$('backupList');list.textContent='';
   if(!result.backups.length){var none=document.createElement('p');none.className='meta';none.textContent=LabText.t('system.no_backups_yet');list.appendChild(none);}
   result.backups.forEach(function(backup){list.appendChild(backupRow(backup,result.task.status==='running'));});
-  renderTask(result.task);
+  renderTask(result.task);renderSchedule(result.schedule);
 }
 function renderTask(task){
   var bar=$('backupProgress'),percent=taskPercent(task);
@@ -513,6 +576,10 @@ $('exportFfmpegInstall').addEventListener('click',startFfmpegInstall);
 $('systemMeasure').addEventListener('click',measureStorage);
 $('systemClean').addEventListener('click',runCleanup);
 $('backupCreate').addEventListener('click',startBackup);
+$('backupPlace').addEventListener('change',showScheduleFields);$('backupEvery').addEventListener('change',showScheduleFields);
+$('backupPlanSave').addEventListener('click',saveSchedule);
+$('serviceLogBox').addEventListener('toggle',function(){if($('serviceLogBox').open)readServiceLog();});
+$('serviceLogRefresh').addEventListener('click',readServiceLog);
 $('restoreGo').addEventListener('click',startRestore);
 $('restoreCancel').addEventListener('click',function(){$('restoreBox').hidden=true;});
 $('restoreUse').addEventListener('click',useRestoredLibrary);
