@@ -32,6 +32,12 @@ def _quietly(title, text):
             pass
 
 
+def _fit(text, size):
+    """The start of `text` that fits a Windows text field of `size` characters, its closing zero included. Windows counts an
+    emoji as two, and one that would be cut in half is left out."""
+    return text.encode("utf-16-le", "ignore")[: 2 * (size - 1)].decode("utf-16-le", "ignore")
+
+
 def _show(title, text, seconds=SHOWN_SECONDS):
     """Whether Windows took the notification. Stays until it has been up for `seconds`: it goes when its icon goes."""
     from ctypes import wintypes
@@ -86,7 +92,7 @@ def _show(title, text, seconds=SHOWN_SECONDS):
     data.uFlags = 0x10 | 0x4 | (0x2 if icon else 0)  # NIF_INFO | NIF_TIP | NIF_ICON
     data.hIcon = data.hBalloonIcon = icon
     data.szTip = "Fel's Voice Lab"
-    data.szInfoTitle, data.szInfo = title[:63], text[:255]
+    data.szInfoTitle, data.szInfo = _fit(title, 64), _fit(text, 256)
     data.dwInfoFlags = (
         0x4 | 0x20 if icon else 0x1
     ) | 0x80  # NIIF_USER | NIIF_LARGE_ICON, or NIIF_INFO; NIIF_RESPECT_QUIET_TIME

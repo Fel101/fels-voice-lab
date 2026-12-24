@@ -75,6 +75,13 @@ class NoticeTests(ExportPanelBase):
 
         self.assertEqual(self.run_batch("Night ferry", broken)["status"], "completed")
 
+    def test_a_long_name_with_emoji_fits_the_field_windows_has_for_it(self):
+        self.assertEqual(windows_notice._fit("Batch finished: Harbor", 64), "Batch finished: Harbor")
+        for name in ("x" * 200, "\U0001f3ad" * 100, "x" + "\U0001f3ad" * 100):
+            cut = windows_notice._fit(name, 64)
+            self.assertTrue(name.startswith(cut))
+            self.assertIn(len(cut.encode("utf-16-le")) // 2, (62, 63), "as much as fits, and no half emoji")
+
     def test_showing_one_never_raises_or_waits(self):
         with mock.patch.object(windows_notice, "_show", side_effect=OSError("no taskbar")) as show:
             windows_notice.show("Title", "Text")
