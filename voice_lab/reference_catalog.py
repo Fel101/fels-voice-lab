@@ -441,6 +441,8 @@ def list_voice_library(lab, cast, *, max_items=MAX_ITEMS, include_retired=False)
                 "identity_label": str(identity.get("label", "")), "identity_kind": identity.get("kind"),
                 "identity_status": identity.get("status"), "engine_id": identity["engine_id"],
                 "licence": identity["licence"],
+                # Null until someone rates the recording: the licence is then "unclear" because nobody has looked.
+                "licence_rating": identity.get("licence_rating"),
                 "engine_name": names.get(identity["engine_id"], identity["engine_id"]),
                 "generation_engine_id": generation_engine,
                 "generation_engine_name": names.get(generation_engine, generation_engine),

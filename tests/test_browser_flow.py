@@ -649,7 +649,7 @@ class BrowserFlowTests(unittest.TestCase):
                 page.click("#refreshVoices")
                 page.wait_until("document.querySelector('#voiceGallery article audio') !== null")
                 self.assertIn("Created with Qwen Base 1.7B", page.evaluate("document.getElementById('voiceGallery').textContent"))
-                self.assertIn("Not cleared", page.evaluate("document.querySelector('#voiceGallery .licence-badge').textContent"))
+                self.assertIn("No licence rating yet", page.evaluate("document.querySelector('#voiceGallery .licence-badge').textContent"))
                 page.evaluate("[...document.querySelectorAll('#voiceGallery button')].find((b) => b.textContent === 'Edit voice').click()")
                 page.wait_until("document.getElementById('castEditor').open && !document.getElementById('referenceLicence').hidden")
                 page.set_value("#referenceLicenceRating", "conditions")
@@ -835,6 +835,60 @@ class EmptyLibraryPageTests(unittest.TestCase):
                 page.wait_until("!$('compareEmpty').hidden && $('compareSavedTakes').hidden && $('compareRuns').hidden")
                 page.click("#compareEmpty a")
                 page.wait_until("location.hash === '#perform' && !$('performEmpty').hidden")
+                self.assertEqual(page.problems, [])
+            finally:
+                if page is not None:
+                    page.close()
+                server.close()
+
+
+@unittest.skipUnless(BROWSER, "needs headless Microsoft Edge or Google Chrome")
+class CastBulkPageTests(unittest.TestCase):
+    def test_ticked_voices_are_approved_and_rated_and_a_character_is_retired_and_restored(self):
+        ready = "document.getElementById('voiceApproveTicked').textContent === '%s'"
+        with tempfile.TemporaryDirectory(prefix="voice-lab-browser-", ignore_cleanup_errors=True) as temp:
+            server = FlowServer(Path(temp))
+            voices = []
+            for name in ("Ada", "Ben"):
+                character = server.cast.create_character(name, "")
+                voice = server.cast.create_identity(character["id"], "voxcpm2", "Calm")
+                server.cast.add_reference(voice["id"], "clip.wav", wav_bytes(6.0), transcript="The gate is open.",
+                                          origin="My own voice", allowed_use="Any use")
+                voices.append(voice["id"])
+            server.cast.create_identity(character["id"], "kokoro", "Preset", {"voice": "af_heart"})
+            page = None
+            try:
+                page = DevToolsPage(BROWSER)
+                page.open(server.base + "/#cast")
+                page.wait_until("document.querySelectorAll('#voiceGallery article').length === 3")
+                page.evaluate("window.confirm = () => true")
+                self.assertEqual(page.evaluate("document.querySelectorAll('#voiceGallery .licence-badge.unrated').length"), 2)
+                page.set_value("#voiceModelFilter", "voxcpm2")
+                page.wait_until("document.querySelectorAll('#voiceGallery article').length === 2")
+                page.click("#voiceTickAll")
+                page.wait_until(ready % "Approve ticked (2)")
+                page.click("#voiceApproveTicked")
+                page.wait_until("document.getElementById('voiceLibraryStatus').textContent.startsWith('Saved 2 voices.')")
+                self.assertEqual([server.cast.get_identity(voice)["status"] for voice in voices], ["approved"] * 2)
+                self.assertTrue(page.evaluate("document.getElementById('voiceApproveTicked').disabled"), "the ticks are used up")
+                page.click("#voiceTickAll")
+                page.set_value("#voiceTickedRating", "yes")
+                page.wait_until("!document.getElementById('voiceRateTicked').disabled")
+                page.click("#voiceRateTicked")
+                page.wait_until("!document.querySelector('#voiceGallery .licence-badge.unrated')")
+                rated = [voice["licence_rating"] for person in server.cast.list_cast() for voice in person["identities"]]
+                self.assertEqual(sorted(rated, key=str), [None, "yes", "yes"])
+                page.evaluate("document.getElementById('castEditor').open = true")
+                page.wait_until("!document.getElementById('retireCharacter').hidden")
+                page.click("#retireCharacter")
+                page.wait_until("!document.getElementById('restoreCharacter').hidden && !document.getElementById('restoreCharacter').disabled")
+                self.assertEqual([person["retired"] for person in server.cast.list_cast()], [True, False])
+                self.assertIn("Retired this character", page.evaluate("document.getElementById('characterRetirement').textContent"))
+                page.click("#restoreCharacter")
+                page.wait_until("!document.getElementById('retireCharacter').hidden")
+                self.assertEqual([person["retired"] for person in server.cast.list_cast()], [False, False])
+                page.evaluate("document.getElementById('castEditor').open = false, window.scrollTo(0, 0)")
+                page.screenshot("cast-bulk", "#castBrowsing")
                 self.assertEqual(page.problems, [])
             finally:
                 if page is not None:

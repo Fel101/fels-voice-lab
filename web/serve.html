@@ -37,6 +37,9 @@ canvas.wave { width:100%; height:100px; border:1px solid var(--line); border-rad
 .licence-badge.conditions { color:light-dark(#93600f,#d4a24c); }
 .licence-badge.unclear { color:light-dark(#b45309,#f0883e); }
 .licence-badge.no { color:light-dark(#c4321f,#ff6b5e); }
+.licence-badge.unrated { color:var(--muted); font-weight:600; }
+.voice-filters .field, .voice-bulk .field { flex:0 1 220px; } .voice-bulk { align-items:end; }
+.voice-tick { float:right; margin:0 0 0 8px; }
 strong + .licence-badge { margin-inline-start:8px; }
 .reference-filters { display:flex; gap:16px; flex-wrap:wrap; margin:6px 0; font-size:.85rem; color:var(--muted); }
 .reference-tools details { overflow-wrap:anywhere; } .reference-details { white-space:pre-wrap; }
@@ -294,7 +297,18 @@ fieldset.workflow-controls { border:0; padding:0; margin:0; min-width:0; }
     <label class="field">{{ui:cast.find_a_voice}}<input id="voiceSearch" type="text" placeholder="{{ui:cast.name_character_role_or_model}}"></label>
     <button id="refreshVoices" type="button">{{ui:cast.refresh_voices}}</button>
   </div>
+  <div class="row voice-filters">
+    <label class="field">{{ui:cast.status_filter}}<select id="voiceStatusFilter"><option value="">{{ui:cast.any_status}}</option><option value="approved">{{ui:cast.status.approved}}</option><option value="candidate">{{ui:cast.status.candidate}}</option><option value="rejected">{{ui:cast.status.rejected}}</option></select></label>
+    <label class="field">{{ui:cast.model_filter}}<select id="voiceModelFilter"><option value="">{{ui:cast.any_model}}</option></select></label>
+    <label class="field">{{ui:cast.licence_filter}}<select id="voiceLicenceFilter"><option value="">{{ui:cast.any_licence}}</option><option value="unrated">{{ui:cast.licence_unrated}}</option><option value="yes">{{ui:cast.licence_yes}}</option><option value="conditions">{{ui:cast.licence_conditions}}</option><option value="unclear">{{ui:cast.licence_unclear}}</option><option value="no">{{ui:cast.licence_no}}</option></select></label>
+  </div>
   <label class="meta"><input id="showRetiredVoices" type="checkbox"> {{ui:cast.show_retired_voices}}</label>
+  <div class="row voice-bulk">
+    <label class="meta"><input id="voiceTickAll" type="checkbox"> {{ui:cast.tick_all_shown}}</label>
+    <button id="voiceApproveTicked" type="button" disabled></button>
+    <label class="field">{{ui:cast.rating_for_ticked}}<select id="voiceTickedRating"><option value="">{{ui:cast.licence_not_rated}}</option><option value="yes">{{ui:cast.licence_yes}}</option><option value="conditions">{{ui:cast.licence_conditions}}</option><option value="unclear">{{ui:cast.licence_unclear}}</option><option value="no">{{ui:cast.licence_no}}</option></select></label>
+    <button id="voiceRateTicked" type="button" disabled></button>
+  </div>
   <p id="voiceLibraryStatus" class="meta" role="status" aria-live="polite"></p>
   <div id="voiceGallery" class="voice-gallery" aria-label="{{ui:cast.saved_voices}}"></div>
   </div>
@@ -321,7 +335,8 @@ fieldset.workflow-controls { border:0; padding:0; margin:0; min-width:0; }
   </div>
   <div class="cast-actions"><button type="button" id="createCharacter">{{ui:cast.create_character}}</button><label class="field compact">{{ui:cast.open_character}}<select id="characterSelect"></select></label></div>
   <label class="field">{{ui:cast.character_notes}}<textarea id="characterNotes" placeholder="{{ui:cast.what_stays_the_same_about}}"></textarea></label>
-  <div class="cast-actions"><button type="button" id="saveCharacter">{{ui:cast.save_notes}}</button></div>
+  <div class="cast-actions"><button type="button" id="saveCharacter">{{ui:cast.save_notes}}</button><button type="button" id="retireCharacter" hidden>{{ui:cast.retire_character}}</button><button type="button" id="restoreCharacter" hidden>{{ui:cast.restore_character}}</button></div>
+  <p class="meta" id="characterRetirement" role="status"></p>
   <hr>
   <div class="cast-grid">
     <label class="field">{{ui:cast.model}}<select id="identityEngine"></select></label>

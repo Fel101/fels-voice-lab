@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Added
+
+- **Approve or rate several voices at once.** In **Cast library**, filter by status, model and licence, tick the voices and
+  press **Approve ticked** or **Save rating on ticked**. It names them and asks first.
+- **Retire a whole character.** **Retire character…** and **Restore character** are beside its notes in Cast.
+
+### Changed
+
+- **Cast says what a voice is waiting for.** A voice you have not approved says so, and that other apps cannot use it until
+  then, instead of "Ready to use". A recording nobody has rated says **No licence rating yet**, not "Not cleared", which is
+  a rating.
+
 ### Fixed
 
 - **Clips made in Model studio are still there after you close the window.** **Recent clips** lived in the window's own

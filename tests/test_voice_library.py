@@ -73,6 +73,7 @@ class VoiceLibraryTests(unittest.TestCase):
         result = self.library()
         self.assertEqual(result["schema_version"], 1)
         self.assertEqual(result["counts"], {"voices":10, "references":9, "auditions":10})
+        self.assertEqual({row["licence_rating"] for row in result["voices"]}, {None}, "nobody has rated these recordings")
         self.assertEqual(len({row["id"] for row in result["voices"]}), 10)
         self.assertEqual([row["character_name"] for row in result["voices"]],
                          [f"Fixture {number:02d}" for number in range(1, 11)])
