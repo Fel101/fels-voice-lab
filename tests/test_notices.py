@@ -1,5 +1,6 @@
 """The Windows notification for a long batch and for a failed automatic backup. No test here shows a real one."""
 
+import threading
 import time
 import unittest
 from unittest import mock
@@ -21,13 +22,19 @@ class NoticeTests(ExportPanelBase):
     def run_batch(self, name, finished=None):
         scene = self.scenes.create_scene(self.scene_payload(name))
         self.runner = SceneBatchRunner(self.scenes, self.base)
-        self.runner.finished = finished or self.lab.batch_finished
+        told = threading.Event()
+
+        def ended(job, seconds):
+            try:
+                (finished or self.lab.batch_finished)(job, seconds)
+            finally:
+                told.set()
+
+        self.runner.finished = ended
         job = self.scenes.create_job(scene["scene_id"])
         self.runner.start()
-        deadline = time.monotonic() + 15
-        while self.scenes.get_job(job["id"])["status"] not in ("completed", "failed"):
-            self.assertLess(time.monotonic(), deadline)
-            time.sleep(0.02)
+        # The batch is marked as ended a moment before the runner says so, and a runner that is closed in between says nothing.
+        self.assertTrue(told.wait(15), "the batch did not say that it ended")
         self.runner.close(timeout=5)
         return self.scenes.get_job(job["id"])
 
