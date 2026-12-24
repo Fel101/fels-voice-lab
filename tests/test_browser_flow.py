@@ -628,6 +628,20 @@ class BrowserFlowTests(unittest.TestCase):
                 for name, value in (("start_seconds", "0.05"), ("end_seconds", "0.4"), ("fade_in_ms", "20"), ("fade_out_ms", "50"),
                                     ("gain_db", "-3")):
                     page.set_value(edit_field(name), value)
+                # The list is drawn again, as after a new take: the panel stays open with its settings and the keyboard in its
+                # field. Then a change of theme draws its waveform again.
+                page.call("Emulation.setFocusEmulationEnabled", {"enabled": True})  # focus events need a window in front
+                page.evaluate(f"document.querySelector({json.dumps(edit_field('gain_db'))}).focus()")
+                page.evaluate("window.oldRow = document.querySelector('#takeList article:has(.take-edit)')")
+                page.evaluate("loadCurrentTakes()")
+                page.wait_until("!oldRow.isConnected && document.querySelector('#takeList .take-edit') !== null")
+                self.assertEqual(page.evaluate("[document.querySelectorAll('#takeList .take-edit').length, document.activeElement.dataset.editField,"
+                                               " document.activeElement.value]"), [1, "gain_db", "-3"])
+                pixel = "[...document.querySelector('#takeList .take-edit canvas').getContext('2d').getImageData(890, 4, 1, 1).data].join()"
+                light = page.evaluate(pixel)
+                page.set_value("#themeChoice", "dark")
+                self.assertNotEqual(page.evaluate(pixel), light)
+                page.set_value("#themeChoice", "light")
                 page.evaluate(edit_button("Hear the edit") + ".click()")
                 page.wait_until("document.querySelector('#takeList .take-edit [role=status]').textContent.startsWith('The edited clip is 0.35 s')")
                 self.assertTrue(page.evaluate("document.querySelector('#takeList .take-edit audio').src.startsWith('blob:')"))

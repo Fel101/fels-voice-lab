@@ -38,6 +38,8 @@
   page in it. They are not in a backup: save a clip's WAV or make it a Cast voice to keep it.
 - **The menu stays beside the page after an update.** The "Updated to version" note pushed it far below the page on Cast
   library, Models and other long pages until the note was closed.
+- An open take editor stays open, with its settings, when the take list is drawn again after a new take. (#17)
+- Waveforms take the new colours at once when the theme changes. (#16)
 - The links beside a project no longer run together.
 - A page language chosen while the page is still loading is no longer ignored.
 - **Connected apps finds out sooner that NPC Forge and Altera are not running:** in under two seconds instead of six.

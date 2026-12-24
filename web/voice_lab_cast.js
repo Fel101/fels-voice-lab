@@ -53,7 +53,9 @@ function bufferAnalysis(buffer) {
   }
   return {peak:peak, rms:Math.sqrt(sum / Math.max(1,count)), clipped:clipped, seconds:buffer.duration};
 }
+var drawnReference = null;  // what the waveform shows, so that a change of theme can draw it again
 function drawReferenceWave(buffer, startSeconds, endSeconds) {
+  drawnReference = [buffer, startSeconds, endSeconds];
   var canvas = $('referenceWave'), ctx = canvas.getContext('2d'), width = canvas.width, height = canvas.height;
   ctx.clearRect(0, 0, width, height); ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--bg'); ctx.fillRect(0,0,width,height);
   if (!buffer) { return; }
@@ -483,6 +485,7 @@ function appendLicenceBadge(parent, licence, unrated) {
   parent.appendChild(badge);
 }
 function renderTakes(takes){
+  closeUnlistedTakeEditors(takes);
   var container=$('takeList');container.textContent='';if(!takes.length){container.textContent=LabText.t('cast.no_saved_takes_for_this');return;}
   takes.slice().reverse().forEach(function(take){var article=document.createElement('article'),title=document.createElement('strong');title.textContent=LabText.t('cast.s', {character_name: take.character_name, identity_label: take.identity_label, line_id: take.line_id, status: LabText.statusName(take.status), seconds: take.duration_seconds.toFixed(2)});article.appendChild(title);
     if(take.licence)appendLicenceBadge(article,take.licence);

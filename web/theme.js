@@ -6,12 +6,16 @@
   var status = document.getElementById('themeStatus');
   if (!picker) return;
   picker.value = root.dataset.theme || 'system';
+  // A drawing holds the colours it was made with: what draws a waveform draws it again on this event.
+  function changed() { document.dispatchEvent(new Event('themechange')); }
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', changed);
   var pending = Promise.resolve();
   var revision = 0;
   picker.addEventListener('change', function () {
     var theme = picker.value;
     if (['system', 'light', 'dark', 'forest'].indexOf(theme) < 0) return;
     root.dataset.theme = theme;
+    changed();
     var current = ++revision;
     status.textContent = '';
     // Keep writes ordered when someone switches themes several times quickly.
