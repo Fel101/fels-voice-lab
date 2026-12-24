@@ -1498,6 +1498,47 @@ class ModelHelpPageTests(unittest.TestCase):
 
 
 @unittest.skipUnless(BROWSER, "needs headless Microsoft Edge or Google Chrome")
+class BackupPageTests(unittest.TestCase):
+    def test_a_folder_and_a_schedule_are_kept_and_a_backup_is_made_there_and_deleted(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="voice-lab-browser-", ignore_cleanup_errors=True)))
+        server = FlowServer(root / "library")
+        self.addCleanup(server.close)
+        folder = root / "second drive"
+        page = DevToolsPage(BROWSER)
+        self.addCleanup(page.close)
+        page.open(server.base + "/#system")
+        page.wait_until("$('backupPlanState').textContent.includes('Automatic backups are off.')")
+        self.assertTrue(page.evaluate("$('backupPathWrap').hidden && $('backupKeepWrap').hidden"))
+        page.set_value("#backupPlace", "other")
+        page.set_value("#backupPath", str(folder))
+        page.set_value("#backupEvery", "week")
+        page.set_value("#backupKeep", "3")
+        page.set_checked("#backupSections input[value='dubs']", False)
+        page.click("#backupPlanSave")
+        page.wait_until("$('backupPlanState').textContent.startsWith('Saved.')")
+        state = page.evaluate("$('backupPlanState').textContent")
+        self.assertIn("The next one starts within a few minutes", state)
+        self.assertIn("Keeping 3 takes about", state)
+        page.click("#backupCreate")
+        page.wait_until("$('backupStatus').textContent.startsWith('Backup saved as')")
+        name = next(folder.glob("*.zip")).name
+        page.screenshot("backups", "#backupSections", "#backupPlanState")
+        page.open(server.base + "/#system")
+        page.wait_until("$('backupList').querySelectorAll('article').length === 1")
+        self.assertEqual(page.evaluate("[$('backupPath').value, $('backupEvery').value, $('backupKeep').value]"), [str(folder), "week", "3"])
+        self.assertFalse(page.evaluate("document.querySelector('#backupSections input[value=dubs]').checked"))
+        page.evaluate("window.confirm = (text) => { window.lastConfirm = text; return true; }")
+        with mock.patch("voice_lab.fels_suite._recycle", os.remove):
+            page.click(f"#backupList button[aria-label='Delete {name}']".replace("'", '"'))
+            page.wait_until("$('backupStatus').textContent.endsWith('is deleted.')")
+        self.assertIn(name, page.evaluate("window.lastConfirm"))
+        self.assertEqual(list(folder.glob("*.zip")), [])
+        page.click("#serviceLogBox summary")
+        page.wait_until("$('serviceLog').textContent === 'Nothing is logged yet.'")  # this test's Lab keeps no log
+        self.assertEqual(page.problems, [])
+
+
+@unittest.skipUnless(BROWSER, "needs headless Microsoft Edge or Google Chrome")
 class ConnectedAppsPageTests(unittest.TestCase):
     def test_system_shows_verified_apps_the_slate_count_and_gpu_details(self):
         from voice_lab import fels_suite

@@ -1129,7 +1129,7 @@ const backupsAnswer = (task = {status: 'idle'}, extra = {}) => ({
     {key: 'voices', label: 'Saved voices', optional: true, included: true, files: 1, bytes: 500},
     {key: 'exports', label: 'Export packages', optional: true, included: true, files: 1, bytes: 2000}], files: 4, bytes: 3500}, ...extra});
 
-test('the backup list shows each backup, what it holds, and what to do with it; a file that is not a backup can only be checked', () => {
+test('the backup list shows each backup, what it holds, and what to do with it; a file that is not a backup can only be checked or deleted', () => {
   const panel = systemPanel();
   panel.context.renderBackups(backupsAnswer());
   const {nodes} = panel;
@@ -1139,9 +1139,9 @@ test('the backup list shows each backup, what it holds, and what to do with it; 
   assert.equal(good.children[0].textContent, goodBackup.name);
   assert.match(good.children[1].textContent, /^4\.0 KB, 12 files, made .+ by version 0\.3\.0\.$/);
   assert.equal(good.children[2].textContent, 'Holds: Cast voices, references and takes, Saved voices.');
-  assert.deepEqual(good.children[3].children.map(button => button.textContent), ['Check', 'Restore…']);
+  assert.deepEqual(good.children[3].children.map(button => button.textContent), ['Check', 'Restore…', 'Delete…']);
   assert.equal(damaged.children[1].textContent, 'This file does not read as a backup: This file is not a Fel’s Voice Lab library backup.');
-  assert.deepEqual(damaged.children.at(-1).children.map(button => button.textContent), ['Check']);
+  assert.deepEqual(damaged.children.at(-1).children.map(button => button.textContent), ['Check', 'Delete…']);
   panel.context.renderBackups(backupsAnswer({status: 'done', kind: 'check', result: {ok: true, name: 'x.zip', problems: []}}, {backups: []}));
   assert.deepEqual(nodes.backupList.children.map(child => child.textContent), ['No backups yet.']);
 });

@@ -1,5 +1,5 @@
 """System and backups: the System tab's report on this computer and on the Lab's storage (system_report.py), library
-backups, their checks and restores (library_backup.py), cleaning up out/ (housekeeping.py), checking for updates
+backups, their checks and restores (library_backup.py) and the automatic ones (backup_schedule.py), cleaning up out/ (housekeeping.py), checking for updates
 (updates.py), Update now (self_update.py), and choosing the library the desktop app opens."""
 
 import socket
@@ -44,14 +44,14 @@ def _ask_if_listening(url):
 
 def register(router, lab):
     """The System rows of api_spec.ROUTES, with the library choice and the update checks the page asks for."""
-    serve, engines, log, library_root, preferences, checks, backups_folder, backup_task, logged = (
+    serve, engines, log, library_root, preferences, checks, schedule, backup_task, logged = (
         lab.serve,
         lab.engines,
         lab.log,
         lab.library_root,
         lab.preferences,
         lab.checks,
-        lab.backups_folder,
+        lab.backup_schedule,
         lab.backup_task,
         lab.logged,
     )
@@ -195,6 +195,7 @@ def register(router, lab):
             free_ram=ram["free_gb"],
             total_ram=ram["total_gb"],
             local_connection=lab.in_address_file,
+            backups=(schedule.folder(), schedule.list()),
         )
         report["diagnostics"] = system_report.diagnostics_text(report)
         self._json(200, report)
@@ -208,8 +209,9 @@ def register(router, lab):
         self._json(
             200,
             {
-                "folder": str(backups_folder),
-                "backups": library_backup.list_backups(backups_folder),
+                "folder": str(schedule.folder()),
+                "backups": schedule.list(),
+                "schedule": schedule.state(),
                 "plan": library_backup.plan(library_root),
                 "task": backup_task.status(),
                 "suggested_folder": library_backup.suggested_folder(library_root),
@@ -238,18 +240,29 @@ def register(router, lab):
             self,
             "backup",
             "Backing up the library",
-            logged(
-                "backup",
-                lambda progress: library_backup.create(
-                    library_root, backups_folder, include=include, app=APP_NAME, version=VERSION, progress=progress
-                ),
-                lambda result: f"{result['name']}, {result['files']} files, {result['bytes']} bytes",
-            ),
+            lambda progress: lab.make_backup(schedule.folder(), include, progress),
         )
+
+    @router.post("/api/system/backups/schedule")
+    def save_schedule(self, parsed, req):
+        self._json(200, {"schedule": schedule.save(req)})
+
+    @router.post("/api/system/backups/delete")
+    def delete_backup(self, parsed, req):
+        try:
+            gone = schedule.delete(req.get("name"), fels_suite._recycle)
+        except library_backup.BackupBusy as exc:
+            return self._json(409, {"error": str(exc)})
+        log.event(f"backup deleted on request: {gone['name']}")
+        return self._json(200, {"deleted": gone})
+
+    @router.get("/api/system/log")
+    def service_log(self, parsed, req):
+        self._json(200, system_report.log_tail(getattr(log, "path", None)))
 
     @router.post("/api/system/backups/verify")
     def check_backup(self, parsed, req):
-        source = library_backup.backup_path(backups_folder, req.get("name"))
+        source = schedule.find(req.get("name"))
         start_task(
             self,
             "check",
@@ -263,7 +276,7 @@ def register(router, lab):
 
     @router.post("/api/system/backups/restore")
     def restore_backup(self, parsed, req):
-        source = library_backup.backup_path(backups_folder, req.get("name"))
+        source = schedule.find(req.get("name"))
         target = library_backup.restore_target(library_root, req.get("folder"))
         start_task(
             self,

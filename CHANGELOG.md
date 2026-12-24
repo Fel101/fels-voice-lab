@@ -10,6 +10,11 @@
   work**, without deleting anything. **Show archived** finds it again. Both lists say when each was last changed.
 - **The model pickers say how fast each model is here.** Such as "10 s of speech takes about 5 s", from the clips and tests
   this computer has made, on the CPU or the graphics card, whichever the model uses now.
+- **Automatic backups.** In **System & backups**, choose every day or every week and how many to keep. They are made while
+  the Lab is open and no model is working, and an older one is removed only once a new one has been checked. (#12)
+- **Backups on another drive.** Choose the drive or folder every new backup goes to.
+- **Delete a backup from the page.** **Delete…** asks first and moves that file to the Recycle Bin. (#18)
+- **The service log on the page.** **System & backups** shows its last lines, with your home folder left out. (#19)
 - **Retire a whole character.** **Retire character…** and **Restore character** are beside its notes in Cast.
 
 ### Changed

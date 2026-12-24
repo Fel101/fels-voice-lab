@@ -27,6 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote, urlparse
 
+from voice_lab.backup_schedule import BackupSchedule
 from voice_lab.common import DEVICES, LAB, OUT, free_ram_gb, pick_device, ram_report, require_ram
 from voice_lab.ram_needs import MIN_FREE_RAM_GB
 
@@ -418,8 +419,10 @@ class Lab:
         # Scenes and Comparisons default to the Cast store's own library, so a handler built on a temporary Cast store
         # cannot reach the real one.
         self.evaluations = evaluation_store or EvaluationStore(lab_root=self.library_root)
-        self.backups_folder = self.library_root / library_backup.BACKUP_FOLDER
         self.backup_task = library_backup.Task()
+        self.backup_schedule = BackupSchedule(
+            self.library_root, self.backup_task, self.make_backup, busy=lambda: bool(getattr(engines, "busy", False)),
+            failed=lambda message: self.log.event(f"automatic backup: {message}"))
         # How other programs find this service (lab_address.py): /api/health's lab_id says which Lab folder and library it
         # serves; main() says why it is not on the known port, if it is not, and whether the address file names it.
         self.lab_id = lab_address.lab_id(APP_ROOT, self.library_root)
@@ -446,6 +449,15 @@ class Lab:
 
                 self._live = Sessions(self.library_root)
             return self._live
+
+    def make_backup(self, folder, include, progress):
+        """One backup of this library into a folder, with its line in the service log."""
+        work = self.logged(
+            "backup",
+            lambda report: library_backup.create(
+                self.library_root, folder, include=include, app=APP_NAME, version=VERSION, progress=report),
+            lambda result: f"{result['name']}, {result['files']} files, {result['bytes']} bytes")
+        return work(progress)
 
     def logged(self, kind, work, describe):
         """Wrap a backup, check or restore so the service log says how it ended: what was made and how big, or why it failed."""
@@ -1014,6 +1026,7 @@ def main():
         threading.Thread(target=preload, args=(engines, keys), daemon=True).start()
     batch_runner.start()
     server.RequestHandlerClass.lab.dub_jobs.start()
+    server.RequestHandlerClass.lab.backup_schedule.start()
     lab = server.RequestHandlerClass.lab
     if (lab.library_root / "data" / "automation" / "jobs.sqlite3").is_file():
         lab.automation().start()
@@ -1027,6 +1040,7 @@ def main():
         pass
     finally:
         server.RequestHandlerClass.lab.dub_jobs.close()
+        server.RequestHandlerClass.lab.backup_schedule.close()
         if lab._automation is not None:
             lab._automation.close()
         batch_runner.close(timeout=0)

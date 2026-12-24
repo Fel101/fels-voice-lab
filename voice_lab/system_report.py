@@ -46,6 +46,20 @@ def redact(text):
     return text
 
 
+def log_tail(path, lines=200, max_bytes=128 * 1024):
+    """The last lines of the service log, redacted like the report to copy. Nothing the log leaves out is added."""
+    if path is None or not Path(path).is_file():
+        return {"file": None, "lines": []}
+    with Path(path).open("rb") as handle:
+        size = handle.seek(0, os.SEEK_END)
+        handle.seek(max(0, size - max_bytes))
+        text = handle.read().decode("utf-8", "replace")
+    found = text.splitlines()
+    if size > max_bytes:
+        found = found[1:]  # the first one is cut
+    return {"file": redact(path), "lines": [redact(line) for line in found[-lines:]]}
+
+
 def disk(path):
     """Free and total bytes of the drive holding `path` (or its nearest folder that exists); None when unreadable."""
     probe = Path(path)
@@ -152,11 +166,13 @@ def _setup_summary(local_connection):
 
 
 def build(*, app, version, state_root, out_dir, device, ffmpeg, engine_status, log_path, free_ram, total_ram=None,
-          hardware=None, local_connection=False):
+          hardware=None, local_connection=False, backups=None):
     """The report as a dict the page renders. Paths are real here; diagnostics_text() redacts them. `hardware` is
-    hardware_facts() or a stand-in for it."""
+    hardware_facts() or a stand-in for it. `backups` is the folder the next backup goes to and the list of those there are
+    (backup_schedule.py); without it, the library's own folder is read."""
     root = Path(state_root)
-    backups = library_backup.list_backups(root / library_backup.BACKUP_FOLDER)
+    folder = root / library_backup.BACKUP_FOLDER
+    folder, backups = backups or (folder, library_backup.list_backups(folder))
     facts = hardware_facts() if hardware is None else hardware
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -172,7 +188,7 @@ def build(*, app, version, state_root, out_dir, device, ffmpeg, engine_status, l
         "disk": {"library": disk(root), "install": disk(out_dir)},
         "engines": engines_summary(engine_status),
         "log": log_info(log_path),
-        "backups": {"folder": str(root / library_backup.BACKUP_FOLDER), "count": len(backups),
+        "backups": {"folder": str(folder), "count": len(backups),
                     "latest": backups[0] if backups else None},
     }
 

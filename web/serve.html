@@ -1107,6 +1107,14 @@ fieldset.workflow-controls { border:0; padding:0; margin:0; min-width:0; }
 <progress id="backupProgress" max="100" value="0" style="width:100%" aria-label="{{ui:system.backup_progress}}" hidden></progress>
 <p class="meta" id="backupStatus" role="status"></p>
 <div id="backupList" class="take"></div>
+<h4>{{ui:system.where_backups_go}}</h4>
+<div class="row"><label class="field compact">{{ui:system.save_backups_in}}<select id="backupPlace"></select></label>
+  <label class="field compact" id="backupPathWrap" hidden>{{ui:system.folder_full_path}}<input id="backupPath" type="text" maxlength="400" autocomplete="off" spellcheck="false"></label></div>
+<div class="row"><label class="field compact">{{ui:system.back_up_by_itself}}<select id="backupEvery"><option value="off">{{ui:system.never}}</option><option value="day">{{ui:system.every_day}}</option><option value="week">{{ui:system.every_week}}</option></select></label>
+  <label class="field compact" id="backupKeepWrap">{{ui:system.keep_the_last}}<input id="backupKeep" type="number" min="1" max="30" step="1" value="5"></label>
+  <button type="button" id="backupPlanSave">{{ui:system.save_these_choices}}</button></div>
+<p class="meta" id="backupPlanHelp">{{ui:system.automatic_backups_help}}</p>
+<p class="meta" id="backupPlanState" role="status"></p>
 <div id="restoreBox" class="workflow-note" hidden>
   <strong>{{ui:system.restore}} <span id="restoreName"></span></strong>
   <p class="meta">{{ui:system.a_restore_never_changes_your}} <code>restored</code> {{ui:system.and_keeps_it_only_when}}</p>
@@ -1115,6 +1123,11 @@ fieldset.workflow-controls { border:0; padding:0; margin:0; min-width:0; }
 </div>
 <div class="cast-actions"><button type="button" id="restoreUse" hidden>{{ui:system.open_the_restored_library_next}}</button></div>
 <p class="meta" id="restoreHint" hidden>{{ui:system.to_look_at_it_now}} <code id="restoreCommand"></code></p>
+<h3>{{ui:system.service_log}}</h3>
+<details id="serviceLogBox"><summary>{{ui:system.show_the_last_lines}}</summary>
+<p class="meta">{{ui:system.what_the_log_holds}} <code id="serviceLogFile"></code></p>
+<div class="cast-actions"><button type="button" id="serviceLogRefresh">{{ui:system.read_again}}</button></div>
+<pre id="serviceLog" class="install-log" tabindex="0" aria-label="{{ui:system.service_log}}"></pre></details>
 </section>
 </main>
 <dialog id="installDialog" class="install-dialog" aria-labelledby="installTitle"><h3 id="installTitle"></h3><p class="meta" id="installState" aria-live="polite"></p><div id="installPlan" class="install-plan"></div><pre id="installLog" class="install-log" hidden></pre><div class="cast-actions"><button id="installGo" type="button" class="go" hidden>{{ui:shell.install_now}}</button><button id="installStop" type="button" hidden>{{ui:studio.stop_install}}</button><button id="installClose" type="button">{{ui:shell.cancel}}</button></div></dialog>

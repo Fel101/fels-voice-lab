@@ -40,6 +40,9 @@ var LabText = (function () {
   function dateTime(date) {
     return date.toLocaleString(regionalLocale);
   }
+  function day(date) {
+    return date.toLocaleDateString(regionalLocale);
+  }
 
   function format(template, values) {
     return template.replace(/\{([a-z][a-zA-Z0-9_]*)\}/g, function (placeholder, name) {
@@ -114,5 +117,5 @@ var LabText = (function () {
   });
 
   return {t: t, plural: plural, error: error, label: label, statusName: statusName,
-    language: language, languageName: languageName, dateTime: dateTime, list: list};
+    language: language, languageName: languageName, dateTime: dateTime, day: day, list: list};
 }());

@@ -3356,6 +3356,9 @@ The service's report, folder sizes, library backups and housekeeping.
 | GET | [`/api/system`](#get-api-system) | Report the version, the system, the library, FFmpeg, disk space and engine states. |
 | GET | [`/api/system/storage`](#get-api-system-storage) | Measure the library's folders and what a cleanup would remove. |
 | GET | [`/api/system/backups`](#get-api-system-backups) | List backups, what a new one would include, and the running job. |
+| POST | [`/api/system/backups/schedule`](#post-api-system-backups-schedule) | Choose where backups go, and whether the Lab makes them by itself. |
+| POST | [`/api/system/backups/delete`](#post-api-system-backups-delete) | Delete one backup. On Windows it goes to the Recycle Bin. |
+| GET | [`/api/system/log`](#get-api-system-log) | Read the last lines of this run's service log. |
 | POST | [`/api/system/backups`](#post-api-system-backups) | Back up the library to one ZIP, in the background. |
 | POST | [`/api/system/backups/verify`](#post-api-system-backups-verify) | Read a backup back in full and check every file, in the background. |
 | POST | [`/api/system/backups/restore`](#post-api-system-backups-restore) | Restore a backup into a new folder inside the library, in the background. |
@@ -3412,7 +3415,46 @@ Measure the library's folders and what a cleanup would remove.
 
 List backups, what a new one would include, and the running job.
 
-**Answer:** `200`, JSON. `folder`, `backups`, `plan`, `task` and `suggested_folder`.
+**Answer:** `200`, JSON. `folder` (where the next one goes), `backups` (each with its own `folder`), `schedule`, `plan`, `task` and `suggested_folder`.
+
+<a id="post-api-system-backups-schedule"></a>
+
+#### `POST /api/system/backups/schedule`
+
+Choose where backups go, and whether the Lab makes them by itself.
+
+| Request field | Type | Meaning |
+|---|---|---|
+| `every` | string | `off`, `day` or `week`. Backups are made while the Lab is open and no model is working. |
+| `keep` | integer | How many automatic backups to keep, 1 to 30. Older automatic ones are deleted once a newer one has been checked; one made by hand never is. |
+| `folder` | string | The full path of the folder for every new backup, or empty for the library's own `backups`. |
+| `include` | string[] | The optional sections an automatic backup adds. |
+
+**Answer:** `200`, JSON. `schedule`: the choices, `last_at`, `next_at`, `due`, `problem` (why the last one failed), `reachable`, `same_drive` and this computer's `drives`.
+
+<a id="post-api-system-backups-delete"></a>
+
+#### `POST /api/system/backups/delete`
+
+Delete one backup. On Windows it goes to the Recycle Bin.
+
+| Request field | Type | Meaning |
+|---|---|---|
+| `name` (required) | string | The backup's file name, from the list. |
+
+**Answer:** `200`, JSON. `deleted`: its `name` and `folder`.
+
+| Also answers | When |
+|---|---|
+| `409` | A backup, check or restore is running. |
+
+<a id="get-api-system-log"></a>
+
+#### `GET /api/system/log`
+
+Read the last lines of this run's service log.
+
+**Answer:** `200`, JSON. `file` and `lines`, oldest first, with your home folder shown as `~`. The log never holds texts, request bodies or query strings.
 
 <a id="post-api-system-backups"></a>
 

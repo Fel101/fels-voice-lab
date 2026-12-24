@@ -757,8 +757,16 @@ discarded, and the page says why. There must be room for the library plus 64 MB.
 stopping leaves a `.part` file or a `.backup-` folder, which the next backup removes once it is a day old.
 
 The page lists the newest 25 backups. **Check** reads one in full again, which is worth doing after you copy it to another
-drive. Keep a copy on another drive: a backup beside the library does not survive that drive failing. It is not
-encrypted, so it holds your recordings and scripts the way the library does.
+drive. **Delete…** asks first, then moves that one file to the Recycle Bin. A backup is not encrypted, so it holds your
+recordings and scripts the way the library does.
+
+**Where backups go, and automatic backups**, under the list, chooses the folder for every new backup: beside the library, on
+another drive, or any folder you name. Choose another drive if you have one, because a backup beside the library does not
+survive that drive failing. **Back up by itself** makes one every day or every week while the Lab is open and no model is
+working, with the parts that were ticked when you pressed **Save these choices**. **Keep the last** says how many automatic
+ones stay: when a new one has been written and checked, the oldest automatic one past that number is deleted for good. A
+backup you made yourself is never deleted for you. If an automatic backup fails, because its drive is not connected, for
+example, the page says why and the Lab tries again an hour later.
 
 **Restore** never changes the library you are using. It unpacks into a new folder, `restored/<name>` inside the library
 folder, checks every file and database, opens the stores (which moves a database from an older structure forward in the
@@ -787,7 +795,7 @@ The same from a terminal:
 `create` backs up the library the desktop app opens, or the one `--state-root` names, and `--to` chooses the folder.
 `verify` exits with status 1 and lists what is wrong when a backup does not check out. `restore` takes a folder that does
 not exist yet or is empty, and `--use` or a later `use` points the desktop app at it. `use` with the folder you came from
-switches back. Nothing here schedules backups or merges a backup into a library that already holds work.
+switches back. Nothing here merges a backup into a library that already holds work.
 
 ### The service log, cleanup and safety copies
 
@@ -800,7 +808,8 @@ the page in the `X-Request-Id` header, and a script or assistant that sends its 
 `X-Request-Id` (letters, digits, `.`, `_` and `-`) finds that ID in the log. The log never
 holds script text, the words of voice recordings or request bodies, and the query part of an address
 is dropped. An error message or a path can still carry a fragment of a name, so read the log
-before you share it. One run's log stops growing at about 6 MB.
+before you share it. One run's log stops growing at about 6 MB. **System & backups, Service log** shows its last 200 lines,
+with your home folder written as `~`.
 
 When the service starts it clears away what past runs left in `out/`, in the background, and
 never in Cast, Scenes or exports: the temporary-audio folder of a worker that has exited

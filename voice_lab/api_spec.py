@@ -1278,7 +1278,22 @@ ROUTES = [
     R("GET", "/api/system/storage", "System", "Measure the library's folders and what a cleanup would remove.",
       reply="`library`, `other` and `cleanup`. Never walks the Drama model folder."),
     R("GET", "/api/system/backups", "System", "List backups, what a new one would include, and the running job.",
-      reply="`folder`, `backups`, `plan`, `task` and `suggested_folder`."),
+      reply="`folder` (where the next one goes), `backups` (each with its own `folder`), `schedule`, `plan`, `task` and "
+            "`suggested_folder`."),
+    R("POST", "/api/system/backups/schedule", "System", "Choose where backups go, and whether the Lab makes them by itself.",
+      body=(F("every", "string", "`off`, `day` or `week`. Backups are made while the Lab is open and no model is working."),
+            F("keep", "integer", "How many automatic backups to keep, 1 to 30. Older automatic ones are deleted once a newer "
+                                 "one has been checked; one made by hand never is."),
+            F("folder", "string", "The full path of the folder for every new backup, or empty for the library's own `backups`."),
+            F("include", "string[]", "The optional sections an automatic backup adds.")),
+      reply="`schedule`: the choices, `last_at`, `next_at`, `due`, `problem` (why the last one failed), `reachable`, "
+            "`same_drive` and this computer's `drives`."),
+    R("POST", "/api/system/backups/delete", "System", "Delete one backup. On Windows it goes to the Recycle Bin.",
+      body=(F("name", "string", "The backup's file name, from the list.", True),), reply="`deleted`: its `name` and `folder`.",
+      errors=((409, "A backup, check or restore is running."),)),
+    R("GET", "/api/system/log", "System", "Read the last lines of this run's service log.",
+      reply="`file` and `lines`, oldest first, with your home folder shown as `~`. The log never holds texts, request bodies "
+            "or query strings."),
     R("POST", "/api/system/backups", "System", "Back up the library to one ZIP, in the background.", status=202,
       body=(F("include", "string[]", "The optional sections to add: `voices`, `exports`, `drama`, `dubs` and `audio-tools`. Default: all of them."),),
       reply="`task`: poll `GET /api/system/task`.", errors=((409, "A backup, check or restore is already running."),)),
