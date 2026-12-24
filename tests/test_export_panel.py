@@ -524,6 +524,23 @@ class WordCaptionExportTests(ExportPanelBase):
         self.assertIn("Mira: Keep your voice down.", srt)
         self.assertTrue(export_panel.verify(self.root, folder)["ok"])
 
+    def test_a_line_captioned_in_two_phrases_verifies_and_a_missing_or_moved_caption_does_not(self):
+        scene_id = self.render_selected_scene()
+        first = next(line for line in self.scenes.get_scene(scene_id)["lines"] if line["line_id"] == "line-001")
+        spans = [("The", 0.0, 0.1), ("road.", 0.1, 0.2), ("Is", 0.25, 0.3), ("clear.", 0.3, 0.45)]
+        self.cast.set_word_timings(next(iter(first["selected_takes"].values())), {
+            "schema": 1, "aligner": {"id": "test"}, "duration_seconds": 0.5, "checks": {"status": "ok"},
+            "words": [{"word": word, "start": start, "end": end, "probability": 0.9} for word, start, end in spans]})
+        folder = export_panel.run(self.root, {"scene_id": scene_id, "formats": ["wav"], "name": "phrases"})["export"]["name"]
+        self.assertIn("3 captions for 2 lines", export_panel.verify(self.root, folder)["log"])
+        vtt = self.root / "out" / "exports" / folder / "scene" / "scene.vtt"
+        whole = vtt.read_text(encoding="utf-8")
+        head, one, two, three = whole.strip().split("\n\n")
+        for wrong in ([one, two], [one, three, two], [three, one, two]):
+            vtt.write_text("\n\n".join([head, *wrong]) + "\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "does not match the scene"):
+                export_panel.verify(self.root, folder)
+
 
 @unittest.skipUnless(HAS_FFMPEG, "ffmpeg and ffprobe are required for real package output")
 class LipSyncExportTests(ExportPanelBase):

@@ -1285,7 +1285,9 @@ def verify_export(args):
         if block.strip()
     ]
     vtt_ids = [block.splitlines()[0].strip() for block in vtt_blocks if block.splitlines()]
-    if len(srt_blocks) != len(line_ids) or len(vtt_ids) != len(line_ids) or vtt_ids != line_ids:
+    # A line with word times is captioned phrase by phrase, so it has one cue or several in a row.
+    captioned = [line_id for index, line_id in enumerate(vtt_ids) if index == 0 or line_id != vtt_ids[index - 1]]
+    if len(srt_blocks) != len(vtt_ids) or captioned != line_ids:
         raise ExportError("SRT/VTT cue count or stable line-ID mapping does not match the scene.")
     verify_caption_sets(export_root, manifest)
     if "source_captions" in manifest or (scene.get("timeline", {}).get("source_cues")):
@@ -1311,7 +1313,7 @@ def verify_export(args):
     print(f"Re-imported selected scene: {scene['scene_id']} revision {scene['revision']}")
     print(f"Chosen takes reproduced, one for each line or part: {len(take_ids)}")
     print(f"Assets hash-checked: {checked}; original take WAVs match Cast and copied hashes.")
-    print(f"Subtitles/transcript verified: {len(line_ids)} line-level cues; no word timing.")
+    print(f"Subtitles/transcript verified: {len(vtt_ids)} captions for {len(line_ids)} lines.")
     print("Deliverable codecs (WAV, FLAC, Ogg, MP3, AAC), durations and the AI-generated speech label were verified with "
           "ffprobe where present.")
 
