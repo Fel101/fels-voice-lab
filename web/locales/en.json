@@ -439,6 +439,20 @@
     "scenes.try_the_failed_lines_again": "Try the failed lines again",
     "scenes.batch_record_json": "Batch record (JSON)",
     "scenes.batch_progress": "Batch progress",
+    "scenes.notify_when_done": "Show a Windows notification when a batch that took over a minute has ended",
+    "scenes.notify_not_saved": "That choice could not be saved: {message}",
+    "notice.batch_finished": "Batch finished: {name}",
+    "notice.batch_failed": "Batch ended with problems: {name}",
+    "notice.lines_rendered": {
+      "one": "{count} line is ready to hear.",
+      "other": "{count} lines are ready to hear."
+    },
+    "notice.lines_failed": {
+      "one": "{count} of {total} lines failed. Open Scenes & batch to see why and try it again.",
+      "other": "{count} of {total} lines failed. Open Scenes & batch to see why and try them again."
+    },
+    "notice.backup_failed": "The automatic backup failed",
+    "notice.backup_problem": "{problem} Open System & backups to see the settings.",
     "scenes.takes_from_this_batch": "Takes from this batch",
     "scenes.scene_exactly_as_rendered": "Scene, exactly as rendered",
     "scenes.scene_evened_out_in_loudness": "Scene, evened out in loudness",

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="system"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en" data-theme="system" data-notify="none"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{ui:shell.fel_s_voice_lab}}</title>
 <style>
 :root { color-scheme:light; --bg:#f3f5f4; --fg:#202b29; --muted:#596b66; --card:#fff; --line:#d6e0dc; --accent:#187562; --soft:#eaf4ef; --err:#b52d22; }
@@ -527,6 +527,7 @@ fieldset.workflow-controls { border:0; padding:0; margin:0; min-width:0; }
     <button type="button" id="sceneCancel">{{ui:scenes.cancel_after_this_line}}</button><button type="button" id="sceneStopNow">{{ui:scenes.stop_now}}</button><button type="button" id="sceneRetry">{{ui:scenes.try_the_failed_lines_again}}</button>
     <a id="sceneJobManifest" href="#" hidden>{{ui:scenes.batch_record_json}}</a></div>
   <progress id="sceneProgress" max="1" value="0" style="width:100%" aria-label="{{ui:scenes.batch_progress}}"></progress><details><summary>{{ui:scenes.takes_from_this_batch}}</summary><div id="sceneJobRows" class="take"></div></details>
+  <label class="meta" id="batchNotifyWrap" hidden><input id="batchNotify" type="checkbox"> {{ui:scenes.notify_when_done}}</label>
   </div>
   <div id="scenePlayers" hidden>
   <label class="field">{{ui:scenes.scene_exactly_as_rendered}}<audio id="scenePreviewPlayer" controls></audio></label>

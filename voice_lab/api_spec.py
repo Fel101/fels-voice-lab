@@ -1339,12 +1339,13 @@ ROUTES = [
           ("/out/*", "A file from the program's `out` folder, such as a finished voice conversion and its manifest.", "file"))],
 
     # ---------------------------------------------------------------- Page helpers (internal)
-    R("GET", "/api/preferences", "Page helpers", "Read the saved theme, page language and update preference.", internal=True,
-      reply="`theme`, `language`, and `check_updates`."),
+    R("GET", "/api/preferences", "Page helpers", "Read the saved theme, page language, update check and notification choices.", internal=True,
+      reply="`theme`, `language`, `check_updates` and `notify`."),
     R("POST", "/api/preferences", "Page helpers", "Save each preference supplied, keeping the saved values of the others.",
       internal=True,
       body=(F("theme", "string", "`system`, `light`, `dark` or `forest`."),
             F("check_updates", "boolean", "Ask GitHub for a newer release once a day when the page opens."),
+            F("notify", "boolean", "Show a Windows notification when a long batch has ended or an automatic backup has failed."),
             F("language", "string", "A page language offered beside Theme. The default is English (`en`)."))),
     R("GET", "/api/recent-clips", "Page helpers", "List the last clips made in Model studio, oldest first.", internal=True,
       reply="`clips`, each with `id`, `created_at`, `request` (what it was made from), `meta` (the line shown under it) and "

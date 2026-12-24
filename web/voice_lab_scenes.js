@@ -2012,6 +2012,16 @@ $('sceneSelect').addEventListener('change', function () {
       })
       .catch(showSceneError);
 });
+// The page is served with the saved choice; 'none' is a computer without Windows notifications.
+$('batchNotifyWrap').hidden = document.documentElement.dataset.notify === 'none';
+$('batchNotify').checked = document.documentElement.dataset.notify === 'on';
+$('batchNotify').addEventListener('change', function () {
+  var box = $('batchNotify'), on = box.checked;
+  fetchJson('/api/preferences', {notify: on}).catch(function (error) {
+    box.checked = !on;
+    showSceneError(new Error(LabText.t('scenes.notify_not_saved', {message: error.message})));
+  });
+});
 $('sceneJobSelect').addEventListener('change', function () {
   activeSceneJobId = this.value || null;
   refreshSceneJob().catch(showSceneError);

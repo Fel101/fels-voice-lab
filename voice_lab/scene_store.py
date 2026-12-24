@@ -1589,6 +1589,7 @@ class SceneBatchRunner:
         self._thread = None
         self._ownership = LocalOwnership(store.ownership_path)
         self._current = None  # (job id, request id) of the row being rendered
+        self.finished = None  # called with (job, seconds of this run) when a batch has rendered or tried its last line
 
     def current_request(self, job_id):
         """The request id of the row this job is rendering now, or None."""
@@ -1640,6 +1641,7 @@ class SceneBatchRunner:
 
     def _run_job(self, job_id):
         self.store.start_queued_job(job_id)
+        started = time.monotonic()
         job_snapshot = self.store.get_job(job_id)["scene_snapshot"]
         snapshot_lines = {line["line_id"]: line for line in job_snapshot.get("lines", [])}
         while not self._stop.is_set():
@@ -1699,6 +1701,12 @@ class SceneBatchRunner:
         if job["status"] == "running":
             # All work was either completed or failed; the claim operation finalizes it.
             self.store.claim_next_row(job_id)
+            job = self.store.get_job(job_id)
+        if self.finished is not None and job["status"] in ("completed", "failed"):
+            try:
+                self.finished(job, time.monotonic() - started)
+            except Exception:  # telling someone must never stop the next batch
+                pass
 
 
 def json_template():

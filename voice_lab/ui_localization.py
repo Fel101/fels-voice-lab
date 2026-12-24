@@ -71,6 +71,14 @@ class PageText:
     def language(self, value):
         return value if isinstance(value, str) and value in self.catalogs else "en"
 
+    def say(self, language, key, count=None, **values):
+        """One message for something the service says itself, such as a Windows notification. A plural takes `count`."""
+        messages = self.catalogs[self.language(language)]["messages"]
+        message = messages.get(key, self.english[key])
+        if isinstance(message, dict):
+            message, values = message.get("one" if count == 1 else "other", message["other"]), {"count": count, **values}
+        return VALUE.sub(lambda match: str(values.get(match[1], match[0])), message)
+
     def render(self, page, language):
         language = self.language(language)
         messages = self.catalogs[language]["messages"]

@@ -1,17 +1,18 @@
-"""Small, local page preferences, independent of the desktop's HTTP port: theme, language, and whether the page checks for a
-newer release once a day when it opens (off until someone switches it on)."""
+"""Small, local page preferences, independent of the desktop's HTTP port: theme, language, whether the page checks for a newer
+release once a day when it opens (off until someone switches it on), and whether Windows says when a long batch has ended."""
 import json
 import os
 from pathlib import Path
 import tempfile
 import threading
 
+from voice_lab import windows_notice
 from voice_lab.ui_localization import PAGE_TEXT
 
 
 class UiPreferences:
     THEMES = ("system", "light", "dark", "forest")
-    DEFAULTS = {"theme": "system", "check_updates": False, "language": "en"}
+    DEFAULTS = {"theme": "system", "check_updates": False, "language": "en", "notify": True}
 
     def __init__(self, root, page_text=PAGE_TEXT):
         self.page_text = page_text
@@ -28,8 +29,9 @@ class UiPreferences:
         if isinstance(data, dict):
             if data.get("theme") in self.THEMES:
                 preference["theme"] = data["theme"]
-            if isinstance(data.get("check_updates"), bool):
-                preference["check_updates"] = data["check_updates"]
+            for key in ("check_updates", "notify"):
+                if isinstance(data.get(key), bool):
+                    preference[key] = data[key]
             preference["language"] = self.page_text.language(data.get("language"))
         return preference
 
@@ -38,13 +40,14 @@ class UiPreferences:
             return self._read()
 
     def save(self, data):
-        """Change the preferences named in data (theme, check_updates and language) and keep the others."""
+        """Change the preferences named in data (theme, check_updates, notify and language) and keep the others."""
         if not isinstance(data, dict) or not data or not set(data) <= set(self.DEFAULTS):
-            raise ValueError("Send theme, check_updates or language.")
+            raise ValueError("Send theme, check_updates, notify or language.")
         if "theme" in data and data["theme"] not in self.THEMES:
             raise ValueError("Choose a theme: system, light, dark, or forest.")
-        if "check_updates" in data and not isinstance(data["check_updates"], bool):
-            raise ValueError("check_updates must be true or false.")
+        for key in ("check_updates", "notify"):
+            if key in data and not isinstance(data[key], bool):
+                raise ValueError(f"{key} must be true or false.")
         if "language" in data and self.page_text.language(data["language"]) != data["language"]:
             raise ValueError("Choose a page language offered beside Theme.")
         with self._lock:
@@ -65,4 +68,6 @@ class UiPreferences:
     def render(self, page):
         saved = self.get()
         themed = page.replace('data-theme="system"', 'data-theme="' + saved["theme"] + '"', 1)
+        notify = ("on" if saved["notify"] else "off") if windows_notice.AVAILABLE else "none"
+        themed = themed.replace('data-notify="none"', f'data-notify="{notify}"', 1)
         return self.page_text.render(themed, saved["language"]).encode("utf-8")

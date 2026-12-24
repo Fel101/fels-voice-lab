@@ -439,6 +439,20 @@
     "scenes.try_the_failed_lines_again": "Intentar las líneas fallidas de nuevo",
     "scenes.batch_record_json": "Registrar lote (JSON)",
     "scenes.batch_progress": "Progreso del lote",
+    "scenes.notify_when_done": "Mostrar una notificación de Windows cuando termine un lote que tardó más de un minuto",
+    "scenes.notify_not_saved": "No se pudo guardar esa opción: {message}",
+    "notice.batch_finished": "Lote terminado: {name}",
+    "notice.batch_failed": "El lote terminó con problemas: {name}",
+    "notice.lines_rendered": {
+      "one": "{count} línea está lista para escuchar.",
+      "other": "{count} líneas están listas para escuchar."
+    },
+    "notice.lines_failed": {
+      "one": "Falló {count} de {total} líneas. Abre Escenas y lotes para ver por qué y volver a intentarlo.",
+      "other": "Fallaron {count} de {total} líneas. Abre Escenas y lotes para ver por qué y volver a intentarlo."
+    },
+    "notice.backup_failed": "La copia automática falló",
+    "notice.backup_problem": "{problem} Abre Sistema y copias para ver las opciones.",
     "scenes.takes_from_this_batch": "Tomas del lote",
     "scenes.scene_exactly_as_rendered": "Escena, exactamente como se muestra",
     "scenes.scene_evened_out_in_loudness": "Escena, nivelada en volumen",

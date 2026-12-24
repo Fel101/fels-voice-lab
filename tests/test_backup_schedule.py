@@ -29,7 +29,12 @@ class ScheduleTests(SystemPanelBase):
 
     def open(self, root):
         return BackupSchedule(
-            root, library_backup.Task(), self.make, busy=lambda: self.working, failed=self.said.append, now=self.clock
+            root,
+            library_backup.Task(),
+            self.make,
+            busy=lambda: self.working,
+            failed=lambda message, first: self.said.append((message, first)),
+            now=self.clock,
         )
 
     def make(self, folder, include, progress):
@@ -82,10 +87,13 @@ class ScheduleTests(SystemPanelBase):
         good, self.schedule.make = self.schedule.make, lambda *_: (_ for _ in ()).throw(library_backup.BackupError("No room."))
         self.assertTrue(self.run_due())
         self.assertEqual(self.schedule.state()["problem"], "No room.")
-        self.assertEqual(self.said, ["No room."])
+        self.assertEqual(self.said, [("No room.", True)])
         self.assertEqual(self.names(), sorted(["000001", mine[-10:-4]]), "a failed one costs no backup")
-        self.schedule.make = good
         self.assertFalse(self.run_due(), "it waits an hour before it tries again")
+        self.clock.now += timedelta(hours=1)
+        self.assertTrue(self.run_due())
+        self.assertEqual(self.said[1:], [("No room.", False)], "it is said once, not every hour")
+        self.schedule.make = good
         self.clock.now += timedelta(hours=1)
         self.assertTrue(self.run_due())
         self.assertIsNone(self.schedule.state()["problem"])

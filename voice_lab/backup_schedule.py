@@ -58,9 +58,10 @@ def _device(path):
 
 class BackupSchedule:
     """`task` is the Lab's one library_backup.Task, `make(folder, include, progress)` writes a backup and returns its row,
-    `busy()` says whether a model is working, and `failed(message)` is told when an automatic backup did not succeed."""
+    `busy()` says whether a model is working, and `failed(message, first)` is told when an automatic backup did not
+    succeed: `first` is false while the last one had failed too."""
 
-    def __init__(self, library_root, task, make, *, busy=lambda: False, failed=lambda message: None, now=None):
+    def __init__(self, library_root, task, make, *, busy=lambda: False, failed=lambda message, first: None, now=None):
         self.library_root = Path(library_root)
         self.default_folder = self.library_root / library_backup.BACKUP_FOLDER
         self.path = self.library_root / "data" / "ui" / "backups.json"
@@ -284,8 +285,9 @@ class BackupSchedule:
         except Exception as exc:
             message = str(exc) if isinstance(exc, BackupError) else f"{type(exc).__name__}: {exc}"
             with self._lock:
+                first = self._read()["problem"] is None
                 self._write({**self._read(), "problem": message, "problem_at": self.now().isoformat(timespec="seconds")})
-            self.failed(message)
+            self.failed(message, first)
             raise
         with self._lock:
             saved = self._read()
@@ -333,7 +335,7 @@ class BackupSchedule:
             try:
                 self.tick()
             except Exception as exc:  # a settings file that cannot be written, say: the next look tries again
-                self.failed(f"{type(exc).__name__}: {exc}")
+                self.failed(f"{type(exc).__name__}: {exc}", False)
 
     def close(self):
         self._closed.set()

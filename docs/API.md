@@ -3555,7 +3555,7 @@ These serve the Lab's own pages. They can change at any time and are not part of
 | GET | `/voice_lab_app.js` | A page script. |
 | GET | `/voice_lab_drama.js` | A page script. |
 | GET | `/out/*` | A file from the program's `out` folder, such as a finished voice conversion and its manifest. |
-| GET | `/api/preferences` | Read the saved theme, page language and update preference. |
+| GET | `/api/preferences` | Read the saved theme, page language, update check and notification choices. |
 | POST | `/api/preferences` | Save each preference supplied, keeping the saved values of the others. |
 | GET | `/api/recent-clips` | List the last clips made in Model studio, oldest first. |
 | POST | `/api/recent-clips` | Keep a clip made in Model studio, and drop all but the newest 20. |

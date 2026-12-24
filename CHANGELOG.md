@@ -18,6 +18,8 @@
 - **Exported lines that play equally loud.** With a loudness target, choose whether **each line** reaches it or **the whole
   scene** does, which keeps a whisper quieter than a shout. The manifest names the target and the gain each file got. (#11)
 - **An export names the edits.** The manifest lists the trim, silence, fades and gain of every edited take it holds. (#15)
+- **A Windows notification when a long batch ends.** It says how many lines are ready or failed, for a batch that took over
+  a minute, and also when an automatic backup fails. A box under the batch switches it off.
 - **Retire a whole character.** **Retire character…** and **Restore character** are beside its notes in Cast.
 
 ### Changed
@@ -37,6 +39,7 @@
 - **The menu stays beside the page after an update.** The "Updated to version" note pushed it far below the page on Cast
   library, Models and other long pages until the note was closed.
 - The links beside a project no longer run together.
+- A page language chosen while the page is still loading is no longer ignored.
 - **Connected apps finds out sooner that NPC Forge and Altera are not running:** in under two seconds instead of six.
 
 ## 1.1.0 — 2026-12-08
