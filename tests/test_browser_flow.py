@@ -38,6 +38,7 @@ from voice_lab import serve
 from app_version import VERSION
 from voice_lab.cast_store import CastStore
 from voice_lab.evaluation_store import EvaluationStore
+from voice_lab.recent_clips import RecentClips
 from voice_lab.scene_store import SceneBatchRunner, SceneStore
 from voice_lab.worker_pool import read_catalog
 
@@ -1029,6 +1030,37 @@ class RecentClipsPageTests(unittest.TestCase):
             finally:
                 if page is not None:
                     page.close()
+                server.close()
+
+    def test_a_clip_made_while_the_saved_ones_are_still_read_shows_once_and_stays_in_the_player(self):
+        saved = RecentClips.list
+
+        def late(clips):  # answers once the new clip is saved too, as on a slow computer
+            deadline = time.monotonic() + 20
+            while len(saved(clips)) < 2 and time.monotonic() < deadline:
+                time.sleep(0.01)
+            return saved(clips)
+
+        with tempfile.TemporaryDirectory(prefix="voice-lab-browser-", ignore_cleanup_errors=True) as temp, \
+                mock.patch.object(serve, "discover_kokoro_voices", lambda: ["af_heart"]):
+            server = FlowServer(Path(temp))
+            page = DevToolsPage(BROWSER)
+            try:
+                for text, listing in (("Made yesterday.", saved), ("Made just now.", late)):
+                    with mock.patch.object(RecentClips, "list", listing):
+                        page.open(server.base + f"/?{len(text)}#studio")
+                        page.wait_until("document.getElementById('engine').value === 'kokoro'")
+                        page.evaluate(f"document.getElementById('text').value = '{text}'")
+                        page.click("#go")
+                        page.wait_until(f"{self.SHOWN}.includes('{text}') && !document.getElementById('go').disabled")
+                        page.wait_until(f"{self.SHOWN}.includes('Made yesterday.')")
+                newest, oldest = page.evaluate(self.SHOWN).split("|")
+                self.assertIn("Made just now.", newest)
+                self.assertIn("Made yesterday.", oldest)
+                self.assertTrue(page.evaluate("$('player').src === document.querySelector('#hist article').dataset.audioUrl"))
+                self.assertEqual(page.problems, [])
+            finally:
+                page.close()
                 server.close()
 
 

@@ -215,13 +215,16 @@ function moveBrowserClips() {
     }, Promise.resolve());
   });
 }
+var pageOpenedAt = Date.now();
 function restoreHistory() {
   // A clip that could not move stays in the browser, and is tried again the next time the page opens.
   return moveBrowserClips().catch(function () {}).then(function () { return fetchJson('/api/recent-clips'); }).then(function (result) {
-    return Promise.all(result.clips.map(function (clip) {
+    // A clip made here while the saved ones were being read is among them, and is shown already.
+    var clips = result.clips.filter(function (clip) { return Date.parse(clip.created_at) < pageOpenedAt; }).reverse();
+    return Promise.all(clips.map(function (clip) {
       return fetch(clip.audio_url).then(function (response) { return response.ok ? response.blob() : null; });
     })).then(function (blobs) {
-      blobs.forEach(function (blob, index) { if (blob) { makeHistory(blob, result.clips[index].request, result.clips[index].meta); } });
+      blobs.forEach(function (blob, index) { if (blob) { makeHistory(blob, clips[index].request, clips[index].meta, true); } });
     });
   }).catch(function (error) { $('err').textContent = LabText.t('studio.local_generation_history_is_unavailable', {message: error.message}); });
 }

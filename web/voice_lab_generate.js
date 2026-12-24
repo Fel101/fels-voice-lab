@@ -69,7 +69,8 @@ function bodyForRequest() {
   }
   return body;
 }
-function makeHistory(blob, body, meta) {
+/** @param {any} blob @param {any} body @param {string} meta @param {boolean} [saved] a clip from before this page opened: it goes under the others and leaves the player alone */
+function makeHistory(blob, body, meta, saved) {
   var h = $('hist'); if (!h.querySelector('article')) { h.textContent = ''; }
   var url = URL.createObjectURL(blob), row = document.createElement('article'), title = document.createElement('div'); title.className = 'title';
   row.dataset.audioUrl=url;
@@ -79,9 +80,10 @@ function makeHistory(blob, body, meta) {
   var audio = document.createElement('audio'); audio.controls = true; audio.src = url; row.appendChild(audio);
   var saveVoiceButton=document.createElement('button');saveVoiceButton.type='button';saveVoiceButton.textContent=LabText.t('studio.save_as_a_reusable_cast');
   saveVoiceButton.addEventListener('click',function(){VoiceLabWorkflows.openFromClip(blob,body);});row.appendChild(saveVoiceButton);
-  var note = document.createElement('div'); note.className = 'meta'; note.textContent = meta; row.appendChild(note); h.insertBefore(row,h.firstChild);
+  var note = document.createElement('div'); note.className = 'meta'; note.textContent = meta; row.appendChild(note);
+  if (saved) { h.appendChild(row); } else { h.insertBefore(row,h.firstChild); }
   while(h.children.length>20){var old=h.lastElementChild;if(old.dataset.audioUrl)URL.revokeObjectURL(old.dataset.audioUrl);old.remove();}
-  $('player').src = url;
+  if (!saved || h.children.length === 1) { $('player').src = url; }
 }
 var activeRequest = null;
 function stopWaiting() {
