@@ -1455,6 +1455,7 @@
     "studio.install_puts_in_its_cpu": "El botón Instalar añade la versión para CPU.",
     "studio.needs_gb_of_free_ram": "Necesita {need} GB de RAM libre para cargar.",
     "studio.not_installed": " (no instalado)",
+    "studio.speed_here": " · 10 s de voz tardan unos {seconds} s",
     "studio.this_model_is_not_installed": "Este modelo no está instalado, así que Generate aún no puede usarlo. ",
     "studio.install_it_in_models_features": "Instálalo en Modelos y funciones",
     "studio.see_what_it_needs_in": "Ve qué necesita en Modelos y funciones",

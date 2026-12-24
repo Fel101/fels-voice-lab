@@ -8,6 +8,8 @@
   press **Approve ticked** or **Save rating on ticked**. It names them and asks first.
 - **Archive a project.** **Archive** in **Projects** takes a scene or book out of that list and out of Home's **Recent
   work**, without deleting anything. **Show archived** finds it again. Both lists say when each was last changed.
+- **The model pickers say how fast each model is here.** Such as "10 s of speech takes about 5 s", from the clips and tests
+  this computer has made, on the CPU or the graphics card, whichever the model uses now.
 - **Retire a whole character.** **Retire character…** and **Restore character** are beside its notes in Cast.
 
 ### Changed

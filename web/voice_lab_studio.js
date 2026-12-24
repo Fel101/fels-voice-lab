@@ -345,11 +345,26 @@ function ramText(row,ram){
   return {text:text,short:false};
 }
 var engineRows={};
+// What a model's clips have taken on this computer, on the device it uses now: the median of the last ones, or its test when it
+// has made none. Seconds of work for each second of speech.
+var engineSpeeds={};
+function readEngineSpeeds(status){
+  engineSpeeds={};
+  (status.engines||[]).forEach(function(row){
+    var device=row.switch==='cpu'?'cpu':(row.device||status.device);
+    var clips=(status.speed||[]).find(function(item){return item.engine===row.id&&item.device===device;});
+    var factor=clips&&clips.median_real_time_factor||row.check&&row.check.real_time_factor;
+    if(factor)engineSpeeds[row.id]=factor;
+  });
+}
+function engineSpeedText(id){
+  return engineSpeeds[id]?LabText.t('studio.speed_here',{seconds:Math.max(1,Math.round(engineSpeeds[id]*10))}):'';
+}
 function markEngineOptions(){
   ['engine','identityEngine','cloneEngine'].forEach(function(id){
     Array.prototype.forEach.call(($(id)||{}).options||[],function(option){
       var row=engineRows[option.value],view=modelCards[option.value];
-      if(row&&view&&row.integrated){option.textContent=view.name+(row.state==='not_installed'?LabText.t('studio.not_installed'):'');}
+      if(row&&view&&row.integrated){option.textContent=view.name+(row.state==='not_installed'?LabText.t('studio.not_installed'):engineSpeedText(option.value));}
     });
   });
 }
@@ -639,7 +654,7 @@ function renderEngineStatus(status){
   $('modelsRam').textContent=status.ram?LabText.t('studio.this_computer_has_gb_of', {total_gb: status.ram.total_gb, free_gb: status.ram.free_gb}):'';
   $('modelsDevice').textContent=(status.device==='cuda'?LabText.t('studio.each_card_s_switch_says'):LabText.t('studio.every_model_runs_on_the'))+(status.device_note?' '+status.device_note:'');
   engineRows={};(status.engines||[]).forEach(function(row){engineRows[row.id]=row;});
-  placeCards(status);markEngineOptions();showEngineHint();renderFirstRun(status);renderInstallDialog(job);
+  readEngineSpeeds(status);placeCards(status);markEngineOptions();showEngineHint();renderFirstRun(status);renderInstallDialog(job);
   if(typeof VoiceLabWorkflows!=='undefined'){VoiceLabWorkflows.refreshCloneEngine();}
   renderSpeedRows(status);
   watchInstall(installRunning);

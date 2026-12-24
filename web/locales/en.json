@@ -1455,6 +1455,7 @@
     "studio.install_puts_in_its_cpu": "Install puts in its CPU build.",
     "studio.needs_gb_of_free_ram": "Needs {need} GB of free RAM to load.",
     "studio.not_installed": " (not installed)",
+    "studio.speed_here": " · 10 s of speech takes about {seconds} s",
     "studio.this_model_is_not_installed": "This model is not installed, so Generate cannot use it yet. ",
     "studio.install_it_in_models_features": "Install it in Models & features",
     "studio.see_what_it_needs_in": "See what it needs in Models & features",

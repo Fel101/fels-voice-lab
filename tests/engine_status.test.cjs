@@ -977,3 +977,20 @@ test('the model pickers mark what is not installed, and the studio picker says w
 test('the page has the line that says how much RAM this computer has', () => {
   assert.match(page, /id="modelsRam"/);
 });
+
+test('the pickers say how long speech takes on the device a model uses now', () => {
+  const {context: c, fields} = harness();
+  c.modelCards = {kokoro: card('Kokoro'), breeze: card('Breeze'), turbo: card('Turbo'), orig: card('Original')};
+  const options = ['kokoro', 'breeze', 'turbo', 'orig'].map(value => ({value, textContent: ''}));
+  fields.engine = Object.assign(element('engine'), {value: 'kokoro', options});
+  const row = (id, more) => ({id, state: 'usable', integrated: true, check: null, installation: {missing: []}, ...more});
+  c.renderEngineStatus({device: 'cuda', busy: false, engines: [
+    row('kokoro', {switch: 'cpu', device: 'cpu', check: {status: 'passed', device: 'cpu', real_time_factor: 9}}),
+    row('breeze', {device: 'cuda', check: {status: 'passed', device: 'cuda', real_time_factor: 4.264}}),
+    row('turbo', {device: 'cuda'}), row('orig', {state: 'not_installed', device: 'cpu'})],
+    speed: [
+      {engine: 'kokoro', device: 'cpu', clips: 3, median_real_time_factor: 0.02, last_total_s: 1, last_audio_seconds: 4},
+      {engine: 'turbo', device: 'cpu', clips: 3, median_real_time_factor: 2.4, last_total_s: 1, last_audio_seconds: 4}]});
+  assert.deepEqual(options.map(item => item.textContent), ['Kokoro · 10 s of speech takes about 1 s', 'Breeze · 10 s of speech takes about 43 s',
+    'Turbo', 'Original (not installed)'], 'its clips before its test, and nothing from the other device');
+});
