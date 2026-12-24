@@ -6,6 +6,8 @@
 
 - **Approve or rate several voices at once.** In **Cast library**, filter by status, model and licence, tick the voices and
   press **Approve ticked** or **Save rating on ticked**. It names them and asks first.
+- **Archive a project.** **Archive** in **Projects** takes a scene or book out of that list and out of Home's **Recent
+  work**, without deleting anything. **Show archived** finds it again. Both lists say when each was last changed.
 - **Retire a whole character.** **Retire character…** and **Restore character** are beside its notes in Cast.
 
 ### Changed
@@ -22,6 +24,7 @@
   page in it. They are not in a backup: save a clip's WAV or make it a Cast voice to keep it.
 - **The menu stays beside the page after an update.** The "Updated to version" note pushed it far below the page on Cast
   library, Models and other long pages until the note was closed.
+- The links beside a project no longer run together.
 - **Connected apps finds out sooner that NPC Forge and Altera are not running:** in under two seconds instead of six.
 
 ## 1.1.0 — 2026-12-08

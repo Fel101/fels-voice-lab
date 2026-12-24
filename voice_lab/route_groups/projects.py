@@ -4,14 +4,19 @@ from urllib.parse import parse_qs
 
 from voice_lab import portable_projects as portable
 from voice_lab import voice_names
-from voice_lab.projects_index import projects, recent_projects
+from voice_lab.projects_index import projects, recent_projects, set_archived
 
 
 def register(router, lab):
     @router.get("/api/projects")
     def list_projects(self, parsed, req):
         q = parse_qs(parsed.query)
-        self._json(200, {"projects": projects(lab.scenes, q.get("kind", [""])[0], q.get("q", [""])[0])})
+        everything = q.get("archived", [""])[0] == "1"
+        self._json(200, {"projects": projects(lab.scenes, q.get("kind", [""])[0], q.get("q", [""])[0], everything)})
+
+    @router.post("/api/projects/{project_id}/archive")
+    def archive(self, parsed, req, project_id):
+        self._json(200, {"project": set_archived(lab.scenes, project_id, req.get("archived"))})
 
     @router.get("/api/projects/recent")
     def recent(self, parsed, req):

@@ -1,16 +1,49 @@
-"""Read-only workspace index for native scenes, dubs and books."""
+"""Workspace index for native scenes, dubs and books, and the list of those put away with Archive."""
 
 import json
 
 from voice_lab import book_export
 from voice_lab import export_panel
 from voice_lab.book_store import Books
+from voice_lab.cast_store import now_utc
 from voice_lab.scene_store import subtitle_group
 
 
-def recent_projects(sc):
-    """The five most recently saved or rendered projects, with imports kept in reading order."""
+def _archived(db):
+    """The ids put away with Archive. The table is made by the first one, so an older version opens the library as before."""
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name = 'archived_projects' AND type = 'table'").fetchone():
+        return frozenset()
+    return frozenset(row["id"] for row in db.execute("SELECT id FROM archived_projects"))
+
+
+def _scene_times(rows):
+    """When each scene was last saved or rendered."""
+    return {row["id"]: max(row["updated_at"], row["last_batch"] or "") for row in rows}
+
+
+def set_archived(sc, project_id, archived):
+    """Put a scene, timed scene or book out of Recent work and the Projects list, or bring it back. Nothing else changes."""
+    if not isinstance(archived, bool):
+        raise ValueError("archived must be true or false.")
+    project_id = sc._validate_scene_id(project_id)
+    Books(sc)  # makes the books table of a library that has none
     with sc._connect() as db:
+        if not any(
+            db.execute(f"SELECT 1 FROM {table} WHERE id = ?", (project_id,)).fetchone() for table in ("scenes", "books")
+        ):
+            raise KeyError("Project not found.")
+        db.execute("CREATE TABLE IF NOT EXISTS archived_projects (id TEXT PRIMARY KEY, archived_at TEXT NOT NULL)")
+        if archived:
+            db.execute("INSERT OR IGNORE INTO archived_projects(id, archived_at) VALUES (?, ?)", (project_id, now_utc()))
+        else:
+            db.execute("DELETE FROM archived_projects WHERE id = ?", (project_id,))
+    return {"id": project_id, "archived": archived}
+
+
+def recent_projects(sc):
+    """The five most recently saved or rendered projects that are not archived, with imports kept in reading order."""
+    with sc._connect() as db:
+        archived = _archived(db)
         has_books = db.execute("SELECT 1 FROM sqlite_master WHERE name = 'books' AND type = 'table'").fetchone()
         book_rows = db.execute("SELECT id,document,updated FROM books").fetchall() if has_books else ()
         scene_rows = db.execute(
@@ -18,18 +51,20 @@ def recent_projects(sc):
                       (SELECT MAX(jobs.updated_at) FROM jobs WHERE jobs.scene_id = scenes.id) AS last_batch
                FROM scenes"""
         ).fetchall()
-    scene_times = {row["id"]: max(row["updated_at"], row["last_batch"] or "") for row in scene_rows}
+    scene_times = _scene_times(scene_rows)
     items = []
     chapters = set()
     for row in book_rows:
         book = json.loads(row["document"])
         chapters.update(book["chapters"])
+        if row["id"] in archived:
+            continue
         stamp = max(row["updated"], *(scene_times.get(scene_id, "") for scene_id in book["chapters"]))
         items.append({"id": row["id"], "title": book["metadata"]["title"], "kind": "book", "updated_at": stamp})
     groups = {}
     for row in scene_rows:
         scene = json.loads(row["manifest_json"])
-        if row["id"] in chapters or scene.get("book_id"):
+        if row["id"] in chapters or scene.get("book_id") or row["id"] in archived:
             continue
         timeline = scene.get("timeline", {})
         key = subtitle_group(row, timeline)
@@ -48,7 +83,7 @@ def recent_projects(sc):
     return items[:5]
 
 
-def projects(sc, kind="", query=""):
+def projects(sc, kind="", query="", include_archived=False):
     if kind not in {"", "scene", "dub", "book"}:
         raise ValueError("Select scene, dub, book, or all projects.")
     query = query.strip().casefold()
@@ -57,6 +92,15 @@ def projects(sc, kind="", query=""):
     native = sc.list_scenes(group_subtitles=True)
     by_id = {row["scene_id"]: row for row in native}
     books = Books(sc)
+    with sc._connect() as db:
+        archived = _archived(db)
+        saved = _scene_times(
+            db.execute(
+                """SELECT id, updated_at, (SELECT MAX(jobs.updated_at) FROM jobs WHERE jobs.scene_id = scenes.id) AS last_batch
+                   FROM scenes"""
+            )
+        )
+        saved.update((row["id"], row["updated"]) for row in db.execute("SELECT id, updated FROM books"))
     candidates = []
     if kind in {"", "book"}:
         for row in books.list():
@@ -70,6 +114,8 @@ def projects(sc, kind="", query=""):
     result = []
     scene_exports = None
     for key, title, item_kind, parts in candidates:
+        if key in archived and not include_archived:
+            continue
         lines = [line for part in parts for line in part["lines"]]
         if query and not (query in title.casefold() or any(query in line["text"].casefold() for line in lines)):
             continue
@@ -117,6 +163,8 @@ def projects(sc, kind="", query=""):
                 "latest_job_status": latest_job["status"] if latest_job else None,
                 "latest_job": (f"/api/scenes/jobs/{latest_job['id']}" if latest_job else None),
                 "scene_ids": [part["scene_id"] for part in parts],
+                "updated_at": max([saved.get(key, ""), *(saved.get(part["scene_id"], "") for part in parts)]),
+                "archived": key in archived,
             }
         )
         if len(result) >= 100:

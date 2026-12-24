@@ -6193,11 +6193,76 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "archived",
+            "in": "query",
+            "required": false,
+            "description": "`1` lists the archived ones too.",
+            "schema": {
+              "type": "integer"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Project IDs, title, type, voices, takes and job status.",
+            "description": "Project IDs, title, type, voices, takes and job status, `updated_at` (when it was last saved or rendered) and `archived`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/archive": {
+      "post": {
+        "operationId": "post_api_projects_project_id_archive",
+        "summary": "Put a project out of the project lists, or bring it back. Nothing is deleted.",
+        "tags": [
+          "Production"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "archived": {
+                    "type": "boolean",
+                    "description": "True to put it away, false to bring it back."
+                  }
+                },
+                "required": [
+                  "archived"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "description": "A project's id, from `GET /api/projects`.",
+            "example": "0123456789abcdef0123456789abcdef",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`project`: its `id` and `archived`.",
             "content": {
               "application/json": {
                 "schema": {

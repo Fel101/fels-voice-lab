@@ -92,6 +92,10 @@ html:not(.workspace-ready) .workspace { grid-row:auto; }
 #home ul, #home ol { padding-inline-start:24px; }
 #home li { padding-block:6px; }
 #homeRecent { list-style:none; padding-inline-start:0; }
+#projectRows { list-style:none; padding:0; }
+#projectRows li { padding:10px 0; border-bottom:1px solid var(--line); }
+#projectRows li.archived { opacity:.75; }
+#projectRows .cast-actions { margin-top:6px; align-items:baseline; }
 #homeRecent li { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 12px; border-bottom:1px solid var(--line); }
 .workspace h2 { font-size:1.5rem; letter-spacing:-.035em; margin-bottom:8px; }
 .workspace h3 { font-size:1rem; }
@@ -892,6 +896,7 @@ fieldset.workflow-controls { border:0; padding:0; margin:0; min-width:0; }
     <label class="field compact">{{ui:projects.type}}<select id="projectsKind"><option value="">{{ui:projects.all}}</option><option value="scene">{{ui:projects.scenes}}</option><option value="dub">{{ui:projects.timed_scenes}}</option><option value="book">{{ui:projects.books}}</option></select></label>
     <button id="searchProjects" type="button">{{ui:projects.search}}</button>
   </div>
+  <label class="meta"><input id="projectsArchived" type="checkbox"> {{ui:projects.show_archived}}</label>
   <ul id="projectRows"></ul>
   <details><summary>{{ui:projects.export_heading}}</summary>
     <label class="field">{{ui:projects.archive_project}}<select id="projectArchive"></select></label>

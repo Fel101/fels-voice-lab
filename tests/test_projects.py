@@ -168,6 +168,67 @@ class ProjectFilesTests(ExportPanelBase):
         page.wait_until("document.querySelector('[aria-label=\"Export this voice: Mira\"]') !== null")
         self.assertEqual(page.problems, [])
 
+    def test_an_archived_project_leaves_the_lists_and_comes_back_unchanged(self):
+        self.start_server()
+        scenes = [self.scenes.create_scene(self.scene_payload(f"Scene {n}")) for n in range(2)]
+        book = self.checked_json(
+            "/api/books",
+            201,
+            {
+                "metadata": {"title": "Harbor book"},
+                "chapters": [{"title": "Opening", "lines": [{"text": "One passage.", "speaker": ""}]}],
+                "voices": {"": self.identity["id"]},
+            },
+        )["book"]
+        put_away, kept = scenes[0]["scene_id"], scenes[1]["scene_id"]
+
+        def ids(path):
+            return {row["id"] for row in self.checked_json(path, 200)["projects"]}
+
+        before = self.checked_json("/api/projects", 200)["projects"]
+        self.assertEqual({row["id"] for row in before}, {put_away, kept, book["id"]})
+        self.assertFalse(any(row["archived"] for row in before))
+        self.assertEqual(
+            {row["id"]: row["updated_at"] for row in before},
+            {row["id"]: row["updated_at"] for row in self.checked_json("/api/projects/recent", 200)["projects"]},
+        )
+        for project in (put_away, put_away, book["id"]):
+            answer = self.checked_json(f"/api/projects/{project}/archive", 200, {"archived": True})
+            self.assertEqual(answer, {"project": {"id": project, "archived": True}})
+        self.assertEqual(ids("/api/projects"), {kept})
+        self.assertEqual(ids("/api/projects/recent"), {kept}, "and the book's chapter does not show up as a scene")
+        everything = self.checked_json("/api/projects?archived=1", 200)["projects"]
+        self.assertEqual({row["id"] for row in everything if row["archived"]}, {put_away, book["id"]})
+        self.assertEqual(self.scenes.get_scene(put_away), scenes[0])
+        self.checked_json(f"/api/projects/{put_away}/archive", 200, {"archived": False})
+        self.assertEqual(ids("/api/projects"), {kept, put_away})
+        self.checked_json(f"/api/projects/{put_away}/archive", 400, {"archived": "yes"})
+        self.checked_json(f"/api/projects/{'0' * 32}/archive", 404, {"archived": True})
+
+    @unittest.skipUnless(BROWSER, "needs headless Microsoft Edge or Google Chrome")
+    def test_the_page_archives_a_project_and_brings_it_back(self):
+        self.start_server()
+        for name in ("Old test", "Night ferry"):
+            self.scenes.create_scene(self.scene_payload(name))
+        rows = "Array.from(document.querySelectorAll('#projectRows > li > a'), link => link.textContent).sort().join()"
+        page = self.open_page()
+        page.open(self.base + "/#projects")
+        page.wait_until(f"{rows} === 'Night ferry,Old test'")
+        self.assertIn("last changed", page.evaluate("$('projectRows').children[0].textContent"))
+        page.click('[aria-label="Archive Old test"]')
+        page.wait_until(f"{rows} === 'Night ferry'")
+        self.assertIn("nothing deleted", page.evaluate("$('projectsStatus').textContent"))
+        page.show("home")
+        page.wait_until("$('homeRecent').children.length === 1")
+        self.assertIn("last changed", page.evaluate("$('homeRecent').textContent"))
+        page.show("projects")
+        page.click("#projectsArchived")
+        page.wait_until(f"{rows} === 'Night ferry,Old test'")
+        page.screenshot("projects-archived", "#projects")
+        page.click('[aria-label="Bring back Old test"]')
+        page.wait_until("$('projectRows').querySelectorAll('.archived').length === 0")
+        self.assertEqual(page.problems, [])
+
     @unittest.skipUnless(BROWSER, "needs headless Microsoft Edge or Google Chrome")
     def test_kokoro_voice_file_preview_uses_the_model_card_words(self):
         self.start_server()

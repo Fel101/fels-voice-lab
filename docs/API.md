@@ -2544,6 +2544,7 @@ Search saved projects and share local project or voice files.
 | Method | Path | What it does |
 |---|---|---|
 | GET | [`/api/projects`](#get-api-projects) | Search local books, timed scenes and scenes. |
+| POST | [`/api/projects/{project_id}/archive`](#post-api-projects-project_id-archive) | Put a project out of the project lists, or bring it back. Nothing is deleted. |
 | POST | [`/api/portable/export`](#post-api-portable-export) | Create a portable archive. |
 | POST | [`/api/portable/preview`](#post-api-portable-preview) | Verify a portable ZIP without importing it. |
 | POST | [`/api/portable/voice-preview`](#post-api-portable-voice-preview) | Play a verified archive voice sample without importing. |
@@ -2565,8 +2566,25 @@ Search local books, timed scenes and scenes.
 |---|---|---|
 | `kind` | string | `scene`, `dub` (timed scene), or `book`. |
 | `q` | string | Search titles and script. |
+| `archived` | integer | `1` lists the archived ones too. |
 
-**Answer:** `200`, JSON. Project IDs, title, type, voices, takes and job status.
+**Answer:** `200`, JSON. Project IDs, title, type, voices, takes and job status, `updated_at` (when it was last saved or rendered) and `archived`.
+
+<a id="post-api-projects-project_id-archive"></a>
+
+#### `POST /api/projects/{project_id}/archive`
+
+Put a project out of the project lists, or bring it back. Nothing is deleted.
+
+| Path parameter | Meaning |
+|---|---|
+| `project_id` | A project's id, from `GET /api/projects`. |
+
+| Request field | Type | Meaning |
+|---|---|---|
+| `archived` (required) | boolean | True to put it away, false to bring it back. |
+
+**Answer:** `200`, JSON. `project`: its `id` and `archived`.
 
 <a id="post-api-portable-export"></a>
 
