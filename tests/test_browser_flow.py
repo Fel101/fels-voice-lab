@@ -1539,7 +1539,9 @@ class BackupPageTests(unittest.TestCase):
         page.screenshot("backups", "#backupSections", "#backupPlanState")
         page.open(server.base + "/#system")
         page.wait_until("$('backupList').querySelectorAll('article').length === 1")
-        self.assertEqual(page.evaluate("[$('backupPath').value, $('backupEvery').value, $('backupKeep').value]"), [str(folder), "week", "3"])
+        # The Lab keeps the folder's full name. A temporary folder's may be a short one, with RUNNER~1 for runneradmin.
+        self.assertEqual(page.evaluate("[$('backupPath').value, $('backupEvery').value, $('backupKeep').value]"),
+                         [str(folder.resolve()), "week", "3"])
         self.assertFalse(page.evaluate("document.querySelector('#backupSections input[value=dubs]').checked"))
         page.evaluate("window.confirm = (text) => { window.lastConfirm = text; return true; }")
         with mock.patch("voice_lab.fels_suite._recycle", os.remove):
