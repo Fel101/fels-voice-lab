@@ -202,6 +202,11 @@ or blend can have a playable audition without a voice recording. A missing audit
 recording is reported rather than replaced with invented audio. Opening a card
 does not generate speech or approve the voice.
 
+A card says when a voice **waits for your approval**: until you approve it, other apps cannot speak with it. The lists above
+the cards show only the voices with one status, model or licence. To deal with several at once, tick their cards, or **Tick
+all shown**, then press **Approve ticked** or choose a rating and press **Save rating on ticked**. The Lab names the voices
+and asks before it changes them.
+
 In the editor, record or import a voice recording, look at its waveform and edits, enter
 its **Exact words in the recording**, **Where it comes from** and **Who may use it, and
 how**, then **Approve this version**. A saved version never changes: a new recording or
@@ -214,7 +219,7 @@ it. Voice Slate clip imports are documented in [the bridge guide](RECORDER_BRIDG
 Cast cards and take rows show the stricter of the model's licence and the recording's allowed use.
 For a cloned voice, open **Edit voice**, select the saved recording version, read **Who may use it,
 and how**, then choose a **Recording licence rating** and press **Save licence rating**. Until you
-choose a rating, a recording of a person is **Not cleared**. A voice designed from words takes the
+choose a rating, a recording of a person counts as **Not cleared**, and its Cast card says **No licence rating yet**. A voice designed from words takes the
 rating of the model that designed it, and a recording made from a take takes the take's rating. A
 trimmed or cleaned version keeps its recording's rating; a version with another origin or allowed use
 needs its own. Existing takes follow the rating of the version they used, including when you change
@@ -276,8 +281,8 @@ keeps the original's text, voice, settings and model, and its card says what was
 measured again on the new audio, so a trim that leaves too little speech gets the usual flag. Its word times and Kokoro
 phoneme times, when the original has them, move with the trim, and a word the trim removes leaves the record; fades and
 gain change no time. Retiring a take blocks its edits too, and purging it deletes them. A scene can choose an edited take
-like any other take for its line. An exported package names the take it used and does not list the edit steps; look the take
-up in Cast to see them. This is not the Drama model's own previous-take editing, which the model does not offer.
+like any other take for its line, and an exported package's manifest lists the edit's steps beside the take. An open editor stays
+open with its settings when the take list is drawn again, and closes when the edit is saved. This is not the Drama model's own previous-take editing, which the model does not offer.
 
 ### Scenes and batch
 
@@ -312,6 +317,10 @@ take whose waveform checks flag something says so under it, and **Takes from thi
 the same checks as Perform, each with **Use this take**. **Build the scene from the chosen takes** puts the chosen takes and
 the pauses together in script order, as **Scene, exactly as rendered** and **Scene, evened out in loudness**; a timing target
 is advisory.
+
+On Windows, a notification says when a batch that took more than a minute has ended, and how many lines are ready or failed.
+The box under the batch switches it off. Windows' own **Do not disturb** and notification settings apply too. The same box
+covers the notification for an automatic backup that failed.
 See [the scene schema](scenes/scene-schema-v1.md).
 
 ### Import a script
@@ -425,7 +434,11 @@ Inspired by VoiceStudio by **Palash Debnath (`debpalash`) and the VoiceStudio co
 
 ### Move a project or share a voice
 
-Open **Projects** to find a scene, timed scene or audiobook by its title or words. To move a project to another Lab,
+Open **Projects** to find a scene, timed scene or audiobook by its title or words. Each row says when the project was last
+changed. **Archive** takes one out of this list and out of Home, for finished work and old tests. Nothing is deleted, and it
+stays in the lists of **Scenes & batch** and **Stories**. Tick **Show archived**, then **Bring back**, to undo it.
+
+To move a project to another Lab,
 choose **Export a project**, then download the file. In the second Lab open **Import a project or voice file**,
 check the file and choose an approved local voice for each source voice. Import makes a fresh copy. You can include
 the book cover or portable voice recordings when exporting.
@@ -537,7 +550,8 @@ local Vulkan driver-loss incident. See [Drama details](DRAMA3.md).
 
 **Retire** stops new use without deleting anything. Retire a voice in the Cast library,
 a recording version with **Retire this recording** in the Cast editor, or a take in
-Perform lines. A retired item still plays for review, but Perform, Scenes, Compare,
+Perform lines. **Retire character…** in the Cast editor retires a character with all its voices, and **Restore character**
+brings it back. A retired item still plays for review, but Perform, Scenes, Compare,
 voice conversion, the Drama studio, the lists of voice recordings and exports refuse it. Retiring
 a voice also blocks its recordings and takes. Retiring a recording also blocks its
 takes and any versions or recordings made from it. Retiring a take blocks the edits made from it. Retiring a voice or a recording
@@ -594,6 +608,10 @@ loaded the model and spoke one short sentence. A test describes the model as it 
 records the model pin and the packages installed in the model's environment. If either changes, the card
 reads **test out of date** until you press **Test again**. Tests saved by an older build have no record
 of either and read as out of date once.
+
+The lists where you choose a model say how long speech takes with it here, such as "10 s of speech takes about 5 s". That is
+the middle value of its last clips on the device it uses now, or its test when it has made none. A model you have never used
+or tested shows no time.
 
 Press **Test** on a card to run that test. The first test loads the model, which can
 take a minute or more, and other model requests are refused until it finishes. A failed test shows its
