@@ -633,7 +633,12 @@ def coverage_problems(report, engines=ENGINE_ORDER):
 def merged(published, report):
     """The published screen with a later run's engines in it: their rows and clips replace the ones there were, and `added`
     keeps when and on what each was run. Both must be the same suite, asked and judged in the same way."""
-    if any(report[part] != published[part] for part in ("schema", "suite", "method", "columns")):
+    def settings(source):
+        return {**{part: source[part] for part in ("schema", "suite", "columns")}, "method": {**source["method"], "sentences": None}}
+
+    # A run lists the sentences of its own engines' languages only, so each is held against the published one for its column.
+    asked = {item["column"]: item for item in published["method"]["sentences"]}
+    if settings(report) != settings(published) or any(asked.get(item["column"]) != item for item in report["method"]["sentences"]):
         raise SystemExit("This run used another suite or method than the published screen, so its cells cannot stand beside them.")
     order = {engine: number for number, engine in enumerate(ENGINE_ORDER)}
     ran = {row["engine"] for row in report["engines"]}

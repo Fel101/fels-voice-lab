@@ -380,6 +380,22 @@ class PublishTests(unittest.TestCase):
                 lm.publish(source, evidence_path=target, doc_path=doc, add=True)
             self.assertEqual(target.read_text(encoding="utf-8"), before)
 
+    def test_a_run_of_an_engine_with_fewer_languages_joins_with_the_sentences_it_spoke(self):
+        # A run lists only the sentences of its own columns: Chatterbox 500M speaks the English one and no other.
+        published = json.loads(lm.EVIDENCE.read_text(encoding="utf-8"))
+        run = {**published, "engines": [row for row in published["engines"] if row["engine"] == "orig"],
+               "clips": [clip for clip in published["clips"] if clip["engine"] == "orig"]}
+        run.pop("added")
+        spoken = [item for item in published["method"]["sentences"] if item["column"] == "en"]
+        self.assertEqual({clip["column"] for clip in run["clips"]}, {"en"})
+        run["method"] = {**published["method"], "sentences": spoken}
+        joined = lm.merged(published, run)
+        self.assertEqual(joined["method"], published["method"])
+        self.assertEqual([item["engine"] for item in joined["added"]], ["orig", "zonos3-mini"])
+        for change in ({"sentences": [{**spoken[0], "text": "Another sentence."}]}, {"understood_max": 0.5}):
+            with self.subTest(change), self.assertRaisesRegex(SystemExit, "another suite or method"):
+                lm.merged(published, {**run, "method": {**run["method"], **change}})
+
     def test_coverage_counts_every_claimed_clip(self):
         problems = lm.coverage_problems(_evidence_fixture())
         self.assertTrue(any("missing" in problem for problem in problems))
