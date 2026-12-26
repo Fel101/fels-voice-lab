@@ -1,0 +1,69 @@
+diff --git a/servers/ggml/src/audio-decode.cpp b/servers/ggml/src/audio-decode.cpp
+index 81c33cb..b331056 100644
+--- a/servers/ggml/src/audio-decode.cpp
++++ b/servers/ggml/src/audio-decode.cpp
+@@ -10,6 +10,7 @@
+ #include "zonos3-text.h"
+ #include <algorithm>
+ #include <array>
++#include <cstdint>
+ #include <cstdio>
+ #include <cstdlib>
+ #include <cstring>
+@@ -322,8 +323,56 @@ static std::vector<float> decode_audio_windows(const char * path, int sample_rat
+ } // namespace
+ #endif
+ 
++// Fel's Voice Lab: a WAV already at the wanted rate (16-bit PCM or 32-bit float, any channels, averaged to mono) is read
++// here, so a program that prepares its clips itself needs no ffmpeg. Anything else returns empty and goes to ffmpeg.
++static std::vector<float> read_ready_wav(const char * path, int sample_rate, int max_seconds) {
++    FILE * f = fopen(path, "rb");
++    if (!f) return {};
++    std::vector<unsigned char> d;
++    std::array<unsigned char, 32768> buf{};
++    const size_t limit = (size_t) 64 << 20;
++    for (size_t n; d.size() <= limit && (n = fread(buf.data(), 1, buf.size(), f)) > 0;) d.insert(d.end(), buf.begin(), buf.begin() + n);
++    fclose(f);
++    auto u16 = [&](size_t i) { return (uint32_t) d[i] | (uint32_t) d[i + 1] << 8; };
++    auto u32 = [&](size_t i) { return u16(i) | u16(i + 2) << 16; };
++    if (d.size() > limit || d.size() < 44 || memcmp(d.data(), "RIFF", 4) != 0 || memcmp(d.data() + 8, "WAVE", 4) != 0) return {};
++    uint32_t format = 0, channels = 0, rate = 0, bits = 0;
++    for (size_t at = 12; at + 8 <= d.size();) {
++        const size_t size = u32(at + 4), body = at + 8, left = d.size() - body;
++        if (memcmp(d.data() + at, "fmt ", 4) == 0) {
++            if (size < 16 || size > left) return {};
++            format = u16(body), channels = u16(body + 2), rate = u32(body + 4), bits = u16(body + 14);
++        } else if (memcmp(d.data() + at, "data", 4) == 0) {
++            const bool pcm16 = format == 1 && bits == 16, f32 = format == 3 && bits == 32;
++            if ((!pcm16 && !f32) || channels < 1 || channels > 8 || rate != (uint32_t) sample_rate || size > left) return {};
++            const size_t step = channels * (bits / 8), frames = std::min(size / step, (size_t) max_seconds * sample_rate);
++            std::vector<float> out(frames);
++            for (size_t i = 0; i < frames; i++) {
++                float sum = 0.0f;
++                for (uint32_t c = 0; c < channels; c++) {
++                    const size_t p = body + i * step + c * (bits / 8);
++                    if (pcm16) sum += (float) (int16_t) u16(p) / 32768.0f;
++                    else {
++                        const uint32_t raw = u32(p);
++                        float x;
++                        memcpy(&x, &raw, 4);
++                        if (!(x >= -64.0f && x <= 64.0f)) return {};
++                        sum += x;
++                    }
++                }
++                out[i] = sum / (float) channels;
++            }
++            return out;
++        }
++        if (size > left) return {};
++        at = body + size + (size & 1);
++    }
++    return {};
++}
++
+ std::vector<float> audio_decode_file(const char * path, int sample_rate, int max_seconds) {
+     if (!path || !*path || sample_rate <= 0 || max_seconds <= 0) return {};
++    if (std::vector<float> ready = read_ready_wav(path, sample_rate, max_seconds); !ready.empty()) return ready;
+ #ifdef _WIN32
+     // Do not use _popen here: it delegates to cmd.exe, whose /c quote stripping
+     // breaks an absolute executable path followed by another quoted input path.
