@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT))
 
 from voice_lab import updates  # noqa: E402
 from app_version import REPOSITORY, VERSION  # noqa: E402
-from tools import install_drama3, install_kokoro, install_voxcpm, update  # noqa: E402
+from tools import install_drama3, install_kokoro, install_voxcpm, install_zonos3, update  # noqa: E402
 
 GIT = shutil.which("git")
 # The version of the stand-in Lab folders that the update tests update to 0.2.0, whatever version this copy is itself.
@@ -780,6 +780,22 @@ class FinishTests(unittest.TestCase):
         self.assertEqual(self.lab.finish("catalog/chatterbox_snapshot.json"), [f"{fetch} --gpu to fetch them."])
         self.assertEqual(self.lab.finish("catalog/chatterbox_turbo_snapshot.json"), [])  # Turbo's files are in place
 
+    def test_zonos3_mini_is_named_only_when_its_installer_would_fetch_a_file(self):
+        root, listings = self.lab.root, (install_zonos3.MANIFEST, "tools/install_zonos3.py")
+        self.assertEqual(self.lab.finish(*listings), [])  # not installed
+        files = install_zonos3.manifest(root)
+        self.lab.put(root / files["folder"], files["files"], files["revision"])
+        self.lab.write("out/zonos3/runtime/zonos3-server.exe", b"stand-in")
+        receipt = install_zonos3.write_receipt(root, root / "out/zonos3/runtime/zonos3-server.exe")
+        self.assertEqual(self.lab.finish(*listings), [])  # everything is as this version pins it
+        fetch = "ZONOS3-Mini's pinned files changed. Run tools\\setup-zonos3.bat to fetch them."
+        with mock.patch.object(install_zonos3, "RUNTIME_SHA256", "0" * 64):  # another build of the program
+            self.assertEqual(self.lab.finish(*listings), [fetch])
+        self.lab.write(f"{files['folder']}/{files['files'][0]['path']}", b"another model file")
+        self.assertEqual(self.lab.finish(*listings), [fetch])
+        receipt.unlink()
+        self.assertEqual(self.lab.finish(*listings), [])
+
     def test_drama_3_is_named_only_when_its_installer_would_fetch_a_file(self):
         self.assertEqual(self.lab.finish("tools/install_drama3.py"), [])  # not installed
         self.lab.drama()
@@ -936,6 +952,7 @@ class FinishTests(unittest.TestCase):
                 "VoxCPM2": (iv.ENVIRONMENT, "tools\\setup-voxcpm.bat", (iv.MANIFEST, iv.SOURCE_MANIFEST)),
                 "Breeze TTS 2": (ib.ENVIRONMENT, "tools\\setup-breeze.bat", (ib.MANIFEST,)),
                 "Drama 3": (None, "tools\\setup-drama3.bat", ("tools/install_drama3.py",)),
+                "ZONOS3-Mini": (None, "tools\\setup-zonos3.bat", (install_zonos3.MANIFEST, "tools/install_zonos3.py")),
             },
         )
         # Every model the Models page can install is here, with the command its card names.

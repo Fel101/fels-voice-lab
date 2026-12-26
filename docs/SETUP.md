@@ -24,7 +24,8 @@ installer with every model. It runs on Python 3.12 (64-bit), and `setup.bat` bri
 Chatterbox Turbo is the one that clones a voice from a recording. Each has a launcher of its own too (`tools\setup-kokoro.bat`,
 `tools\setup-phonon.bat`, `tools\setup-chatterbox.bat`) for adding it later. Every other model has a guided installer and a launcher as
 well, and **Install** on its card in **Models & features** runs it:
-[Chatterbox 500M and Voice Conversion](#chatterbox-500m-and-voice-conversion) and [Drama 3](#drama-3-on-the-cpu) on the CPU,
+[Chatterbox 500M and Voice Conversion](#chatterbox-500m-and-voice-conversion), [ZONOS3-Mini](#zonos3-mini-on-the-cpu) and
+[Drama 3](#drama-3-on-the-cpu) on the CPU,
 and the four [Qwen3-TTS](#qwen3-tts-on-a-graphics-card) models, [VoxCPM2](#voxcpm2-on-a-graphics-card) and
 [Breeze TTS 2](#breeze-tts-2-on-a-graphics-card) only on a graphics card, an NVIDIA card or an [AMD Radeon](#amd-radeon-cards).
 A core installation without a model opens the studio and its stores, but cannot speak until one is installed.
@@ -482,7 +483,7 @@ can.
   the card's chip on an AMD card, and leaves everything else, then runs the speech check on the card. The installer refuses to
   touch an environment holding any other package at a version it does not pin.
 - **A model with a GPU build** can be kept on the CPU with the switch; a CUDA or ROCm build runs on the CPU too.
-- Phonon and Drama 3 run on the CPU, so their GPU is greyed out.
+- Phonon, ZONOS3-Mini and Drama 3 run on the CPU, so their GPU is greyed out.
 - The Qwen3-TTS models, VoxCPM2 and Breeze TTS 2 run only on the card, so their switch stays on GPU and CPU is greyed out.
   Their **Install** always puts in the GPU build for this computer's card. Where the app can install neither build (no NVIDIA
   driver or AMD card, a card or driver the build cannot run on, or too little graphics memory), their card has no **Install**
@@ -731,6 +732,7 @@ tracks of aligned takes; it comes with Kokoro, in `.venv-kokoro`, and the export
 | VoxCPM2 | `.venv-voxcpm/Scripts/python.exe` | `tools\setup-voxcpm.bat` installs the pinned runtime for this computer's NVIDIA or AMD card, VoxCPM's source files and the checkpoint ([above](#voxcpm2-on-a-graphics-card)); needs a card with 7 GB of memory. |
 | Breeze TTS 2 | `.venv-breeze/Scripts/python.exe` | `tools\setup-breeze.bat` installs the pinned runtime for this computer's NVIDIA or AMD card and the BF16 checkpoint ([above](#breeze-tts-2-on-a-graphics-card)); needs a card with 8 GB of memory, and 10 GB is better. Its weights are for research and non-commercial use only. |
 | Drama 3 | Core environment plus speech.cpp | `tools\setup-drama3.bat` installs the pinned native runtime and the Q4_K model ([below](#drama-3-on-the-cpu)); runs on the CPU with 26 GB of free RAM. |
+| ZONOS3-Mini | Core environment plus zonos3-server | `tools\setup-zonos3.bat` installs the program the Lab builds from Zyphra's source and the pinned model files ([below](#zonos3-mini-on-the-cpu)); runs on the CPU with 4 GB of free RAM. |
 
 Do not install a model's dependencies into the core environment. Runtime dependency conflicts are why every model has an
 environment of its own and the workers are separate processes. This release does not claim Linux or macOS support, tested NVIDIA
@@ -767,6 +769,39 @@ refuses to load it while less is free. Allow 22 GB of disk. On the development c
 64 GB of RAM), with the model already on disk, the installer fetched speech.cpp and the model's small files, checked them, and
 its speech check loaded the model in 28 seconds and spoke 2.3 seconds in 9 seconds, all on the CPU. `--runtime-only` installs
 speech.cpp alone. To remove Drama 3, delete `out\drama3`; [DRAMA3.md](DRAMA3.md) says more about how the Lab runs it.
+
+### ZONOS3-Mini on the CPU
+
+Zyphra's ZONOS3-Mini (0.9B) clones a voice from a recording of 1 to 60 seconds and never asks for its words. It has sliders for
+pace, breathy to loud, and a calm, happy, sad or angry delivery, and needs no graphics card. Its model card states Apache-2.0.
+**Install** on its card, or:
+
+```powershell
+tools\setup-zonos3.bat
+```
+
+It prints its plan and asks first, and installs into `out\zonos3`, with nothing installed by pip: the Lab runs ZONOS3-Mini
+through `zonos3-server`, a native program (MIT), from the Lab's own `.venv`.
+
+1. **zonos3-server for Windows x64.** Zyphra publishes its source and no program for Windows. A workflow of this project
+   ([zonos3-runtime.yml](../.github/workflows/zonos3-runtime.yml)) builds it on GitHub from the pinned source, with the two
+   small changes [native/zonos3](../native/zonos3/README.md) explains, and publishes it with the licence of everything in it: a
+   10 MB archive, checked against its SHA-256 and unpacked into `out\zonos3\runtime`. It needs a 64-bit processor with AVX2,
+   which most made since 2013 have.
+2. **The model files** of `Zyphra/ZONOS3-Mini` at the pinned revision, 1.2 GB in 4 files, into `out\zonos3\models`, every file
+   checked against the SHA-256 in [catalog/zonos3_snapshot.json](../catalog/zonos3_snapshot.json). An interrupted download
+   continues where it stopped. The ready-made voices in that repository are left out: they are recordings of real people, one
+   of them a named newsreader, and nothing there says those people agreed.
+3. **A speech check**, after it writes `out\zonos3\installation.json`, the receipt the Lab finds the program and the model
+   through. The clip stays in `out\zonos3\install-check.wav`.
+
+The program answers this computer only, on a port that changes every time, and only to the Lab, which starts it with a new
+random key; it ends with the model's worker. It keeps no voice or text on the disk.
+
+It speaks a second of audio in about 0.4 s on the development computer (an 8-core AMD Ryzen 7 PRO 8845HS). Reading a new voice
+recording takes 4 to 10 s there, once per recording until the model is unloaded; the voice is read from the recording's first 30
+seconds. To build the program yourself, run `python tools\build_zonos3_runtime.py --work <folder>`, which says what it needs.
+To remove ZONOS3-Mini, press **Uninstall…** on its card or delete `out\zonos3`.
 
 ## Hardware and state settings
 

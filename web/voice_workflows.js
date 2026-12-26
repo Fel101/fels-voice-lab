@@ -5,6 +5,10 @@
   var recording = null, recordingTimer = null, recordingRevision = 0, busy = false, initialized = false;
   var showReferenceVersions = false;
   var cloneEngines = ['drama-3','qwen3-tts-1.7b-base','qwen3-tts-0.6b-base','voxcpm2','turbo','orig','breeze-tts-2'];
+  // The models with a page script of their own say there what this page needs to know (voice_lab_zonos.js).
+  var pages = global.EnginePages || {};
+  cloneEngines = cloneEngines.concat(Object.keys(pages).filter(function (id) { return pages[id].clones; }));
+  function takesDirection(engine) { return pages[engine] ? pages[engine].directed : engine !== 'orig' && engine !== 'turbo'; }
   // The cloning model this page last chose by itself. Any other value in the picker was chosen by the person, and stays.
   var cloneEngineDefault = null;
   // How the origin of a voice designed from words begins, as the service writes it (DESIGN_ORIGIN in
@@ -13,7 +17,8 @@
   var DESIGN_ORIGIN = 'Original synthetic voice design via ';
   var transcriptFields = {reference:'referenceText',qwenReference:'qwenReferenceText',
     voxPromptReference:'voxPromptText',dramaReference:'dramaTranscript'};
-  var referenceSelectors = ['reference','qwenReference','voxReference','voxPromptReference','dramaReference','chatterboxReference'];
+  var referenceSelectors = ['reference','qwenReference','voxReference','voxPromptReference','dramaReference','chatterboxReference']
+    .concat(Object.values(pages).map(function (page) { return page.reference; }));
   /** @param {string} id @returns {any} */
   function el(id) { return document.getElementById(id); }
   function json(url, body) { return global.fetchJson(url, body); }
@@ -154,7 +159,7 @@
   }
   function syncCloneEngine() {
     var engine = el('cloneEngine').value, status = (global.engineRows || {})[engine];
-    el('cloneDirectionWrap').hidden = engine === 'orig' || engine === 'turbo';
+    el('cloneDirectionWrap').hidden = !takesDirection(engine);
     var missing = !status || status.state !== 'not_installed' ? '' : (status.installation || {}).installer ?
       LabText.t('studio.not_installed_on_this_computer') :
       LabText.t('studio.not_installed_on_this_computer_2');
@@ -164,6 +169,7 @@
       engine.indexOf('qwen') === 0 ? LabText.t('studio.qwen_base_type_the_exact') :
       engine === 'voxcpm2' ? LabText.t('studio.voxcpm2_the_words_are_optional') :
       engine === 'turbo' ? LabText.t('studio.chatterbox_turbo_the_recording_must') :
+      pages[engine] ? pages[engine].cloneHelp() :
       LabText.t('studio.chatterbox_original_the_recording_gives'));
   }
   function replaceSource(file) {
@@ -227,7 +233,7 @@
     if (!name) throw new Error(LabText.t('studio.name_the_voice_before_saving'));
     if (!el('clonePermission').checked || !origin || !allowedUse) throw new Error(LabText.t('studio.confirm_your_permission_and_record'));
     if (cloneEngines.indexOf(engine) < 0) throw new Error(LabText.t('studio.choose_a_cloning_model'));
-    if (engine !== 'voxcpm2' && !transcript)
+    if (!transcript && (pages[engine] ? pages[engine].needsTranscript : engine !== 'voxcpm2'))
       throw new Error(LabText.t('studio.add_the_exact_words_spoken'));
     if (sourceTerms) {
       if (allowedUse.indexOf(sourceTerms.allowed_use) < 0) allowedUse = LabText.t('studio.inherited', {allowed_use: allowedUse, inherited_use: sourceTerms.allowed_use});
@@ -265,7 +271,7 @@
     var signature = JSON.stringify([digest,transcript,origin,allowedUse]);
     if (!context.reference || context.signature !== signature) {
       var metadata = {filename:file.name,transcript:transcript,origin:origin,allowed_use:allowedUse,
-        edits:{target_sample_rate:engine === 'drama-3' ? 44100 : engine === 'voxcpm2' ? 48000 : 24000,channel:'mono'}};
+        edits:{target_sample_rate:pages[engine] ? pages[engine].cloneRate : engine === 'drama-3' ? 44100 : engine === 'voxcpm2' ? 48000 : 24000,channel:'mono'}};
       var uploaded = await fetch('/api/identities/' + context.identityId + '/references', {method:'POST',
         headers:{'Content-Type':file.type || 'application/octet-stream','X-Reference-Metadata':metadataHeader(metadata)}, body:file});
       var saved = await uploaded.json();
@@ -291,7 +297,7 @@
         var engine = el('cloneEngine').value;
         var body = {identity_id:saved.identityId,reference_version_id:saved.reference.id,
           line_id:'cloning-test',text:el('cloneText').value,language:'English',settings:{},
-          direction:engine === 'orig' || engine === 'turbo' ? '' : el('cloneDirection').value};
+          direction:takesDirection(engine) ? el('cloneDirection').value : ''};
         var result = await fetch('/api/performance', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
         if (!result.ok) { var failure = await result.json(); throw new Error(failure.error || result.status); }
         if (resultUrl) URL.revokeObjectURL(resultUrl);

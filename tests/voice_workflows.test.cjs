@@ -7,6 +7,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const {webcrypto}=require('node:crypto');
 const script=fs.readFileSync(path.join(__dirname,'..','web', 'voice_workflows.js'),'utf8');
+const ownPages=fs.readFileSync(path.join(__dirname,'..','web', 'voice_lab_zonos.js'),'utf8');
 function harness(){
   const nodes={},calls=[],requests=[];let ready,info={voices:[]};
   function node(id){
@@ -42,7 +43,8 @@ function harness(){
     async decodeBlob(){return {duration:8,sampleRate:24000};},bufferAnalysis:()=>({rms:.2}),
     async refreshCast(){},async loadReferences(){},fillFixedVoices(){},selectedValues:()=>[]});
   ctx.window=ctx;
-  vm.runInContext(script,ctx);ready();
+  entries.push({id:'zonos3-mini',name:'zonos3-mini',integration:{service_api:true}});
+  vm.runInContext(ownPages,ctx);vm.runInContext(script,ctx);ready();
   function fill(){
     node('cloneName').value='Test voice';node('cloneEngine').value='drama-3';
     node('cloneFile').files=[new ctx.File(['source'],'own-voice.wav',{type:'audio/wav'})];node('cloneFile').trigger('change');
@@ -51,6 +53,21 @@ function harness(){
   }
   return {ctx,node,nodes,calls,requests,fill,setInfo(value){info=value;}};
 }
+test('ZONOS3-Mini clones without the words of the recording, takes no direction and keeps 44.1 kHz',async()=>{
+  const h=harness();h.fill();h.node('cloneEngine').value='zonos3-mini';h.node('cloneEngine').trigger('change');
+  assert.equal(h.node('cloneDirectionWrap').hidden,true);
+  h.node('cloneTranscript').value='';h.node('cloneDirection').value='left over from another model';
+  await h.node('cloneGenerate').trigger('click');
+  const upload=h.requests.find(r=>r.options?.headers?.['X-Reference-Metadata']);
+  const metadata=JSON.parse(Buffer.from(upload.options.headers['X-Reference-Metadata'],'base64url').toString());
+  assert.equal(metadata.transcript,'');assert.equal(metadata.edits.target_sample_rate,44100);
+  const spoken=JSON.parse(h.requests.find(r=>r.url==='/api/performance').options.body);
+  assert.equal(spoken.direction,'');
+  h.node('cloneEngine').value='turbo';h.node('cloneEngine').trigger('change');
+  assert.equal(h.node('cloneDirectionWrap').hidden,true);
+  h.node('cloneEngine').value='voxcpm2';h.node('cloneEngine').trigger('change');
+  assert.equal(h.node('cloneDirectionWrap').hidden,false);
+});
 test('upload saves a named immutable candidate and generates through the Cast API; retry reuses it',async()=>{
   const h=harness();h.fill();await h.node('cloneGenerate').trigger('click');
   assert.equal(h.calls.filter(c=>c.url==='/api/characters').length,1);

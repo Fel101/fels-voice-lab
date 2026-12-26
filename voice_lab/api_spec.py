@@ -174,7 +174,8 @@ ENGINE_NOT_INSTALLED = ("The model is not installed (`code` `model_not_installed
                         "install it: Install on its Models & features card, or its launcher in the lab folder with the "
                         "arguments that choose the model: `tools\\setup-kokoro.bat`, `tools\\setup-phonon.bat`, `tools\\setup-chatterbox.bat` "
                         "(Chatterbox Turbo, or with `--original` Chatterbox 500M and Voice Conversion), `tools\\setup-qwen.bat` with "
-                        "`--model` and the Qwen3-TTS model, `tools\\setup-voxcpm.bat`, `tools\\setup-breeze.bat` or `tools\\setup-drama3.bat`.")
+                        "`--model` and the Qwen3-TTS model, `tools\\setup-voxcpm.bat`, `tools\\setup-breeze.bat`, `tools\\setup-drama3.bat` "
+                        "or `tools\\setup-zonos3.bat`.")
 ENGINE_FAILED = "The model is installed but could not load or run; `error` says what it reported."
 # What the X-Reference-Metadata header of a recording's upload holds.
 REFERENCE_METADATA = (
@@ -281,7 +282,7 @@ ROUTES = [
                     "or `dry_run` is not true or false."),
               (409, "An install is running, or the model worker is busy.")),
       notes="A model's files are its checkpoint in `hf-cache`, with its preset voices' repository; the files it keeps "
-            "elsewhere (Breeze in `breeze/models`, Drama 3 in `out/drama3`); its worker's source folders (VoxCPM2 in "
+            "elsewhere (Breeze in `breeze/models`, Drama 3 in `out/drama3`, ZONOS3-Mini in `out/zonos3`); its worker's source folders (VoxCPM2 in "
             "`out/voxcpm2`); and its own Python environment (`.venv-kokoro`). What another installed model uses stays: the "
             "Chatterbox models share a checkpoint and `.venv-chatterbox`, the Qwen3-TTS models `.venv-fqwen`, which VoxCPM2 "
             "also borrows from. The service's own `.venv` and the library are never touched. Every model is unloaded first, "
@@ -293,7 +294,7 @@ ROUTES = [
             "(true when the engine was loaded, so its next request loads it again). The choice is kept in "
             "`data/engines/devices.json`. An engine whose environment holds the CPU build of PyTorch runs on the CPU whatever "
             "is chosen, until its GPU build is installed.",
-      errors=((400, "The engine is unknown or runs only on the CPU (Phonon, Drama 3), `device` is not `gpu` or `cpu`, or "
+      errors=((400, "The engine is unknown or runs only on the CPU (Phonon, Drama 3, ZONOS3-Mini), `device` is not `gpu` or `cpu`, or "
                     "`gpu` was asked of a service that runs on the CPU."),
               (409, "The model worker is busy."))),
     R("POST", "/api/load", "Service", "Load an engine into memory ahead of its first use.",
@@ -393,6 +394,14 @@ ROUTES = [
             F("temperature", "number", "Phonon: how much the delivery varies, 0 to 1. Default 0.3. The other engines that take "
                                        "a temperature list theirs under `capabilities` in `GET /api/catalog`."),
             F("duration_delta", "number", "Phonon: shift the pace, from -0.5 (faster) to 0.5 (slower). Default 0."),
+            F("clone", "boolean", "ZONOS3-Mini and Chatterbox: true speaks in the voice of `reference_path`. ZONOS3-Mini's "
+                                  "default is true; false gives a voice the model makes up from `seed`."),
+            F("pace", "number", "ZONOS3-Mini: slower (-1) to faster (1). Default 0, which leaves the voice as it is."),
+            F("projection", "number", "ZONOS3-Mini: breathy (-1) to loud (1). Default 0."),
+            F("calm", "number", "ZONOS3-Mini: how calm, 0 to 1. Default 0."),
+            F("happy", "number", "ZONOS3-Mini: how happy, 0 to 1. Default 0."),
+            F("sad", "number", "ZONOS3-Mini: how sad, 0 to 1. Default 0."),
+            F("angry", "number", "ZONOS3-Mini: how angry, 0 to 1. Default 0."),
             F("save_voice_as", "string", "Design mode only: keep the invented voice as a reusable reference under this "
                                          "name, letters, digits, `_` and `-`, up to two folders deep.")),
       reply="The whole 16-bit WAV file, in one response with a `Content-Length`. The call blocks until the clip is "
@@ -412,8 +421,8 @@ ROUTES = [
               (409, "`save_voice_as` names a voice that already exists (`code` `already_exists`)."),
               (413, "The request is over 64 KiB."), (500, ENGINE_FAILED), (503, ENGINE_NOT_INSTALLED),
               (504, "The engine did not answer in time.")),
-      notes="Send no query string: `/api/speak?x=1` is a 404. Qwen, VoxCPM2 and Drama 3 refuse a field they do not take and "
-            "name it in the 400. To keep what you generate as a Cast take, use "
+      notes="Send no query string: `/api/speak?x=1` is a 404. Qwen, VoxCPM2, Drama 3 and ZONOS3-Mini refuse a field they do not take "
+            "and name it in the 400. To keep what you generate as a Cast take, use "
             "[`POST /api/performance`](#post-api-performance).",
       suite=True),
     R("POST", "/api/stream", "Speaking", "Speak text with a Qwen3-TTS checkpoint and stream the audio as it is made.",
@@ -1327,7 +1336,7 @@ ROUTES = [
           ("/voice_workflows.js", "A page script.", "javascript"), ("/voice_library.js", "A page script.", "javascript"),
           ("/drama3-studio.js", "The Drama studio script.", "javascript"),
           ("/voice_lab_studio.js", "A page script.", "javascript"), ("/voice_lab_cast.js", "A page script.", "javascript"),
-          ("/voice_lab_scenes.js", "A page script.", "javascript"),
+          ("/voice_lab_scenes.js", "A page script.", "javascript"), ("/voice_lab_zonos.js", "A page script.", "javascript"),
           ("/voice_lab_books.js", "A page script.", "javascript"),
           ("/voice_lab_projects.js", "A page script.", "javascript"),
           ("/voice_lab_audio.js", "A page script.", "javascript"),

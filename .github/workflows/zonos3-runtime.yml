@@ -1,0 +1,61 @@
+name: ZONOS3-Mini program
+# Builds the program that runs ZONOS3-Mini (native/zonos3/README.md) and publishes it for tools/install_zonos3.py to fetch.
+# Started by hand, once for each RUNTIME_VERSION in voice_lab/zonos3_runtime.py. It gets a release of its own, marked as a
+# pre-release and never as the latest one, so Check for updates never offers it. Put the size and SHA-256 it prints into
+# tools/install_zonos3.py before the Lab's own release: a build is never the same bytes twice.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: zonos3-runtime
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      # For the attestation of the archive (actions/attest).
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Read the version, and stop when it is already published
+        run: |
+          $version = python -c "from voice_lab.zonos3_runtime import RUNTIME_VERSION; print(RUNTIME_VERSION)"
+          if ($LASTEXITCODE -ne 0 -or -not $version) { exit 1 }
+          "TAG=zonos3-runtime-$version" >> $env:GITHUB_ENV
+          gh release view "zonos3-runtime-$version" --repo "$env:GITHUB_REPOSITORY" *> $null
+          if ($LASTEXITCODE -eq 0) { throw "zonos3-runtime-$version is already published. Raise RUNTIME_VERSION instead." }
+          exit 0
+      # Git, CMake, Visual Studio's C++ tools and Rust are on the runner.
+      - name: Build it from the pinned source
+        run: python tools/build_zonos3_runtime.py --work "$env:RUNNER_TEMP\zonos3" --output "$env:RUNNER_TEMP\archive"
+      - name: Unpack the archive and start the program from it
+        run: |
+          $archive = Get-Item "$env:RUNNER_TEMP\archive\zonos3-server-*.zip"
+          Expand-Archive $archive "$env:RUNNER_TEMP\unpacked"
+          # Without a model it says how it is used and stops; a missing DLL would end it with a code below zero.
+          & "$env:RUNNER_TEMP\unpacked\zonos3-server.exe" --help
+          if ($LASTEXITCODE -lt 0) { throw "The program does not start: exit code $LASTEXITCODE" }
+          "$($archive.Name): $($archive.Length) bytes, SHA-256 $((Get-FileHash $archive -Algorithm SHA256).Hash.ToLower())" |
+            Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY
+          exit 0
+      - name: Attest where the archive came from
+        uses: actions/attest@v4
+        with:
+          subject-path: ${{ runner.temp }}/archive/zonos3-server-*.zip
+      - name: Publish it as a pre-release
+        run: |
+          $notes = "The program Fel's Voice Lab runs ZONOS3-Mini with, built from Zyphra's source. The Lab's installer " +
+            "fetches it; there is nothing to download by hand. What it is and what the Lab changed: " +
+            "https://github.com/$env:GITHUB_REPOSITORY/blob/$env:GITHUB_SHA/native/zonos3/README.md"
+          gh release create "$env:TAG" --repo "$env:GITHUB_REPOSITORY" --target "$env:GITHUB_SHA" --prerelease --latest=false `
+            --title "ZONOS3-Mini program ($env:TAG)" --notes "$notes" (Get-Item "$env:RUNNER_TEMP\archive\zonos3-server-*.zip").FullName

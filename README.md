@@ -208,6 +208,7 @@ and how to install and test it on your PC. See [capabilities and limits](MODEL_C
 | Qwen3-TTS 1.7B CustomVoice | Supported | ✓ Commercial use allowed |
 | VoxCPM2 2B | Works | ✓ Commercial use allowed |
 | Fish Audio Drama 3 (35B MoE / Q4_K) | Experimental | ! Allowed, with conditions |
+| ZONOS3-Mini 0.9B | Experimental | ✓ Commercial use allowed |
 
 Cast voices and takes use the stricter of the model licence and the recording's allowed use. Review the
 [licence badges and consent guidance](docs/RESPONSIBLE_USE.md) before sharing your audio.

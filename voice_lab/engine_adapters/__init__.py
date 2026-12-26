@@ -22,6 +22,7 @@ FAMILIES = (
     "voice_lab.engine_adapters.voxcpm",
     "voice_lab.engine_adapters.breeze",
     "voice_lab.engine_adapters.drama",
+    "voice_lab.engine_adapters.zonos",
 )
 # The engine a speak or load request that names none gets.
 DEFAULT_ENGINE = "kokoro"

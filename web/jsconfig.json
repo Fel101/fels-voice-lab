@@ -24,6 +24,7 @@
     "voice_lab_i18n.js",
     "theme.js",
     "voice_lab_queue.js",
+    "voice_lab_zonos.js",
     "voice_workflows.js",
     "voice_library.js",
     "voice_lab_studio.js",

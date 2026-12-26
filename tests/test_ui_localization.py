@@ -31,6 +31,7 @@ UI_PROSE = re.compile(r"^[a-z]{2,}$|[A-Za-z]{2,}(?:[ ,.:;!?…]+[A-Za-z])|^[A-Z]
 NESTED_KEY = re.compile(r"LabText\.(?:t|plural)\(\s*$")
 LITERAL_PLURAL = re.compile(r"""\?\s*(['"])([a-zA-Z][a-zA-Z -]*)\1\s*:\s*(['"])([a-zA-Z][a-zA-Z -]*)\3""")
 SHARED_NAMES = {
+    "studio.zonos3_mini",
     "automation.https_provider_example_v1",
     "automation.whisper_1",
     "books.flac",

@@ -1,0 +1,124 @@
+diff --git a/servers/ggml/src/server/generate.cpp b/servers/ggml/src/server/generate.cpp
+index b16c070..7842de1 100644
+--- a/servers/ggml/src/server/generate.cpp
++++ b/servers/ggml/src/server/generate.cpp
+@@ -539,6 +539,10 @@ void generate(ServerState & s, const json & body, const std::optional<std::strin
+         for (auto & b : job->pcm) audio.insert(audio.end(), b.begin(), b.end());
+     }
+     if (failed) fail(500, "generation failed");
++    // Fel's Voice Lab: when the reading reached the end of the text, so a client can cut a sound that starts after it.
++    if (job->read_frame >= 0)
++        res.set_header("X-Text-Read-Seconds",
++                       std::to_string((double) job->read_frame * zac_samples_per_frame(job->gr.decoder->zac) / sr));
+     if (wav) {
+         const std::vector<uint8_t> bytes = wav_pcm16_bytes(audio, sr);
+         res.set_content((const char *) bytes.data(), bytes.size(), "audio/wav");
+diff --git a/servers/ggml/src/server/scheduler.cpp b/servers/ggml/src/server/scheduler.cpp
+index a1aee19..16b777c 100644
+--- a/servers/ggml/src/server/scheduler.cpp
++++ b/servers/ggml/src/server/scheduler.cpp
+@@ -254,6 +254,8 @@ void attach_probe(const ServerState & s, ReqJob & job) {
+     const auto & hp = s.model.hp;
+     const int W = (int) hp.n_codebooks + 1, P = job.prompt.prefill_frames;
+     zonos3_laci::SessionParams p;
++    // Fel's Voice Lab: how many text tokens a take may leave unread at its end before it is retaken (unset: upstream's rule)
++    if (const char * unread = getenv("ZONOS3_LACI_UNREAD_TOKENS"); unread && *unread) p.cfg.unread_tokens = atoi(unread);
+     p.heads = *gr.laci;
+     for (int r = job.prompt.n_rows - P; r < job.prompt.n_rows; ++r)
+         p.prefill_rows.emplace_back(job.prompt.ids.begin() + (size_t) r * W, job.prompt.ids.begin() + (size_t) (r + 1) * W);
+@@ -567,8 +569,9 @@ static void worker_loop(ServerState & s) {
+                 job->eos_frame = end && end->second ? *end->second : -1;   // stream row = audio-stream frame
+                 const zonos3_laci::Record rec = job->laci->record();
+                 job->laci_record = rec.to_json();
+-                fprintf(stderr, "LACI: end=%s attempts=%d rows=%d (generated %d)\n", rec.end.c_str(), rec.attempts,
+-                        rec.final_rows, rec.generated_total);
++                job->read_frame = rec.read_frame;
++                fprintf(stderr, "LACI: end=%s attempts=%d rows=%d (generated %d) read=%d/%d\n", rec.end.c_str(), rec.attempts,
++                        rec.final_rows, rec.generated_total, rec.furthest_pos, rec.text_len - 1);
+             }
+             if (job->gr.codes_only) job_finish(*job, /*failed=*/dropped);   // the handler reads job->codes
+             else submit_finalize(s, job, dropped);
+diff --git a/servers/ggml/src/server/scheduler.h b/servers/ggml/src/server/scheduler.h
+index ac6bbe5..d411a88 100644
+--- a/servers/ggml/src/server/scheduler.h
++++ b/servers/ggml/src/server/scheduler.h
+@@ -153,6 +153,7 @@ struct ReqJob {
+     int history_rows = 0;                // generated rows before the current attempt (steering / follower frames)
+     int attempt_max = 0;                 // the current attempt's row budget (max_frames, then Continuation::max_tokens)
+     std::string laci_record;             // LaciSession.record() as JSON once final (empty: not a LACI job)
++    int read_frame = -1;                 // Record::read_frame: when the text had been read, for X-Text-Read-Seconds
+ 
+     // channel: ZAC lane -> handler
+     std::mutex m;
+diff --git a/servers/ggml/src/zonos3-laci.cpp b/servers/ggml/src/zonos3-laci.cpp
+index 4498834..1445318 100644
+--- a/servers/ggml/src/zonos3-laci.cpp
++++ b/servers/ggml/src/zonos3-laci.cpp
+@@ -163,14 +163,21 @@ std::optional<Failure> Detector::step(int row, int pos) {
+     return std::nullopt;
+ }
+ 
++int Detector::furthest_pos(int end_row) const {
++    int furthest = 0;
++    for (size_t i = 0; i < obs_rows_.size() && obs_rows_[i] < end_row; i++) furthest = std::max(furthest, obs_pos_[i]);
++    return furthest;
++}
++
+ std::optional<Failure> Detector::on_eos(int row) const {
+-    if (frontier_ < nb - 2) {
++    const bool ending_unread = cfg.unread_tokens >= 0 && furthest_pos(row) < text_len - 1 - cfg.unread_tokens;
++    if (frontier_ < nb - 2 || ending_unread) {
+         Failure f;
+         f.kind = "truncation";
+         f.detect_row = row;
+         f.onset_row = row;
+         f.rollback_row = rollback(row);
+-        f.bin = frontier_ + 1;
++        f.bin = std::min(frontier_ + 1, nb - 1);
+         f.frontier = frontier_;
+         return f;
+     }
+@@ -625,6 +632,8 @@ Record LaciSession::record() const {
+     r.end = end_->first;
+     r.text_len = text_len_;
+     r.n_bins = det ? det->nb : 0;
++    r.furthest_pos = det ? det->furthest_pos() : 0;
++    if (det && det->read_row()) r.read_frame = *det->read_row() - n_prefill_;
+     r.final_rows = (end_->second ? *end_->second : (int)stream_.size()) - n_prefill_;
+     r.final_eos_row = end_->second;
+     r.generated_total = generated_total_;
+diff --git a/servers/ggml/src/zonos3-laci.h b/servers/ggml/src/zonos3-laci.h
+index 09a60ab..46e7b85 100644
+--- a/servers/ggml/src/zonos3-laci.h
++++ b/servers/ggml/src/zonos3-laci.h
+@@ -54,6 +54,9 @@ struct Config {
+     // logit in every codebook before the sampling filters (laci.py LaciConfig); 0 turns it off.
+     double stop_boost = 3.0;
+     int stop_boost_delay = 6;
++    // Fel's Voice Lab: an EOS while the reading stopped more than this many tokens short of the last text token is a
++    // truncation too, although fewer than two bins are unread (a last phrase left out). Negative turns it off.
++    int unread_tokens = -1;
+ };
+ 
+ // A content failure ("skip" | "hallucination" | "truncation" | "short_run_on") or, with `pace`, a duration miss
+@@ -84,9 +87,11 @@ public:
+     int nb = 0;
+ 
+     int frontier() const { return frontier_; }
++    int furthest_pos(int end_row = COMMIT_UNBOUNDED) const;  // the furthest text token read at a row < end_row; 0 before any
+     const std::vector<int> & counts() const { return counts_; }
+     std::optional<int> last_advance_row() const { return last_advance_row_; }
+     std::optional<int> done_row() const { return done_row_; }
++    std::optional<int> read_row() const { return read_row_; }
+ 
+     double pace_tok() const;                   // median frames/token of the last pace_window_bins bins below frontier
+     int last_pos_before(int row) const;        // last observed pos at a row < `row`; 0 if there is none
+@@ -233,6 +238,8 @@ struct Record {
+     bool capped = false;
+     std::string end;  // "text_done" | "eos" | "max_tokens" | "short_text" | "short_text_forced"
+     int text_len = 0;
++    int furthest_pos = 0;  // the furthest text token the final take read (not in to_json)
++    int read_frame = -1;   // the audio frame at which the reading first was on the last text token; -1: never (not in to_json)
+     int n_bins = 0;
+     int final_rows = 0;
+     std::optional<int> final_eos_row;

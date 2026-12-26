@@ -160,7 +160,7 @@ class SnapshotTests(unittest.TestCase):
         voices = row("GET /api/voices")
         routes = changed("GET /api/voices", answer=voices.answer + (("voices[].summary", "object"),))
         routes = [
-            replace(route, body=route.body + (api_spec.F("pace", "number", "New."),))
+            replace(route, body=route.body + (api_spec.F("tempo_curve", "number", "New."),))
             if api_spec.key(route) == "POST /api/speak"
             else route
             for route in routes
@@ -176,18 +176,20 @@ class SnapshotTests(unittest.TestCase):
             sorted(
                 [
                     "GET /api/voices answers a new field, voices[].summary.",
-                    "POST /api/speak takes a new field, pace.",
+                    "POST /api/speak takes a new field, tempo_curve.",
                     "POST /api/load is new in the suite API.",
                 ]
             ),
         )
         needed = [
-            replace(route, body=route.body + (api_spec.F("pace", "number", "New.", True),))
+            replace(route, body=route.body + (api_spec.F("tempo_curve", "number", "New.", True),))
             if api_spec.key(route) == "POST /api/speak"
             else route
             for route in api_spec.ROUTES
         ]
-        self.assertEqual(api_spec.suite_changes(frozen(), snapshot_of(needed))[0], ["POST /api/speak needs a new field, pace."])
+        self.assertEqual(
+            api_spec.suite_changes(frozen(), snapshot_of(needed))[0], ["POST /api/speak needs a new field, tempo_curve."]
+        )
 
     def test_the_tool_adds_to_the_snapshot_and_refuses_to_break_it(self):
         renamed = changed(

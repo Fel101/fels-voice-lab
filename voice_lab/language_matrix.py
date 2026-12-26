@@ -429,6 +429,12 @@ def _unscreened_lines(report):
     return [f"- **{names[engine]}**: {', '.join(items)}." for engine, items in by_engine.items()] or ["- None."]
 
 
+def _reference_lines(report):
+    """What cloning the English recording does to an engine's other languages, where the Lab has also tried another one."""
+    notes = engine_adapters.table("language_reference_note")
+    return [f"- {row['name']}: {notes[row['engine']]}" for row in report["engines"] if row["engine"] in notes]
+
+
 def _metadata_lines(report):
     lines = []
     for row in report["engines"]:
@@ -489,6 +495,8 @@ def render(report):
         f"Recorded {report['run']['finished'][:10]} on the service device `{report['run']['device']}`"
         f" ({report['run']['gpu'] or 'accelerator name not read'}). Generated from"
         " [evidence/language-matrix.json](evidence/language-matrix.json) by `python -m voice_lab.language_matrix report`.",
+        *[f"{item['name']} was added on {item['finished'][:10]}, run on {', '.join(f'`{name}`' for name in item['devices'])}."
+          for item in report.get("added", [])],
         "",
         "Each cell is the median word error rate (character error rate for Chinese and Japanese) over the"
         " generations. The screen asks one question: after the engine speaks the sentence, does a speech"
@@ -553,6 +561,7 @@ def render(report):
         "",
         "- Base checkpoints (1.7B and 0.6B) clone the bundled English reference voice for every language, so their cells"
         " measure cross-lingual cloning, not a native reference.",
+        *_reference_lines(report),
         "- CustomVoice uses one preset speaker, the first the checkpoint reports, for every language.",
         "- Japanese: the recognizer often writes katakana for kana and kanji words (マモナク for まもなく). The character"
         " metric counts that as errors, and several engines score the same clip the same way, which points at spelling"
@@ -565,7 +574,7 @@ def render(report):
         "- This is a screen. A cell marked understood means the recognizer wrote back the sentence; it says nothing about"
         " accent, emotion, identity or whether a fluent speaker would accept the speech.",
         "- One short sentence per language, without numbers or names. Longer text, dialects and mixed-language lines are not screened.",
-        "- The cells were generated on the service device above. CPU and other accelerators are not part of this matrix.",
+        "- The cells were generated on the device each row names. Other devices are not part of this matrix.",
         "- Drama 3's language label is stored with each job, but neither Drama path sends it to the speech runtime."
         " Perform and scenes lose it in `EnginePool.speak`, and the studio's `stream_drama3` never reads it."
         " Its cells therefore measure the text alone.",
@@ -603,12 +612,13 @@ def sanitize(value):
     return value
 
 
-def coverage_problems(report):
-    """Why a run is not the full matrix: a missing engine, a cell that differs from its claims, or a short clip count."""
+def coverage_problems(report, engines=ENGINE_ORDER):
+    """Why a run is not the full matrix of these engines: a missing engine, a cell that differs from its claims, or a short
+    clip count."""
     problems = []
     rows = {row["engine"]: row for row in report["engines"]}
     expected = 0
-    for engine in ENGINE_ORDER:
+    for engine in engines:
         claimed = claimed_columns(claims(engine))
         expected += len(claimed) * report["suite"]["repeats"]
         if engine not in rows:
@@ -620,13 +630,41 @@ def coverage_problems(report):
     return problems
 
 
-def publish(source, *, evidence_path=EVIDENCE, doc_path=PUBLIC_DOC):
-    """Check that a run covers every claimed cell, then write its sanitized evidence and the matrix page."""
+def merged(published, report):
+    """The published screen with a later run's engines in it: their rows and clips replace the ones there were, and `added`
+    keeps when and on what each was run. Both must be the same suite, asked and judged in the same way."""
+    def settings(source):
+        return {**{part: source[part] for part in ("schema", "suite", "columns")}, "method": {**source["method"], "sentences": None}}
+
+    # A run lists the sentences of its own engines' languages only, so each is held against the published one for its column.
+    asked = {item["column"]: item for item in published["method"]["sentences"]}
+    if settings(report) != settings(published) or any(asked.get(item["column"]) != item for item in report["method"]["sentences"]):
+        raise SystemExit("This run used another suite or method than the published screen, so its cells cannot stand beside them.")
+    order = {engine: number for number, engine in enumerate(ENGINE_ORDER)}
+    ran = {row["engine"] for row in report["engines"]}
+    added = [item for item in published.get("added", []) if item["engine"] not in ran]
+    added += [{"engine": row["engine"], "name": row["name"], "finished": report["run"]["finished"], "devices": row["devices"]}
+              for row in report["engines"]]
+
+    def together(part):
+        return [item for item in published[part] if item["engine"] not in ran] + report[part]
+
+    def in_order(items):
+        return sorted(items, key=lambda item: order.get(item["engine"], len(order)))
+
+    return {**published, "added": in_order(added), "engines": in_order(together("engines")), "clips": together("clips")}
+
+
+def publish(source, *, evidence_path=EVIDENCE, doc_path=PUBLIC_DOC, add=False):
+    """Check that a run covers every claimed cell, then write its sanitized evidence and the matrix page. With `add`, the run
+    is one of some engines, and joins the screen already published."""
     report = json.loads(Path(source).read_text(encoding="utf-8"))
-    problems = coverage_problems(report)
+    problems = coverage_problems(report, [row["engine"] for row in report["engines"]] if add else ENGINE_ORDER)
     if problems:
         raise SystemExit("Not a full run, so it cannot be published: " + "; ".join(problems))
     report = sanitize(report)
+    if add:
+        report = merged(json.loads(Path(evidence_path).read_text(encoding="utf-8")), report)
     evidence_path.parent.mkdir(parents=True, exist_ok=True)
     evidence_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     doc_path.write_text(render(report), encoding="utf-8")
@@ -702,10 +740,12 @@ def main(argv=None):
                      help="recognize and score an earlier run's records.json instead of speaking the clips again")
     publish_command = commands.add_parser("publish", help="publish a full run's evidence and render the matrix page")
     publish_command.add_argument("evidence", type=Path, help="evidence.json written by a full run")
+    publish_command.add_argument("--add", action="store_true",
+                                 help="the run is of some engines only: put them into the screen already published")
     commands.add_parser("report", help="re-render docs/LANGUAGE_MATRIX.md from the published evidence")
     args = parser.parse_args(argv)
     if args.command == "publish":
-        publish(args.evidence)
+        publish(args.evidence, add=args.add)
         print(f"Wrote {EVIDENCE} and {PUBLIC_DOC}")
         return 0
     if args.command == "report":

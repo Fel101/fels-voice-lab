@@ -54,6 +54,10 @@ function refresh() {
   var voxcpm = e === 'voxcpm2', voxMode = $('voxMode').value;
   var phonon = e === 'phonon-31m-en';
   $('phononPanel').hidden = !phonon;
+  // A model with a page script of its own (EnginePages) brings its own panel.
+  var own = EnginePages[e];
+  Object.values(EnginePages).forEach(function (page) { $(page.panel).hidden = page !== own; });
+  if (own) { own.show(); }
   $('breezePanel').hidden = !breeze;
   $('qwenPanel').hidden = !qwenMode;
   $('voxPanel').hidden = !voxcpm;
@@ -61,7 +65,7 @@ function refresh() {
   $('kokoroTools').hidden = e !== 'kokoro'; $('speedWrap').hidden = e !== 'kokoro';
   $('chatterboxSampling').hidden = e !== 'orig' && e !== 'turbo';
   $('origOpts').hidden = e !== 'orig'; $('turboOpts').hidden = e !== 'turbo';
-  $('cloneWrap').hidden = e === 'kokoro' || phonon || breeze || !!qwenMode || voxcpm || drama;
+  $('cloneWrap').hidden = e === 'kokoro' || phonon || !!own || breeze || !!qwenMode || voxcpm || drama;
   $('chatterboxReferenceWrap').hidden = !$('clone').checked;
   $('designFields').hidden = !breeze || mode !== 'design';
   $('referenceFields').hidden = !breeze || mode === 'design';
@@ -86,7 +90,7 @@ function refresh() {
     if (phonon && !phononVoices.length) { refreshPhononVoices().catch(function () {}); }
   }
   $('chatterboxReferenceWrap').hidden = !$('clone').checked;
-  $('hint').textContent = hints[e] || '';
+  $('hint').textContent = own ? own.hint() : hints[e] || '';
 }
 function updateValues() {
   /** @type {Array<[string, string, number]>} */ ([['speed','speedV',2],['exag','exagV',2],['cfg','cfgV',2],['cfgScale','cfgScaleV',1],['maxTokens','maxTokensV',0],

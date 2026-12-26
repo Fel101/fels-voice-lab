@@ -147,6 +147,34 @@
             "type": "number",
             "required": false
           },
+          "clone": {
+            "type": "boolean",
+            "required": false
+          },
+          "pace": {
+            "type": "number",
+            "required": false
+          },
+          "projection": {
+            "type": "number",
+            "required": false
+          },
+          "calm": {
+            "type": "number",
+            "required": false
+          },
+          "happy": {
+            "type": "number",
+            "required": false
+          },
+          "sad": {
+            "type": "number",
+            "required": false
+          },
+          "angry": {
+            "type": "number",
+            "required": false
+          },
           "save_voice_as": {
             "type": "string",
             "required": false
