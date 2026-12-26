@@ -233,7 +233,7 @@
     if (!name) throw new Error(LabText.t('studio.name_the_voice_before_saving'));
     if (!el('clonePermission').checked || !origin || !allowedUse) throw new Error(LabText.t('studio.confirm_your_permission_and_record'));
     if (cloneEngines.indexOf(engine) < 0) throw new Error(LabText.t('studio.choose_a_cloning_model'));
-    if (engine !== 'voxcpm2' && !transcript)
+    if (!transcript && (pages[engine] ? pages[engine].needsTranscript : engine !== 'voxcpm2'))
       throw new Error(LabText.t('studio.add_the_exact_words_spoken'));
     if (sourceTerms) {
       if (allowedUse.indexOf(sourceTerms.allowed_use) < 0) allowedUse = LabText.t('studio.inherited', {allowed_use: allowedUse, inherited_use: sourceTerms.allowed_use});

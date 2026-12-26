@@ -96,5 +96,5 @@ test('Generate sends the model\'s own request, and asks for a recording when non
   const speech = page.indexOf('function requestSpeech()');
   vm.runInContext(page.slice(speech, page.indexOf('var historyBody', speech)) + '}', h.context);
   h.context.requestSpeech();
-  assert.equal(h.node('err').textContent, englishPageText().t('studio.choose_a_voice_recording_or'));
+  assert.equal(h.node('err').textContent, englishPageText().t('studio.zonos_choose_a_recording_or'));
 });

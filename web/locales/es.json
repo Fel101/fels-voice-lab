@@ -2335,6 +2335,7 @@
     "studio.zonos_speak_without_a_recording": "Hablar sin grabación, con una voz que el modelo inventa a partir de la semilla",
     "studio.zonos_sliders_at_zero_leave": "ZONOS3-Mini funciona en la CPU y no necesita transcripción. Para otro idioma, elige una grabación en ese idioma. Con los controles en 0, la voz queda como está. Ritmo, Calma, Alegría y Enfado son los que más la cambian; con mucha alegría o enfado se parece menos a la grabación.",
     "studio.zonos_clones_a_voice_recording": "ZONOS3-Mini clona una grabación de voz sin su transcripción y tiene controles de ritmo, forma de hablar y estado de ánimo. No admite indicaciones de actuación ni etiquetas de eventos.",
+    "studio.zonos_choose_a_recording_or": "Elige una grabación de voz o marca Hablar sin grabación.",
     "studio.zonos_no_words_needed": "ZONOS3-Mini: no hacen falta las palabras, la grabación basta para dar la voz. Habla con más claridad en el idioma de la grabación. No admite indicaciones de actuación.",
     "control.pace": "De más lento a más rápido",
     "control.projection": "De voz susurrada a voz fuerte",

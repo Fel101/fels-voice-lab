@@ -28,7 +28,7 @@ and models. [Every change in detail](docs/releases/1.3.0.md).
 ### For scripts and the other apps
 
 - `POST /api/speak` takes `zonos3-mini` with `reference_path`, `language`, `clone`, `pace`, `projection`, `calm`, `happy`,
-  `sad` and `angry`. Its Cast voices are in `GET /api/voices` like any other. Suite API 1 is unchanged.
+  `sad` and `angry`. Its Cast voices are in `GET /api/voices` like any other. Suite API 1 only gains these fields.
 
 ## 1.2.0 — 2026-12-23
 

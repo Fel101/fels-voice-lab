@@ -23,11 +23,14 @@ var EnginePages = globalThis.EnginePages || {};
     name: 'ZONOS3-Mini',
     panel: 'zonosPanel',
     hint: function () { return LabText.t('studio.zonos_clones_a_voice_recording'); },
-    // Voice cloning: what its picker says, the sample rate a new recording is kept at, and that it takes no acting direction.
+    needsRecording: function () { return LabText.t('studio.zonos_choose_a_recording_or'); },
+    // Voice cloning: what its picker says, the sample rate a new recording is kept at, and that it takes no
+    // acting direction and needs no transcript.
     clones: true,
     cloneHelp: function () { return LabText.t('studio.zonos_no_words_needed'); },
     cloneRate: 44100,
     directed: false,
+    needsTranscript: false,
     reference: 'zonosReference',
     show: function () {
       el('ReferenceWrap').hidden = el('OwnVoice').checked;

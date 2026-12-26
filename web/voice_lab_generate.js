@@ -116,7 +116,8 @@ function generate() {
 }
 function requestSpeech() {
   var body = bodyForRequest();
-  if((body.engine==='orig'||body.engine==='turbo'||(globalThis.EnginePages||{})[body.engine])&&body.clone&&!body.reference_path){$('err').textContent=LabText.t('studio.choose_a_voice_recording_or');return;}
+  var own=(globalThis.EnginePages||{})[body.engine];
+  if((body.engine==='orig'||body.engine==='turbo'||own)&&body.clone&&!body.reference_path){$('err').textContent=own?own.needsRecording():LabText.t('studio.choose_a_voice_recording_or');return;}
   var historyBody=VoiceLabWorkflows.freezeRequest(body);
   $('go').disabled = true; $('reroll').disabled = true; $('stopWaiting').hidden = false; $('err').textContent = '';
   var started = performance.now(), request = {controller:new AbortController(), stopped:false};

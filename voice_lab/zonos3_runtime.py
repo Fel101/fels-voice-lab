@@ -377,6 +377,11 @@ class Zonos3Runtime:
 
     # Speaking
 
+    def known(self, path):
+        """The key of a recording whose voice is kept, or None."""
+        key = hashlib.sha256(Path(path).read_bytes()).hexdigest()
+        return key if key in self.voices else None
+
     def prepare_voice(self, path):
         """The key of a recording's voice, made once and kept while the model is loaded."""
         import numpy as np
@@ -407,12 +412,16 @@ class Zonos3Runtime:
 
     def speak(self, text, *, reference=None, language="English", settings=None):
         """(samples, sample rate, info) of one line, in a recording's voice, or in a voice of the model's own choosing (one per
-        seed) when there is none."""
+        seed) when there is none. info's total_s is the speaking alone, which the Lab's speed hints go by; reading a recording
+        for the first time is its voice_s."""
         import soundfile as sf
 
         self.load()
         settings = controls(settings)
         started = time.perf_counter()
+        new = reference is not None and self.known(reference) is None
+        voice = None if reference is None else self.voices[self.prepare_voice(reference)]
+        voice_seconds = time.perf_counter() - started
         body = {
             "text": text,
             "language": language_code(language),
@@ -422,13 +431,16 @@ class Zonos3Runtime:
             "temperature": settings["temperature"],
             "laci": True,
         }
-        if reference is not None:
-            body.update(speaker_mode="embedding", speaker_embedding_base64=self.voices[self.prepare_voice(reference)])
+        if voice is not None:
+            body.update(speaker_mode="embedding", speaker_embedding_base64=voice)
         if asked := steering(settings):
             body["controls"] = asked
+        started = time.perf_counter()
         whole, rate = sf.read(io.BytesIO(self._call("POST", "/v2/generate", body)), dtype="float32")
         audio = without_stray_end(whole, rate, None if self.read_seconds is None else float(self.read_seconds))
         info = {"total_s": round(time.perf_counter() - started, 3), "device": "cpu", "steering": asked}
+        if new:
+            info["voice_s"] = round(voice_seconds, 3)
         if len(audio) < len(whole):
             info["stray_end_cut_s"] = round((len(whole) - len(audio)) / rate, 2)
         return audio, rate, info

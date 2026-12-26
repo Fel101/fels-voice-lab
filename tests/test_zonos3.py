@@ -183,7 +183,9 @@ class RuntimeTests(unittest.TestCase):
              "laci": True, "speaker_mode": "embedding", "controls": {"emotions.happy": 2.0}},
         )  # fmt: skip
         self.assertTrue(voice.startswith("k05VTVBZ"))  # a .npy file
-        runtime.speak("Again.", reference=self.voice)  # the voice is kept: the recording is not sent again
+        self.assertIn("voice_s", info)  # reading the recording, which is not part of total_s
+        again = runtime.speak("Again.", reference=self.voice)[2]  # the voice is kept: the recording is not sent again
+        self.assertNotIn("voice_s", again)
         self.assertEqual([item["path"] for item in self.asked()][3:], ["/v2/generate"])
         runtime.speak("A voice of its own.")
         self.assertNotIn("speaker_mode", self.asked()[-1]["body"])
