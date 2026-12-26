@@ -5,11 +5,12 @@
   /** @param {string} id @returns {any} */
   function el(id){return document.getElementById(id);}
   function node(tag,text,className){var item=document.createElement(tag);if(text!==undefined)item.textContent=text;if(className)item.className=className;return item;}
+  var pages=global.EnginePages||{};  // the models with a page script of their own
   function engineName(id,fallback){
     var names={'drama-3':'Fish Audio Drama 3','kokoro':'Kokoro 82M','phonon-31m-en':'Phonon 31M English','orig':'Chatterbox Original','turbo':'Chatterbox Turbo',
       'qwen3-tts-1.7b-voice-design':'Qwen VoiceDesign 1.7B','qwen3-tts-1.7b-base':'Qwen Base 1.7B',
       'qwen3-tts-0.6b-base':'Qwen Base 0.6B','qwen3-tts-1.7b-custom-voice':'Qwen CustomVoice 1.7B','voxcpm2':'VoxCPM2','breeze-tts-2':'Breeze TTS 2'};
-    return names[id]||fallback||id||LabText.t('cast.source_model_not_recorded');
+    return names[id]||(pages[id]||{}).name||fallback||id||LabText.t('cast.source_model_not_recorded');
   }
   function identityLabel(identity){return engineName(identity.engine_id)+' · '+identity.label+' ('+LabText.statusName(identity.status)+')';}
   var ticked=new Set();
@@ -68,6 +69,7 @@
         else if(voice.engine_id.indexOf('qwen')===0){selector='qwenReference';el('qwenXvecOnly').checked=false;selectValue(el('qwenLanguage'),audition.language);}
         else if(voice.engine_id==='voxcpm2'){el('voxMode').value='clone';selector='voxReference';}
         else if(voice.engine_id==='breeze-tts-2'){el('mode').value='clone';selector='reference';}
+        else if(pages[voice.engine_id]){pages[voice.engine_id].open(audition);selector=pages[voice.engine_id].reference;}
         else {el('clone').checked=true;selector='chatterboxReference';}
         global.refresh();el(selector).value=reference.path;el(selector).dispatchEvent(new Event('change'));
       }
@@ -234,7 +236,7 @@
     el('voiceApproveTicked').addEventListener('click',approveTicked);el('voiceRateTicked').addEventListener('click',rateTicked);
     el('voiceSearch').addEventListener('input',render);el('refreshVoices').addEventListener('click',refresh);
     ['engine','voice','kokoroLanguage','mode','dramaMode','voxMode','qwenSpeaker','qwenLanguage','clone',
-      'reference','qwenReference','voxReference','voxPromptReference','dramaReference','chatterboxReference'].forEach(function(id){
+      'reference','qwenReference','voxReference','voxPromptReference','dramaReference','chatterboxReference'].concat(Object.values(pages).map(function(page){return page.reference;})).forEach(function(id){
       el(id).addEventListener('change',clearStudioSelection);
     });
   });

@@ -31,6 +31,7 @@ TABLE_ROWS = {
     "Qwen 1.7B CustomVoice": ["qwen3-tts-1.7b-custom-voice"],
     "VoxCPM2": ["voxcpm2"],
     "Fish Drama 3": ["drama-3"],
+    "ZONOS3-Mini": ["zonos3-mini"],
 }
 NUMBERS = "one two three four five six seven eight nine ten eleven twelve".split()
 
@@ -81,7 +82,8 @@ class CardFactsTests(unittest.TestCase):
     def test_the_page_answers_which_model_clones_with_no_graphics_card_in_spanish(self):
         facts = all_facts()
         self.assertEqual(
-            [key for key, item in facts.items() if fits(item, cpu=True, clone=True, language="Spanish")], ["drama-3"]
+            [key for key, item in facts.items() if fits(item, cpu=True, clone=True, language="Spanish")],
+            ["drama-3", "zonos3-mini"],
         )
         self.assertEqual([key for key, item in facts.items() if item["first_model"]], ["kokoro"])
         kokoro = facts["kokoro"]

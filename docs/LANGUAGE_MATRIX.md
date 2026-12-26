@@ -1,6 +1,7 @@
 # Language screen
 
 Recorded 2026-10-22 on the service device `cuda` (AMD Radeon AI PRO R9700). Generated from [evidence/language-matrix.json](evidence/language-matrix.json) by `python -m voice_lab.language_matrix report`.
+ZONOS3-Mini 0.9B was added on 2026-12-26, run on `cpu`.
 
 Each cell is the median word error rate (character error rate for Chinese and Japanese) over the generations. The screen asks one question: after the engine speaks the sentence, does a speech recognizer write back the same words? It does not judge accent, voice quality, likeness or acting, and it is not a listening test.
 
@@ -16,8 +17,9 @@ Each cell is the median word error rate (character error rate for Chinese and Ja
 | Qwen3-TTS 1.7B CustomVoice | cuda | 0.00 understood | — | 0.00 understood | 0.27 partial | 0.11 understood | 0.25 partial | 0.22 partial | 0.00 understood | 0.14 understood | 0.38 partial | 0.14 understood | — | — |
 | VoxCPM2 2B | cuda | 0.00 understood | — | 0.00 understood | 0.09 understood | 0.00 understood | 0.00 understood | 0.44 not understood | 0.00 understood | 0.00 understood | 0.38 partial | 0.29 partial | inconclusive | 0.00 understood |
 | Fish Audio Drama 3 (35B MoE / Q4_K) | Vulkan1 | 0.00 understood | — | 0.09 understood | 0.09 understood | 0.00 understood | 0.00 understood | 0.11 understood | 0.00 understood | 0.07 understood | 0.38 partial | 0.43 not understood | inconclusive | 0.00 understood |
+| ZONOS3-Mini 0.9B | cpu | 0.00 understood | 0.00 understood | 0.09 understood | 0.73 not understood | 0.00 understood | 0.12 understood | 0.11 understood | 1.57 not understood | 0.07 understood | 0.38 partial | 0.14 understood | inconclusive | 0.33 partial |
 
-Cells: 56 understood, 10 partial, 4 not understood, 0 failed, 3 unavailable, 2 inconclusive.
+Cells: 64 understood, 12 partial, 6 not understood, 0 failed, 3 unavailable, 3 inconclusive.
 
 Key: `0.04 understood` means the median error rate is at most 0.20; `partial` is at most 0.40; `not understood` is above that. `failed` means generation raised an error. `unavailable` means the installation, voice pack or checkpoint lacks the language. `inconclusive` means the recognizer wrote the speech in other letters, so no word error is measured.
  `(2/3)` means only some generations finished. `—` means the engine does not claim the language, so it was not run.
@@ -63,6 +65,12 @@ Key: `0.04 understood` means the median error rate is at most 0.20; `partial` is
   Screened: English, Spanish, French, German, Italian, Portuguese, Russian, Chinese, Japanese, Korean, Arabic.
   Not screened (71): Afrikaans, Albanian, Amharic, Armenian, Assamese, Azerbaijani, Basque, Belarusian, Bengali, Bosnian, Breton, Bulgarian, Burmese, Catalan, Croatian, Czech, Danish, Dutch, Estonian, Faroese, Filipino, Finnish, Galician, Georgian, Greek, Gujarati, Haitian Creole, Hebrew, Hungarian, Icelandic, Indonesian, Javanese, Kannada, Kazakh, Khmer, Latin, Latvian, Lithuanian, Malay, Malayalam, Maori, Marathi, Mongolian, Nepali, Norwegian, Norwegian Nynorsk, Pashto, Persian, Polish, Punjabi, Romanian, Sanskrit, Serbian, Shona, Sindhi, Sinhala, Slovak, Slovenian, Swahili, Swedish, Tamil, Telugu, Thai, Tibetan, Turkish, Ukrainian, Urdu, Vietnamese, Welsh, Yiddish, Yoruba.
   Not run or not scored: Hindi: the recognizer wrote latin letters for devanagari speech, so no word error is measured.
+- **ZONOS3-Mini 0.9B** — devices: cpu.
+  Scene picker: American English, Arabic, British English, Chinese, English, French, German, Italian, Japanese, Korean, Portuguese, Spanish.
+  Upstream card: 43 languages.
+  Screened: English, British English, Spanish, French, German, Italian, Portuguese, Russian, Chinese, Japanese, Korean, Arabic.
+  Not screened (31): Bengali, Bulgarian, Czech, Danish, Dutch, Finnish, Georgian, Greek, Gujarati, Hebrew, Hungarian, Indonesian, Kannada, Malay, Malayalam, Marathi, Norwegian, Odia, Polish, Punjabi, Romanian, Slovak, Swedish, Tagalog, Tamil, Telugu, Thai, Turkish, Ukrainian, Urdu, Vietnamese.
+  Not run or not scored: Hindi: the recognizer wrote latin letters for devanagari speech, so no word error is measured.
 
 ## Method
 
@@ -98,12 +106,14 @@ The app keeps these scene-picker entries and marks each one `(unscreened)` in ev
 - **Qwen3-TTS 1.7B Base**: Japanese (partial 0.38), Portuguese (not understood 0.67).
 - **Qwen3-TTS 0.6B Base**: Portuguese (not understood 0.56).
 - **Qwen3-TTS 1.7B CustomVoice**: French (partial 0.27), Italian (partial 0.25), Japanese (partial 0.38), Portuguese (partial 0.22).
+- **ZONOS3-Mini 0.9B**: Arabic (partial 0.33), French (not understood 0.73), Japanese (partial 0.38).
 
 - **Fish Audio Drama 3 (35B MoE / Q4_K)** labels are metadata: the speech runtime does not receive the label. At the text level, inconclusive: Hindi; not understood: Korean; partial: Japanese; understood: Arabic, Chinese, English, French, German, Italian, Portuguese, Russian, Spanish. 71 labels were not screened.
 
 ## Known confounds
 
 - Base checkpoints (1.7B and 0.6B) clone the bundled English reference voice for every language, so their cells measure cross-lingual cloning, not a native reference.
+- ZONOS3-Mini 0.9B: it clones the bundled English recording for every language here, and that recording decides much of the result. Tried apart from this screen on 25 December 2026, with the larger faster-whisper small recognizer, two sentences and three seeds: with a French recording it read 5 of 6 French clips without an error, with a Spanish one all 6 Spanish clips, and with a Hindi one a Hindi sentence at 0.00 to 0.11 and another at 0.38 to 0.62. Use a recording in the language it will speak.
 - CustomVoice uses one preset speaker, the first the checkpoint reports, for every language.
 - Japanese: the recognizer often writes katakana for kana and kanji words (マモナク for まもなく). The character metric counts that as errors, and several engines score the same clip the same way, which points at spelling rather than speech.
 - Korean: spacing differences count as word errors.
@@ -113,6 +123,6 @@ The app keeps these scene-picker entries and marks each one `(unscreened)` in ev
 
 - This is a screen. A cell marked understood means the recognizer wrote back the sentence; it says nothing about accent, emotion, identity or whether a fluent speaker would accept the speech.
 - One short sentence per language, without numbers or names. Longer text, dialects and mixed-language lines are not screened.
-- The cells were generated on the service device above. CPU and other accelerators are not part of this matrix.
+- The cells were generated on the device each row names. Other devices are not part of this matrix.
 - Drama 3's language label is stored with each job, but neither Drama path sends it to the speech runtime. Perform and scenes lose it in `EnginePool.speak`, and the studio's `stream_drama3` never reads it. Its cells therefore measure the text alone.
 - The scene picker lists what the app accepts for each engine, which can differ from what was screened. Only the cells marked understood are screened results; the others are untested, unavailable or failed.

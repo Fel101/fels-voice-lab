@@ -354,6 +354,32 @@ class PublishTests(unittest.TestCase):
             self.assertFalse(target.exists())
             self.assertFalse(doc.exists())
 
+    def test_a_run_of_one_engine_joins_the_published_screen_and_changes_no_other_row(self):
+        published = json.loads(lm.EVIDENCE.read_text(encoding="utf-8"))
+        name = "zonos3-mini"
+        run = {**published, "run": {**published["run"], "finished": "2030-01-02T03:04:05+00:00"},
+               "engines": [row for row in published["engines"] if row["engine"] == name],
+               "clips": [clip for clip in published["clips"] if clip["engine"] == name]}
+        run.pop("added")
+        with tempfile.TemporaryDirectory() as tmp:
+            source, target, doc = (Path(tmp) / part for part in ("run.json", "published.json", "LANGUAGE_MATRIX.md"))
+            target.write_text(json.dumps(published), encoding="utf-8")
+            source.write_text(json.dumps(run), encoding="utf-8")
+            joined = lm.publish(source, evidence_path=target, doc_path=doc, add=True)
+            self.assertEqual(joined["engines"], published["engines"])
+            self.assertEqual(sorted(clip["id"] for clip in joined["clips"]), sorted(clip["id"] for clip in published["clips"]))
+            self.assertEqual([(item["engine"], item["finished"][:10]) for item in joined["added"]], [(name, "2030-01-02")])
+            self.assertEqual(joined["run"], published["run"])
+            self.assertIn("was added on 2030-01-02, run on `cpu`.", doc.read_text(encoding="utf-8"))
+            before = target.read_text(encoding="utf-8")
+            source.write_text(json.dumps({**run, "clips": run["clips"][1:]}), encoding="utf-8")
+            with self.assertRaisesRegex(SystemExit, "Not a full run"):
+                lm.publish(source, evidence_path=target, doc_path=doc, add=True)
+            source.write_text(json.dumps({**run, "suite": {**run["suite"], "version": 99}}), encoding="utf-8")
+            with self.assertRaisesRegex(SystemExit, "another suite or method"):
+                lm.publish(source, evidence_path=target, doc_path=doc, add=True)
+            self.assertEqual(target.read_text(encoding="utf-8"), before)
+
     def test_coverage_counts_every_claimed_clip(self):
         problems = lm.coverage_problems(_evidence_fixture())
         self.assertTrue(any("missing" in problem for problem in problems))
@@ -367,6 +393,7 @@ UNSCREENED_PICKER_ENTRIES = {
     ("qwen3-tts-0.6b-base", "Portuguese"),
     ("qwen3-tts-1.7b-custom-voice", "French"), ("qwen3-tts-1.7b-custom-voice", "Italian"),
     ("qwen3-tts-1.7b-custom-voice", "Japanese"), ("qwen3-tts-1.7b-custom-voice", "Portuguese"),
+    ("zonos3-mini", "Arabic"), ("zonos3-mini", "French"), ("zonos3-mini", "Japanese"),
 }
 
 
@@ -389,6 +416,7 @@ class UnscreenedMarkTests(unittest.TestCase):
             "qwen3-tts-1.7b-base": ["Japanese", "Portuguese"],
             "qwen3-tts-0.6b-base": ["Portuguese"],
             "qwen3-tts-1.7b-custom-voice": ["French", "Italian", "Japanese", "Portuguese"],
+            "zonos3-mini": ["Arabic", "French", "Japanese"],
         })
         self.assertIn("Portuguese", serve.performance_schema("qwen3-tts-1.7b-base", {"capabilities": {}})["languages"])
 

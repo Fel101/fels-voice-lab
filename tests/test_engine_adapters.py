@@ -3,7 +3,7 @@ catalog, a new engine takes one family module and one catalog entry, and the sha
 The counts may only go down: when the shared code stops naming an engine somewhere, lower the limit to the new count.
 
 What still names one: the page's scripts, whose Node tests run a page function on its own, such as bodyForRequest, with an
-engine id and no catalog; Kokoro's installed-voice lookups in serve.py and engine_checks.py, which tests stand in for there;
+engine id and no catalog (a new model brings a page script of its own instead, as voice_lab_zonos.js does); Kokoro's installed-voice lookups in serve.py and engine_checks.py, which tests stand in for there;
 VoxCPM2's import path in engine_worker.py, set before anything else is imported; the recorder import's default model; an
 evaluation suite written for Drama 3; and examples in help text."""
 
@@ -40,6 +40,8 @@ FAMILY_MODULES = {
     "qwen_support.py",
     "qwen_worker.py",
     "voxcpm_worker.py",
+    "voice_lab_zonos.js",
+    "zonos3_runtime.py",
     "api_spec.py",
 }
 # The families' constants for their engine ids, which name an engine as surely as its id in quotes.
@@ -56,7 +58,7 @@ CONSTANTS = (
 )
 # How many times the shared Python, and the page's scripts, name an engine. Each may only go down.
 PYTHON_LIMIT = 9
-SCRIPTS_LIMIT = 101
+SCRIPTS_LIMIT = 99
 
 
 def catalog_ids():

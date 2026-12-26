@@ -97,6 +97,14 @@ HIP compiler driver and the code object manager, are MIT and Apache-2.0 with LLV
 `tools/install_drama3.py` installs no Python packages. It fetches the Windows build of
 [speech.cpp](https://github.com/nyosegawa/speech.cpp) 0.8.10 (MIT) from its GitHub release into `out/drama3/runtime`.
 
+`tools/install_zonos3.py` installs no Python packages either. It fetches `zonos3-server`, the program that runs ZONOS3-Mini, from
+this project's own GitHub releases into `out/zonos3/runtime`. That program is built by this project
+(`tools/build_zonos3_runtime.py`, on GitHub) from the source of [Zyphra/ZONOS3-Mini](https://github.com/Zyphra/ZONOS3-Mini) (MIT) at a
+pinned commit, with the two changes in `native/zonos3`. Linked into it are ggml, cpp-httplib, JSON for Modern C++, its schema
+validator (all MIT), LMDB (OpenLDAP Public License 2.8), pocketfft (BSD-3-Clause), and Zyphra's text normalizer (MIT) with the
+data and Rust packages it uses. The archive carries the licence text of each in its `licences` folder, and the changes in
+`changes`. It holds no model and no voice.
+
 FFmpeg is an optional external program. The Lab runs `ffmpeg.exe` and `ffprobe.exe` as separate programs and links to no
 part of FFmpeg. **Install FFmpeg** (`tools/install_ffmpeg.py`) downloads FFmpeg 9.0.2, Gyan Doshi's essentials build for
 Windows, from the builder's own [GitHub release](https://github.com/GyanD/codexffmpeg/releases/tag/9.0.2) onto the user's
@@ -120,6 +128,7 @@ bundle an arbitrary FFmpeg executable with this project; its obligations depend 
 | VoxCPM2 | [Apache-2.0 checkpoint](https://huggingface.co/openbmb/VoxCPM2). Runtime source and audio frontend components remain separate installations. |
 | Breeze TTS 2 and derived checkpoints | [BreezeBlue Research and Non-Commercial License 1.1](https://huggingface.co/BreezeBlue/Breeze-TTS-2/blob/main/LICENSE), including self-hosted output restrictions. Its Apache source license does **not** make the weights or those outputs commercially unrestricted. |
 | Drama 3, including Q4 conversion | [Fish Audio Community License 1.0](https://huggingface.co/fishaudio/drama-3/blob/e0a9218aa48888270f06ef1ed9ea67622c0e17d2/LICENSE). Commercial use is conditional, including combined affiliate revenue below USD 500,000; hosted speech/voice-cloning services need a separate agreement. Preserve “Built with Fish Audio” attribution and derivative notices. The model is not OSI open source. |
+| ZONOS3-Mini | [Apache-2.0 model card](https://huggingface.co/Zyphra/ZONOS3-Mini). The repository also has ready-made voices, recordings of real people with nothing that says they agreed; the installer does not fetch them. |
 
 Weights, native runtimes, recordings and training data are not part of this
 repository. The one generated sample, `docs/demo/kokoro-demo.mp3`, was spoken by Kokoro 82M in its own

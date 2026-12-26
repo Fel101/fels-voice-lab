@@ -412,6 +412,62 @@
           "note": "No previous-take token injection in speech.cpp 0.8.10 worker API."
         }
       }
+    },
+    {
+      "id": "zonos3-mini",
+      "licence": {"rating": "yes", "reason": "ZONOS3-Mini uses Apache-2.0."},
+      "name": "ZONOS3-Mini 0.9B",
+      "support": "experimental",
+      "support_note": "New in the Lab. It clones without a transcript; its mood and delivery sliders work better on some voices than on others.",
+      "family": "zonos3",
+      "checkpoint": "Zyphra/ZONOS3-Mini",
+      "local_revision": "8843977b1f3340c2bd8d7082692809ad5189e33c",
+      "parameters": "0.9B",
+      "backend": {
+        "name": "zonos3-server",
+        "package_version": "9d9dfaa-lab1",
+        "source_commit": "9d9dfaae33f8b8303f22966e7b047fb976f261b2",
+        "quantization": "ptq"
+      },
+      "runtime": {
+        "environment": ".venv",
+        "python": ".venv/Scripts/python.exe",
+        "note": "A native Windows program on the CPU, built from Zyphra's source with the two changes in native/zonos3. tools/install_zonos3.py fetches it and the model into out/zonos3."
+      },
+      "precision": {"status": "pinned_quantization", "value": "ptq"},
+      "integration": {"status": "integrated", "service_api": true},
+      "license": {
+        "weights": "Apache-2.0: the model card of Zyphra/ZONOS3-Mini at the pinned revision.",
+        "runtime": "zonos3-server is MIT (Zyphra); the licences of what is linked into it are in out/zonos3/runtime/licences.",
+        "voices": "The ready-made voices in the repository are not installed: they are recordings of real people with nothing that says they agreed."
+      },
+      "capabilities": {
+        "voice_design": {"status": "unsupported"},
+        "voice_cloning": {
+          "status": "supported",
+          "input": "reference_audio",
+          "note": "No transcript is needed or used. clone false speaks in a voice the model makes up from the seed."
+        },
+        "voice_direction": {"status": "unsupported"},
+        "voice_selection": {"status": "supported", "kind": "reference_or_model_selected"},
+        "acting_controls": [
+          {"id": "pace", "status": "experimental"},
+          {"id": "projection", "status": "experimental"},
+          {"id": "calm", "status": "experimental"},
+          {"id": "happy", "status": "experimental"},
+          {"id": "sad", "status": "experimental"},
+          {"id": "angry", "status": "experimental"}
+        ],
+        "sampling_controls": {"status": "worker_verified", "controls": ["seed", "temperature"]},
+        "native_sample_rate": {"status": "worker_verified", "hz": 44100},
+        "native_vocal_events": {"status": "unsupported"},
+        "streaming": {"status": "not_exposed", "api_output": "complete_wav"}
+      },
+      "limitations": [
+        "It runs on the CPU only in the Lab, and its program needs a processor with AVX2.",
+        "For another language than English, clone a recording in that language: with an English one, French was often garbled.",
+        "The Happy and Angry sliders raise the pitch and loudness a lot, and at their strongest a cloned voice sounds less like its recording."
+      ]
     }
   ]
 }

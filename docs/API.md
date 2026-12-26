@@ -390,7 +390,7 @@ Uninstall a model: read what it would delete, or delete its files from the Lab's
 | `400` | The engine is unknown, or has no files of its own to delete (another installed model uses them all), or `dry_run` is not true or false. |
 | `409` | An install is running, or the model worker is busy. |
 
-A model's files are its checkpoint in `hf-cache`, with its preset voices' repository; the files it keeps elsewhere (Breeze in `breeze/models`, Drama 3 in `out/drama3`); its worker's source folders (VoxCPM2 in `out/voxcpm2`); and its own Python environment (`.venv-kokoro`). What another installed model uses stays: the Chatterbox models share a checkpoint and `.venv-chatterbox`, the Qwen3-TTS models `.venv-fqwen`, which VoxCPM2 also borrows from. The service's own `.venv` and the library are never touched. Every model is unloaded first, and the model worker refuses other work until the files are gone. Install on the model's card puts it back.
+A model's files are its checkpoint in `hf-cache`, with its preset voices' repository; the files it keeps elsewhere (Breeze in `breeze/models`, Drama 3 in `out/drama3`, ZONOS3-Mini in `out/zonos3`); its worker's source folders (VoxCPM2 in `out/voxcpm2`); and its own Python environment (`.venv-kokoro`). What another installed model uses stays: the Chatterbox models share a checkpoint and `.venv-chatterbox`, the Qwen3-TTS models `.venv-fqwen`, which VoxCPM2 also borrows from. The service's own `.venv` and the library are never touched. Every model is unloaded first, and the model worker refuses other work until the files are gone. Install on the model's card puts it back.
 
 <a id="post-api-engines-engine_id-device"></a>
 
@@ -410,7 +410,7 @@ Run one engine on the graphics card or on the CPU from its next load, as the swi
 
 | Also answers | When |
 |---|---|
-| `400` | The engine is unknown or runs only on the CPU (Phonon, Drama 3), `device` is not `gpu` or `cpu`, or `gpu` was asked of a service that runs on the CPU. |
+| `400` | The engine is unknown or runs only on the CPU (Phonon, Drama 3, ZONOS3-Mini), `device` is not `gpu` or `cpu`, or `gpu` was asked of a service that runs on the CPU. |
 | `409` | The model worker is busy. |
 
 <a id="post-api-load"></a>
@@ -431,7 +431,7 @@ Load an engine into memory ahead of its first use.
 | Also answers | When |
 |---|---|
 | `500` | The model is installed but could not load or run; `error` says what it reported. |
-| `503` | The model is not installed (`code` `model_not_installed`). `error` begins by saying where to install it: Install on its Models & features card, or its launcher in the lab folder with the arguments that choose the model: `tools\setup-kokoro.bat`, `tools\setup-phonon.bat`, `tools\setup-chatterbox.bat` (Chatterbox Turbo, or with `--original` Chatterbox 500M and Voice Conversion), `tools\setup-qwen.bat` with `--model` and the Qwen3-TTS model, `tools\setup-voxcpm.bat`, `tools\setup-breeze.bat` or `tools\setup-drama3.bat`. |
+| `503` | The model is not installed (`code` `model_not_installed`). `error` begins by saying where to install it: Install on its Models & features card, or its launcher in the lab folder with the arguments that choose the model: `tools\setup-kokoro.bat`, `tools\setup-phonon.bat`, `tools\setup-chatterbox.bat` (Chatterbox Turbo, or with `--original` Chatterbox 500M and Voice Conversion), `tools\setup-qwen.bat` with `--model` and the Qwen3-TTS model, `tools\setup-voxcpm.bat`, `tools\setup-breeze.bat`, `tools\setup-drama3.bat` or `tools\setup-zonos3.bat`. |
 | `409` | The model worker is busy and the request sent no `wait_seconds`, waited that long, or found 20 requests already waiting. Or, with `code` `gpu_busy`, the model would load on the graphics card while another app of Fel's Studio has it to itself (NPC Forge's One model at a time): refused at once, even with `wait_seconds`, and `holder` names that app, what it is doing and since when. |
 | `499` | The request was cancelled with `POST /api/queue/{request_id}/cancel`: while it waited, or while it ran. |
 
@@ -605,6 +605,13 @@ Speak text with one engine and answer with the finished WAV file.
 | `seed` | integer | Engines that take one: the random seed. Default 42. |
 | `temperature` | number | Phonon: how much the delivery varies, 0 to 1. Default 0.3. The other engines that take a temperature list theirs under `capabilities` in `GET /api/catalog`. |
 | `duration_delta` | number | Phonon: shift the pace, from -0.5 (faster) to 0.5 (slower). Default 0. |
+| `clone` | boolean | ZONOS3-Mini and Chatterbox: true speaks in the voice of `reference_path`. ZONOS3-Mini's default is true; false gives a voice the model makes up from `seed`. |
+| `pace` | number | ZONOS3-Mini: slower (-1) to faster (1). Default 0, which leaves the voice as it is. |
+| `projection` | number | ZONOS3-Mini: breathy (-1) to loud (1). Default 0. |
+| `calm` | number | ZONOS3-Mini: how calm, 0 to 1. Default 0. |
+| `happy` | number | ZONOS3-Mini: how happy, 0 to 1. Default 0. |
+| `sad` | number | ZONOS3-Mini: how sad, 0 to 1. Default 0. |
+| `angry` | number | ZONOS3-Mini: how angry, 0 to 1. Default 0. |
 | `save_voice_as` | string | Design mode only: keep the invented voice as a reusable reference under this name, letters, digits, `_` and `-`, up to two folders deep. |
 | `wait_seconds` | number | Wait in line up to this many seconds (at most 3600) while the model worker is busy, instead of the 409 answered at once without it. See `GET /api/queue`. |
 | `wait_priority` | string | `normal` (the default), or `low` to wait behind the others, as a scene batch's lines do. |
@@ -630,12 +637,12 @@ Speak text with one engine and answer with the finished WAV file.
 | `404` | `voice` names no voice in `GET /api/voices` and is not a Kokoro voice id. |
 | `413` | The request is over 64 KiB. |
 | `500` | The model is installed but could not load or run; `error` says what it reported. |
-| `503` | The model is not installed (`code` `model_not_installed`). `error` begins by saying where to install it: Install on its Models & features card, or its launcher in the lab folder with the arguments that choose the model: `tools\setup-kokoro.bat`, `tools\setup-phonon.bat`, `tools\setup-chatterbox.bat` (Chatterbox Turbo, or with `--original` Chatterbox 500M and Voice Conversion), `tools\setup-qwen.bat` with `--model` and the Qwen3-TTS model, `tools\setup-voxcpm.bat`, `tools\setup-breeze.bat` or `tools\setup-drama3.bat`. |
+| `503` | The model is not installed (`code` `model_not_installed`). `error` begins by saying where to install it: Install on its Models & features card, or its launcher in the lab folder with the arguments that choose the model: `tools\setup-kokoro.bat`, `tools\setup-phonon.bat`, `tools\setup-chatterbox.bat` (Chatterbox Turbo, or with `--original` Chatterbox 500M and Voice Conversion), `tools\setup-qwen.bat` with `--model` and the Qwen3-TTS model, `tools\setup-voxcpm.bat`, `tools\setup-breeze.bat`, `tools\setup-drama3.bat` or `tools\setup-zonos3.bat`. |
 | `504` | The engine did not answer in time. |
 | `409` | `save_voice_as` names a voice that already exists (`code` `already_exists`); or the model worker is busy and the request sent no `wait_seconds`, waited that long, or found 20 requests already waiting. Or, with `code` `gpu_busy`, the model would load on the graphics card while another app of Fel's Studio has it to itself (NPC Forge's One model at a time): refused at once, even with `wait_seconds`, and `holder` names that app, what it is doing and since when. |
 | `499` | The request was cancelled with `POST /api/queue/{request_id}/cancel`: while it waited, or while it ran. |
 
-Send no query string: `/api/speak?x=1` is a 404. Qwen, VoxCPM2 and Drama 3 refuse a field they do not take and name it in the 400. To keep what you generate as a Cast take, use [`POST /api/performance`](#post-api-performance).
+Send no query string: `/api/speak?x=1` is a 404. Qwen, VoxCPM2, Drama 3 and ZONOS3-Mini refuse a field they do not take and name it in the 400. To keep what you generate as a Cast take, use [`POST /api/performance`](#post-api-performance).
 
 <a id="post-api-stream"></a>
 
@@ -713,7 +720,7 @@ Speak a line as a Cast voice, and save it as a take unless asked not to.
 |---|---|
 | `400` | The identity is rejected or retired, has no usable recording, the text or direction is too long, the settings do not fit the engine, `voice` names a preset voice, or `idempotency_key` was used before with different inputs or for an edit of a take, or sent with `keep_take` false. |
 | `404` | The identity, the recording or the voice named does not exist. |
-| `503` | The model is not installed (`code` `model_not_installed`). `error` begins by saying where to install it: Install on its Models & features card, or its launcher in the lab folder with the arguments that choose the model: `tools\setup-kokoro.bat`, `tools\setup-phonon.bat`, `tools\setup-chatterbox.bat` (Chatterbox Turbo, or with `--original` Chatterbox 500M and Voice Conversion), `tools\setup-qwen.bat` with `--model` and the Qwen3-TTS model, `tools\setup-voxcpm.bat`, `tools\setup-breeze.bat` or `tools\setup-drama3.bat`. |
+| `503` | The model is not installed (`code` `model_not_installed`). `error` begins by saying where to install it: Install on its Models & features card, or its launcher in the lab folder with the arguments that choose the model: `tools\setup-kokoro.bat`, `tools\setup-phonon.bat`, `tools\setup-chatterbox.bat` (Chatterbox Turbo, or with `--original` Chatterbox 500M and Voice Conversion), `tools\setup-qwen.bat` with `--model` and the Qwen3-TTS model, `tools\setup-voxcpm.bat`, `tools\setup-breeze.bat`, `tools\setup-drama3.bat` or `tools\setup-zonos3.bat`. |
 | `504` | The engine did not answer in time. |
 | `409` | The model worker is busy and the request sent no `wait_seconds`, waited that long, or found 20 requests already waiting. Or, with `code` `gpu_busy`, the model would load on the graphics card while another app of Fel's Studio has it to itself (NPC Forge's One model at a time): refused at once, even with `wait_seconds`, and `holder` names that app, what it is doing and since when. |
 | `499` | The request was cancelled with `POST /api/queue/{request_id}/cancel`: while it waited, or while it ran. |
@@ -3544,6 +3551,7 @@ These serve the Lab's own pages. They can change at any time and are not part of
 | GET | `/voice_lab_studio.js` | A page script. |
 | GET | `/voice_lab_cast.js` | A page script. |
 | GET | `/voice_lab_scenes.js` | A page script. |
+| GET | `/voice_lab_zonos.js` | A page script. |
 | GET | `/voice_lab_books.js` | A page script. |
 | GET | `/voice_lab_projects.js` | A page script. |
 | GET | `/voice_lab_audio.js` | A page script. |

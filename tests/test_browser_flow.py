@@ -1409,8 +1409,9 @@ class ModelHelpPageTests(unittest.TestCase):
                 page.click("#modelFilterClone")
                 page.click('#modelFilterLanguages input[value="Spanish"]')
                 drama = "Fish Audio Drama 3 (35B MoE / Q4_K)"
-                page.wait_until(f"document.getElementById('modelFilterMatch').textContent === '1 model fits: {drama}.'")
-                self.assertEqual(page.evaluate(shown), [drama])
+                zonos = "ZONOS3-Mini 0.9B"
+                page.wait_until("document.getElementById('modelFilterMatch').textContent.startsWith('2 models fit: ')")
+                self.assertEqual(sorted(page.evaluate(shown)), [drama, zonos])
                 facts = page.evaluate("Array.from(document.querySelectorAll('#models .model-card')).find((card) => card.getClientRects()"
                                       ".length).querySelectorAll('.model-facts li').length")
                 self.assertEqual(facts, 5)

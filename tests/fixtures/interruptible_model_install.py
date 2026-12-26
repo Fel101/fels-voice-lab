@@ -114,13 +114,19 @@ def run(family):
             WORKERS=1,
             total_ram_gb=lambda: 64,
         )
-        extract = zipfile.ZipFile.extract
-
-        def unpack(archive, *args, **kwargs):
-            subprocess.run([sys.executable, "-c", CHILD, "unpack"], check=True)
-            return extract(archive, *args, **kwargs)
-
         patches["run_speech_check"] = check
+    elif family == "zonos3":
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, "w") as bundle:
+            bundle.writestr(zipfile.ZipInfo(module.PROGRAM), b"stand-in program")
+        runtime = item("speech.zip", archive.getvalue())
+        files["speech.zip"] = archive.getvalue()
+        patches.update(
+            RUNTIME_URL="http://fixture/speech.zip",
+            RUNTIME_SIZE=runtime["size"],
+            RUNTIME_SHA256=runtime["sha256"],
+            run_speech_check=check,
+        )
     else:
         patches.update(
             make_environment=partial(module.make_environment, runner=run_package),
@@ -129,7 +135,6 @@ def run(family):
             run_speech_check=check,
             write_receipt=save_receipt,
         )
-        extract = unpack = zipfile.ZipFile.extract
         if family in {"kokoro", "chatterbox"}:
             patches["requested_build"] = lambda _: (None, [])
         if family == "kokoro":
@@ -144,6 +149,15 @@ def run(family):
             patches["reference_problems"] = no_problems
         if family == "voxcpm":
             patches["load_source"] = lambda _: {"files": []}
+
+    # The archive's reader each installer of a program unpacks with, held at its first file.
+    reader = {"drama3": "extract", "zonos3": "read"}.get(family)
+    read_archive = getattr(zipfile.ZipFile, reader or "extract")
+
+    def unpack(archive, *args, **kwargs):
+        if reader:
+            subprocess.run([sys.executable, "-c", CHILD, "unpack"], check=True)
+        return read_archive(archive, *args, **kwargs)
 
     class Response(io.BytesIO):
         def __init__(self, data, start, end, ranged, download, partial):
@@ -189,6 +203,6 @@ def run(family):
         patch.multiple(base, **overrides),
         patch.multiple(module, create=True, **patches) if patches else patch.object(base, "HOST", "http://fixture"),
         patch.object(base.urllib.request, "urlopen", urlopen),
-        patch.object(zipfile.ZipFile, "extract", unpack),
+        patch.object(zipfile.ZipFile, reader or "extract", unpack),
     ):
         return module.main(sys.argv[1:])

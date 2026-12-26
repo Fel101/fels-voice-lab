@@ -1,6 +1,7 @@
 // Voice Lab startup: model controls, voice conversion and the workspace router.
 ['engine','mode'].forEach(function (id) { $(id).addEventListener('change', function () { refresh(); refreshLoadedQwenInfo(); }); });
 $('voxMode').addEventListener('change', refresh);
+Object.values(EnginePages).forEach(function (page) { page.start(); });
 ['speed','exag','cfg','cbMinP','cbTopK','cbTemperature','cbTopP','cbRepetition','cfgScale','maxTokens','temperature','topK','topP','repetitionPenalty','depthTemperature','depthTopK','depthTopP']
   .forEach(function (id) { $(id).addEventListener('input', updateValues); });
 ['qwenMaxTokens','qwenTemperature','qwenTopK','qwenTopP','qwenRepetition','phononTemperature','phononPace']

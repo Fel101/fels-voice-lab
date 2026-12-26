@@ -86,7 +86,7 @@ PAGE = _page("serve.html")
 PAGE_SCRIPTS = frozenset({"voice_lab_i18n.js", "voice_lab_queue.js", "voice_lab_studio.js", "voice_lab_cast.js", "voice_lab_take_edit.js", "voice_lab_scenes.js",
                           "voice_lab_books.js", "voice_lab_projects.js", "voice_lab_audio.js", "voice_lab_automation.js",
                           "voice_lab_cast_bindings.js", "voice_lab_generate.js", "voice_lab_system.js", "voice_lab_app.js",
-                          "voice_lab_drama.js"})
+                          "voice_lab_drama.js", "voice_lab_zonos.js"})
 # The folder that holds desktop.local.json, which tells the desktop app which library to open. The tests point it elsewhere.
 APP_ROOT = LAB
 COMPARE_PAGE = _page("compare.html")

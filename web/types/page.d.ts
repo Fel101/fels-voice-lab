@@ -4,6 +4,8 @@
 interface Window {
   /** voice_lab_queue.js: the line for the model worker, and the Model worker panel. */
   VoiceLabQueue: any;
+  /** voice_lab_zonos.js: the part of the page that belongs to one model, by its engine id. */
+  EnginePages?: Record<string, any>;
   /** voice_workflows.js: the cloning page's reference list and helpers. */
   VoiceLabWorkflows: any;
   /** voice_library.js: the saved-voices library. */

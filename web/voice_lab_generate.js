@@ -34,6 +34,8 @@ function bodyForRequest() {
     return {engine:engine, text:$('text').value, voice:$('phononVoice').value, seed:Number($('phononSeed').value),
       temperature:Number($('phononTemperature').value), duration_delta:Number($('phononPace').value)};
   }
+  var own = (globalThis.EnginePages || {})[engine];
+  if (own) { return own.body($('text').value); }
   if (engine === 'voxcpm2') {
     var voxMode = $('voxMode').value;
     body = {engine:engine, mode:voxMode, text:$('text').value, seed:Number($('voxSeed').value),
@@ -114,7 +116,7 @@ function generate() {
 }
 function requestSpeech() {
   var body = bodyForRequest();
-  if((body.engine==='orig'||body.engine==='turbo')&&body.clone&&!body.reference_path){$('err').textContent=LabText.t('studio.choose_a_voice_recording_or');return;}
+  if((body.engine==='orig'||body.engine==='turbo'||(globalThis.EnginePages||{})[body.engine])&&body.clone&&!body.reference_path){$('err').textContent=LabText.t('studio.choose_a_voice_recording_or');return;}
   var historyBody=VoiceLabWorkflows.freezeRequest(body);
   $('go').disabled = true; $('reroll').disabled = true; $('stopWaiting').hidden = false; $('err').textContent = '';
   var started = performance.now(), request = {controller:new AbortController(), stopped:false};

@@ -510,7 +510,8 @@ class StopInstallerTests(InstallerCase):
             family = Path(script).stem.removeprefix("install_")
             if key == "chatterbox-vc":
                 continue  # Same script and arguments as the original Chatterbox install.
-            middle = ("unpack", "unpacking") if family == "drama3" else ("pip", "packages")
+            native = family in {"drama3", "zonos3"}  # a program to unpack, and no Python packages
+            middle = ("unpack", "unpacking") if native else ("pip", "packages")
             for gate, phase in (("download", "downloading"), middle, ("check", "checking")):
                 with self.subTest(model=key, phase=phase):
                     root = self.root / f"{key}-{gate}"
@@ -572,6 +573,11 @@ class StopInstallerTests(InstallerCase):
                             receipt = json.loads((root / "out/drama3/installation.json").read_text("utf-8"))
                             self.assertIn("speech_check", receipt)
                             self.assertEqual(Path(receipt["model_path"]).read_bytes(), MODEL)
+                        elif native:
+                            receipt = json.loads((root / f"out/{family}/installation.json").read_text("utf-8"))
+                            self.assertIn("speech_check", receipt)
+                            self.assertTrue((root / receipt["runtime"]).is_file())
+                            self.assertEqual((root / "checkpoint/model.bin").read_bytes(), MODEL)
                         else:
                             self.assertTrue((root / "receipt").is_file())
                             self.assertEqual((root / "packages-completed").read_bytes(), b"done\n")
@@ -731,7 +737,8 @@ class CatalogTests(unittest.TestCase):
         expected = {"Phonon 31M English": ["phonon-31m-en"], "Kokoro 82M": ["kokoro"],
                     "Chatterbox Turbo 350M (cloning)": ["turbo"], "Chatterbox 500M and Voice Conversion": ["orig", "chatterbox-vc"],
                     "Qwen3-TTS (four models)": [key for key in names if key.startswith("qwen3-tts")],
-                    "VoxCPM2 2B": ["voxcpm2"], "Breeze TTS 2": ["breeze-tts-2"], "Drama 3 (35B, Q4)": ["drama-3"]}
+                    "VoxCPM2 2B": ["voxcpm2"], "Breeze TTS 2": ["breeze-tts-2"], "Drama 3 (35B, Q4)": ["drama-3"],
+                    "ZONOS3-Mini 0.9B (cloning)": ["zonos3-mini"]}
         self.assertEqual(set(rows), set(expected))
         self.assertEqual(sorted(key for keys in expected.values() for key in keys), sorted(ram_needs.DEFAULT_MIN_FREE_RAM_GB))
         for row, keys in expected.items():

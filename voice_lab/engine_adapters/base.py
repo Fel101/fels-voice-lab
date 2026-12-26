@@ -47,6 +47,8 @@ class Adapter:
     languages = None  # the languages a scene line may ask of it
     upstream_languages = None  # the languages its makers list, beyond those the Lab has checked (the language matrix)
     documented_languages = None  # the languages its documentation says were checked, beyond the scene picker's
+    # What cloning an English recording does to its other languages, when the Lab has also tried another one (the language matrix).
+    language_reference_note = None
     language_is_metadata = None  # why the language a line names never reaches its speech runtime (the language matrix)
     performance_defaults = None  # the settings a take uses where the line sets none
     control_ui = None  # each setting's label and bounds, for the Perform and scene forms

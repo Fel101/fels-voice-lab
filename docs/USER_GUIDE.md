@@ -85,7 +85,9 @@ navigation says what it is doing and what waits for it; see [One thing at a time
 1. Open **Voice cloning**, type a **Name for this voice** and choose a **Model** that clones.
    Press **Install** on a model's card in **Models & features** to add one.
    Chatterbox Turbo clones on an ordinary CPU (or run `tools\setup-chatterbox.bat`,
-   [setup](SETUP.md#chatterbox-turbo-on-the-cpu)); Chatterbox 500M and Drama 3,
+   [setup](SETUP.md#chatterbox-turbo-on-the-cpu)), and so does ZONOS3-Mini, which is
+   smaller, faster than real time and needs no transcript
+   ([setup](SETUP.md#zonos3-mini-on-the-cpu)). Chatterbox 500M and Drama 3,
    which needs 26 GB of free RAM, clone on the CPU too, and the Qwen3-TTS Base
    models, VoxCPM2 and Breeze TTS 2 on a graphics card, NVIDIA's or AMD's.
 2. Choose **Upload your voice — browse files**, **Record from the microphone**, or a saved
@@ -172,6 +174,11 @@ Saved voice recordings are grouped as **Saved character voices** or **Local reco
 designs**. The list shows each voice's preferred version: the approved one, or the newest
 when none is approved. **All recording versions** shows the others. This filter does not
 silently replace a recording you have already chosen.
+
+ZONOS3-Mini takes a voice recording and has sliders instead of an acting direction: **Slower to faster**, **Breathy to
+loud**, **Calm**, **Happy**, **Sad** and **Angry**. At 0 a slider leaves the voice as it is. Pace, Calm, Happy and Angry change
+the delivery most; a strong Happy or Angry also sounds less like the recording. Tick **Speak without a recording** to hear a
+voice the model makes up from the seed: another seed gives another voice. The same settings are under **Perform lines**.
 
 For Chatterbox, **Clone the chosen voice recording** switches between cloning the saved
 recording you chose and the model's default voice. It is no longer limited to the old
@@ -623,7 +630,7 @@ When the service uses a graphics card, each card has a **Runs on GPU | CPU** swi
 next load, and the card's state and test are then those of that device. A model installed with the CPU build of PyTorch runs
 on the CPU; switch it to GPU and its card offers **Install GPU build**, which replaces PyTorch in that model's environment with
 the GPU build for this computer's card, [NVIDIA's](SETUP.md#nvidia-graphics-cards) or [AMD's](SETUP.md#amd-radeon-cards). GPU
-is greyed out, with the reason under it, for Phonon and Drama 3 (they run on the CPU) and where the graphics card or its driver
+is greyed out, with the reason under it, for Phonon, ZONOS3-Mini and Drama 3 (they run on the CPU) and where the graphics card or its driver
 cannot run the model's GPU build. The Qwen3-TTS models, VoxCPM2 and Breeze TTS 2 run only on a graphics card, so their switch
 stays on GPU and CPU is greyed out instead; **Install** always gives them the GPU build for this computer's card. On a model
 that is not installed yet, the switch chooses which build **Install** puts in.
@@ -632,7 +639,7 @@ Every card says how much free RAM the Lab wants before it loads that model, and 
 this computer has and how much is free right now. The Lab refuses to load a model when less than that is free. A card turns
 red when the whole computer has less RAM than the model needs, or when less is free at the moment: close other programs, and
 then press **Test**. The figure is the Lab's own rule for loading. For Kokoro, Phonon and Chatterbox Turbo it comes from a
-measured peak with room to spare; for the others it is not a measurement of what the model uses. `runtime.local.json` can change it for one
+measured peak with room to spare, and for ZONOS3-Mini too; for the others it is not a measurement of what the model uses. `runtime.local.json` can change it for one
 computer ([hardware and state settings](SETUP.md#hardware-and-state-settings)).
 
 **Uninstall…** on an installed model's card deletes that model's files from the Lab's folder, to free the space. It first

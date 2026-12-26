@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.3.0 — 2026-12-26
+
+**From 1.2.0, press Update now** on **System & backups**, or run `update.bat` or the new Setup.exe. It keeps your library
+and models. [Every change in detail](docs/releases/1.3.0.md).
+
+### Added
+
+- **A new model: ZONOS3-Mini.** It clones a voice from a recording without asking for its words, on an ordinary processor,
+  faster than real time: about 0.4 s for a second of speech on an 8-core computer. It needs 4 GB of free RAM and no graphics
+  card, and downloads 1.2 GB. Press **Install** on its card in **Models & features**.
+- **Sliders for how it speaks:** slower to faster, breathy to loud, calm, happy, sad and angry, in **Model studio** and
+  **Perform lines**.
+- **It checks that it read the whole line.** The Lab follows the reading, has a part spoken again when words were left out,
+  and cuts off a sound the model sometimes adds after the last word.
+- **Ten languages to choose from.** It speaks clearest in the language of the recording, so choose a French recording
+  for French. The [language screen](docs/LANGUAGE_MATRIX.md) has a row for it.
+
+### Good to know
+
+- It is marked **Experimental**. It takes no written acting direction, and a strong Happy or Angry sounds less like the
+  recording.
+- The ready-made voices its makers publish are left out: they are recordings of real people, and nothing says they agreed.
+- Zyphra publishes no Windows program for it, so this project builds one from their source, on GitHub, with two small
+  changes that [native/zonos3](native/zonos3/README.md) explains.
+
+### For scripts and the other apps
+
+- `POST /api/speak` takes `zonos3-mini` with `reference_path`, `language`, `clone`, `pace`, `projection`, `calm`, `happy`,
+  `sad` and `angry`. Its Cast voices are in `GET /api/voices` like any other. Suite API 1 is unchanged.
+
 ## 1.2.0 — 2026-12-23
 
 **From 1.1.0, press Update now** on **System & backups**, or run `update.bat` or the new Setup.exe. It keeps your library

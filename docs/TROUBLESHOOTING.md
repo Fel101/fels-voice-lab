@@ -13,6 +13,7 @@ than the computer has in all, more with a browser full of tabs open.
 |---|---|---|---|---|---|---|
 | Phonon 31M English | 2 GB | Yes | Yes | Yes | 0.3 GB | `tools\setup-phonon.bat` |
 | Kokoro 82M | 3 GB | Yes | Yes | Yes | 1.7 GB | `tools\setup-kokoro.bat` |
+| ZONOS3-Mini 0.9B (cloning) | 4 GB | With nearly everything closed | Yes | Yes | 1.3 GB | `tools\setup-zonos3.bat` |
 | Chatterbox Turbo 350M (cloning) | 8 GB | No | With little else open | Yes | 5 GB | `tools\setup-chatterbox.bat` |
 | Chatterbox 500M and Voice Conversion | 10 GB | No | Only just | Yes | 3.2 GB, and Turbo's environment | `tools\setup-chatterbox.bat --original` |
 | Qwen3-TTS (four models) | 10 GB, and a graphics card | No | Only just | Yes | 5.3 GB, and 2.5 or 4.5 GB a model | `tools\setup-qwen.bat --model` (NVIDIA or AMD) |
@@ -27,8 +28,8 @@ The RAM numbers are the Lab's own rule, a measured peak with room to spare where
 [ram_needs.py](../voice_lab/ram_needs.py). Only one model is loaded at a time, so the largest one you use is what counts.
 
 How fast, measured on one computer on its CPU (an AMD Ryzen 7 PRO 8845HS mini PC): Phonon makes a second of speech in about
-0.2 s and Kokoro in about 0.3 s, so both are faster than real time. Chatterbox Turbo takes 2.5 to 3 s for each second of
-speech. A graphics card makes the PyTorch models much faster; see [graphics cards](#graphics-cards).
+0.2 s, Kokoro in about 0.3 s and ZONOS3-Mini in about 0.4 s, so all three are faster than real time. ZONOS3-Mini also takes a
+few seconds, once, to read a new voice recording. Chatterbox Turbo takes 2.5 to 3 s for each second of speech. A graphics card makes the PyTorch models much faster; see [graphics cards](#graphics-cards).
 
 To change a RAM need for your computer only, add it to `runtime.local.json` beside `serve.py`, for example
 `{"min_free_ram_gb": {"turbo": 6}}`. A lower number lets the model start when memory is short, and Windows may then slow down

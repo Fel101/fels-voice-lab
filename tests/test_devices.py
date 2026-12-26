@@ -148,7 +148,9 @@ class WorkerDeviceTests(unittest.TestCase):
         self.assertEqual(self.usable("kokoro", "cpu", broken), ("cpu", None))
         self.assertEqual(self.usable("phonon-31m-en", "cuda", broken), ("cuda", None))
         self.assertEqual(self.usable("drama-3", "cuda", broken), ("cuda", None))
-        self.assertEqual(worker_runtime.TORCH_ENGINE_IDS, worker_runtime.ENGINE_IDS - {"phonon-31m-en", "drama-3"})
+        self.assertEqual(
+            worker_runtime.TORCH_ENGINE_IDS, worker_runtime.ENGINE_IDS - {"phonon-31m-en", "drama-3", "zonos3-mini"}
+        )
 
     def test_a_cuda_build_with_no_code_for_the_card_runs_on_the_cpu_and_names_the_card(self):
         # Chatterbox's PyTorch 2.6 on an RTX 50 series card: available, but every kernel launch would fail.

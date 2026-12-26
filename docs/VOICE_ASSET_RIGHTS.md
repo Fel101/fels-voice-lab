@@ -60,6 +60,13 @@ and [VoxCPM2 checkpoint](https://huggingface.co/openbmb/VoxCPM2) identify their
 weight license as Apache-2.0. That does not clear an independently supplied
 reference recording or a recognizable person's identity.
 
+## ZONOS3-Mini's ready-made voices
+
+The `Zyphra/ZONOS3-Mini` repository has a folder of ready-made voices beside its model files. They are recordings of real
+people, one of them named as a television newsreader, and nothing in the repository says that those people agreed or what their
+voices may be used for. The Lab does not fetch them, does not offer them, and starts the program without any. The model itself
+is Apache-2.0 by its model card and clones only the recording you choose.
+
 ## Restrictions that follow generated voices
 
 Breeze's self-hosted weights and outputs have research/non-commercial terms.

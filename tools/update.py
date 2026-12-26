@@ -96,8 +96,8 @@ ENVIRONMENTS = {
 VOXCPM_SOURCE = "catalog/voxcpm2_source.json"
 # The models whose packages or files a release can change: (environment, the command that installs the model, as the Models
 # page names it (engine_checks.GUIDED_INSTALLERS), and the pinned lists of its files, its checkpoint's first). One environment
-# can hold several models. Chatterbox 500M and Voice Conversion share a checkpoint and a command. Drama 3 runs from .venv, and
-# its installer holds the pins of its files.
+# can hold several models. Chatterbox 500M and Voice Conversion share a checkpoint and a command. Drama 3 and ZONOS3-Mini run
+# from .venv, and their installers hold the pins of their programs (and of Drama's model).
 MODELS = {
     "Kokoro": (".venv-kokoro", "tools\\setup-kokoro.bat", ("catalog/kokoro_snapshot.json",)),
     "Phonon": (".venv-phonon", "tools\\setup-phonon.bat", ("catalog/phonon_snapshot.json",)),
@@ -130,6 +130,7 @@ MODELS = {
     "VoxCPM2": (".venv-voxcpm", "tools\\setup-voxcpm.bat", ("catalog/voxcpm2_snapshot.json", VOXCPM_SOURCE)),
     "Breeze TTS 2": (".venv-breeze", "tools\\setup-breeze.bat", ("catalog/breeze_tts2_snapshot.json",)),
     "Drama 3": (None, "tools\\setup-drama3.bat", ("tools/install_drama3.py",)),
+    "ZONOS3-Mini": (None, "tools\\setup-zonos3.bat", ("catalog/zonos3_snapshot.json", "tools/install_zonos3.py")),
 }
 # The model each name in MODELS is installed as on the Models page, so the page can give the advice an Install button.
 MODEL_ENGINES = {
@@ -144,6 +145,7 @@ MODEL_ENGINES = {
     "VoxCPM2": "voxcpm2",
     "Breeze TTS 2": "breeze-tts-2",
     "Drama 3": "drama-3",
+    "ZONOS3-Mini": "zonos3-mini",
 }
 DRAMA_RECEIPT = "out/drama3/installation.json"
 # A snapshot holds a model when one of these is in it, as the Models page judges (engine_checks.WEIGHT_SUFFIXES).
@@ -705,11 +707,41 @@ def drama3_receipt(root):
     return receipt if all(path.is_file() for path in paths) else None
 
 
+def zonos3_present(root):
+    """Whether ZONOS3-Mini is installed here: its receipt and the program and model files it names are in place."""
+    from tools import install_zonos3 as zonos
+
+    try:
+        receipt = zonos.read_receipt(root) or {}
+        names = [Path(item["path"]).name for item in zonos.manifest(root)["files"]]
+        paths = [Path(root) / receipt["runtime"], *(Path(root) / receipt["models"] / name for name in names)]
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    return all(path.is_file() for path in paths)
+
+
+def zonos3_changes(root):
+    """Whether tools\\setup-zonos3.bat would fetch anything now: its program or a model file is not the one this version pins."""
+    from tools import install_kokoro as base
+    from tools import install_zonos3 as zonos
+
+    files = zonos.manifest(root)
+    receipt = zonos.read_receipt(root) or {}
+    return (
+        receipt.get("revision") != files["revision"]
+        or receipt.get("runtime_archive_sha256") != zonos.RUNTIME_SHA256
+        or bool(base.pending_files(root, files, files["files"]))
+    )
+
+
 def model_present(root, name):
     """Whether a model is installed here: its environment is, and a weight file is in a snapshot of its checkpoint (or in
     Breeze's folder), as the Models page judges a snapshot. Any revision counts, since a release that pins a new one leaves the
-    old snapshot in place until the installer fetches the new. Drama 3 is installed when its receipt says so (drama3_receipt)."""
+    old snapshot in place until the installer fetches the new. Drama 3 and ZONOS3-Mini are installed when their receipts say so
+    (drama3_receipt, zonos3_present)."""
     environment, _, listings = MODELS[name]
+    if name == "ZONOS3-Mini":
+        return zonos3_present(root)
     if environment is None:
         return drama3_receipt(root) is not None
     if not (Path(root) / environment).is_dir():
@@ -832,7 +864,10 @@ def advice_items(root, changed):
     for name, (environment, command, listings) in MODELS.items():
         if name in reinstalled or not changed.intersection(listings) or not model_present(root, name):
             continue
-        if environment is None:
+        if name == "ZONOS3-Mini":
+            if zonos3_changes(root):
+                advice.append((f"{name}'s pinned files changed. Run {whole(command)} to fetch them.", [name], None))
+        elif environment is None:
             fetches, old = drama3_changes(root, drama3_receipt(root))
             unused = (
                 f" It then no longer uses {old}, which you can delete to free {old.stat().st_size / 1e9:.1f} GB." if old else ""
