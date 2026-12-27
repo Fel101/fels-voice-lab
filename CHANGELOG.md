@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **VoxCPM2 speaks eight languages in Scenes, Perform and Cast.** The language list offered English only, although the
+  [language screen](docs/LANGUAGE_MATRIX.md) had understood Spanish, French, German, Italian, Russian, Chinese and Arabic too.
+  Choose a voice that speaks the language of the line: a clone of an English recording turned French, and sometimes Italian,
+  into words nobody could follow.
+
+### For scripts and the other apps
+
+- `languages` in `GET /api/voices` names all eight for a VoxCPM2 Cast voice.
+
 ## 1.3.0 — 2026-12-26
 
 **From 1.2.0, press Update now** on **System & backups**, or run `update.bat` or the new Setup.exe. It keeps your library

@@ -45,7 +45,18 @@ class VoxCPM2(Adapter):
     takes_direction = True
     saves_designs = True
     design_speakers = ("voxcpm2",)  # it clones its own designs
-    # Its model card lists 30 languages; the scene picker allows only English.
+    # What the pickers offer: the languages the Lab's screen understood (docs/LANGUAGE_MATRIX.md). It reads the language from
+    # the text itself, so a line's language says what to expect of it and is not sent to the model.
+    languages = frozenset({"English", "Spanish", "French", "German", "Italian", "Russian", "Chinese", "Arabic"})
+    language_reference_note = (
+        "this screen has it design a voice, and a Cast voice is a clone. Tried apart from this screen on 26 December 2026, with "
+        "the larger faster-whisper small recognizer: with the bundled English recording it read both German, Spanish, Russian "
+        "and Arabic clips at 0.00 to 0.09 and both Chinese ones, one of them in traditional characters, but no French one and "
+        "only one of two Italian ones. "
+        "With a voice that speaks the language, two sentences and two seeds each, it read all 16 Spanish, French, Italian and "
+        "Arabic clips at 0.00 to 0.20. Use a voice that speaks the language of the line."
+    )
+    # Its model card lists 30.
     upstream_languages = (
         "Arabic",
         "Burmese",
