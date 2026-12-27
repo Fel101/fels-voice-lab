@@ -1019,7 +1019,14 @@
       ],
       "claims": {
         "scene_allowlist": [
-          "English"
+          "Arabic",
+          "Chinese",
+          "English",
+          "French",
+          "German",
+          "Italian",
+          "Russian",
+          "Spanish"
         ],
         "documented": [],
         "upstream": [

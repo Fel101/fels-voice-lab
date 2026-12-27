@@ -11,8 +11,10 @@ from unittest.mock import patch
 
 import numpy as np
 
+from voice_lab import engine_adapters, language_matrix
 from voice_lab.cast_store import DIRECTION_ENGINES
 from voice_lab.engine_checks import CHECK_TEXT, CHECK_VOICE
+from voice_lab.scene_store import SUPPORTED_LANGUAGES
 from voice_lab.voxcpm_worker import (MIN_GPU_GIB, RUN_ON_PATCHES_PER_TOKEN, RUN_ON_TRIES, VoxCPMWorker, _integer, _number,
                            check_gpu_memory, generate_until_it_ends, retry_seed, run_on_ratio, token_count)
 from voice_lab.worker_pool import EnginePool, read_catalog
@@ -78,6 +80,17 @@ class VoxCPMContractTests(unittest.TestCase):
                         "voxSeed", "voxCfg", "voxSteps", "inference_timesteps",
                         "save_voice_as", "voxDirection"):
             self.assertIn(control, page)
+
+
+class LanguageTests(unittest.TestCase):
+    def test_a_line_may_be_in_each_language_the_screen_understood_and_the_model_is_not_sent_it(self):
+        published = json.loads(language_matrix.EVIDENCE.read_text(encoding="utf-8"))
+        cells = next(row["cells"] for row in published["engines"] if row["engine"] == "voxcpm2")
+        understood = {language_matrix.COLUMN_LABEL[code] for code, cell in cells.items() if cell["status"] == "understood"}
+        self.assertEqual(SUPPORTED_LANGUAGES["voxcpm2"], understood)
+        self.assertIn("French", understood)
+        asked = engine_adapters.get("voxcpm2").performance_request({}, {}, {}, "", "French")
+        self.assertNotIn("language", asked)  # it reads the language from the text, and refuses a field it does not take
 
 
 class GpuMemoryTests(unittest.TestCase):

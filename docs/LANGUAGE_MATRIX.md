@@ -55,7 +55,7 @@ Key: `0.04 understood` means the median error rate is at most 0.20; `partial` is
   Scene picker: Chinese, English, French, German, Italian, Japanese, Korean, Portuguese, Russian, Spanish.
   Screened: English, Spanish, French, German, Italian, Portuguese, Russian, Chinese, Japanese, Korean.
 - **VoxCPM2 2B** — devices: cuda.
-  Scene picker: English.
+  Scene picker: Arabic, Chinese, English, French, German, Italian, Russian, Spanish.
   Upstream card: 30 languages.
   Screened: English, Spanish, French, German, Italian, Portuguese, Russian, Chinese, Japanese, Korean, Arabic.
   Not screened (18): Burmese, Danish, Dutch, Finnish, Greek, Hebrew, Indonesian, Khmer, Lao, Malay, Norwegian, Polish, Swahili, Swedish, Tagalog, Thai, Turkish, Vietnamese.
@@ -113,6 +113,7 @@ The app keeps these scene-picker entries and marks each one `(unscreened)` in ev
 ## Known confounds
 
 - Base checkpoints (1.7B and 0.6B) clone the bundled English reference voice for every language, so their cells measure cross-lingual cloning, not a native reference.
+- VoxCPM2 2B: this screen has it design a voice, and a Cast voice is a clone. Tried apart from this screen on 26 December 2026, with the larger faster-whisper small recognizer: with the bundled English recording it read both German, Spanish, Russian and Arabic clips at 0.00 to 0.09 and both Chinese ones, one of them in traditional characters, but no French one and only one of two Italian ones. With a voice that speaks the language, two sentences and two seeds each, it read all 16 Spanish, French, Italian and Arabic clips at 0.00 to 0.20. Use a voice that speaks the language of the line.
 - ZONOS3-Mini 0.9B: it clones the bundled English recording for every language here, and that recording decides much of the result. Tried apart from this screen on 25 December 2026, with the larger faster-whisper small recognizer, two sentences and three seeds: with a French recording it read 5 of 6 French clips without an error, with a Spanish one all 6 Spanish clips, and with a Hindi one a Hindi sentence at 0.00 to 0.11 and another at 0.38 to 0.62. Use a recording in the language it will speak.
 - CustomVoice uses one preset speaker, the first the checkpoint reports, for every language.
 - Japanese: the recognizer often writes katakana for kana and kanji words (マモナク for まもなく). The character metric counts that as errors, and several engines score the same clip the same way, which points at spelling rather than speech.

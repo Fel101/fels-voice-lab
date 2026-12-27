@@ -72,7 +72,8 @@ class ClaimTests(unittest.TestCase):
                             if label not in lm.COLUMN_OF_LABEL]
         self.assertEqual(len(drama_unscreened), 71)  # 83 Drama labels, of which 12 are screened here
         voxcpm = lm.claims("voxcpm2")
-        self.assertEqual(voxcpm["scene_allowlist"], ["English"])
+        self.assertEqual(voxcpm["scene_allowlist"],
+                         ["Arabic", "Chinese", "English", "French", "German", "Italian", "Russian", "Spanish"])
         self.assertEqual(len(voxcpm["upstream"]), 30)
 
     def test_kokoro_voice_follows_the_language_letter_and_prefers_the_app_default(self):
