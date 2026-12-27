@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.3.1 — 2026-12-26
+
+**From 1.3.0, press Update now** on **System & backups**, or run `update.bat` or the new Setup.exe. It keeps your library
+and models. [Every change in detail](docs/releases/1.3.1.md).
 
 ### Added
 
@@ -9,9 +12,13 @@
   Choose a voice that speaks the language of the line: a clone of an English recording turned French, and sometimes Italian,
   into words nobody could follow.
 
+### After updating
+
+No model needs installing again.
+
 ### For scripts and the other apps
 
-- `languages` in `GET /api/voices` names all eight for a VoxCPM2 Cast voice.
+- `languages` in `GET /api/voices` names all eight for a VoxCPM2 Cast voice. Nothing else changed.
 
 ## 1.3.0 — 2026-12-26
 
