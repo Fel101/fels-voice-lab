@@ -8,9 +8,10 @@ clone a recording you have permission to use, save the voice in your Cast, and t
 > [NPC Forge](https://github.com/Fel101/fels-npc-forge) makes characters for games, and [Altera](https://github.com/Fel101/fels-altera)
 > lets you talk with them. Each one also works on its own.
 
-**Start with Kokoro 82M** for ready-made voices, even without a graphics card. Kokoro, Chatterbox Turbo and the three
-Qwen3-TTS 1.7B models (VoiceDesign, Base and CustomVoice) are tested for every release. See the [model table](#models)
-for support levels and licence badges.
+**Start with Kokoro 82M** for ready-made voices, even without a graphics card. To **clone a voice without a graphics card**,
+add ZONOS3-Mini: it does not ask for the words of the recording, and speaks faster than real time on an 8-core processor. It
+is new and marked Experimental. Kokoro, Chatterbox Turbo and the three Qwen3-TTS 1.7B models (VoiceDesign, Base and
+CustomVoice) are tested for every release. See the [model table](#models) for support levels and licence badges.
 
 **Connect your apps.** Game makers can give NPC Forge characters a Cast voice, and Altera can use Cast voices for replies.
 Chat apps can use the [OpenAI-style speech route](docs/CONNECT.md#apps-that-use-openais-speech-api), and assistants like
@@ -28,10 +29,10 @@ On Windows 10 or 11, with nothing installed first (not even Python):
    warns about it: press **More info**, then **Run anyway**.
 2. Press **Next** until **Install**. It installs for you alone, with no administrator prompt and no internet, and opens the Lab
    when it is done. It took 70 seconds here.
-3. The Lab opens on **Home**, which says that no voice model is installed yet. Press **Install Kokoro 82M**, read what it will
+3. The Lab opens on **Home**, which says that no voice model is installed yet. Press **Kokoro for CPU**, read what it will
    do, and press **Install now**. It downloads 0.6 GB and took 5 minutes here, most of it unpacking Python packages. On a
-   computer with a graphics card, Kokoro's card is set to install its GPU build instead, 2.0 to 2.4 GB, which took 7 minutes
-   here; set it to **CPU** in **Models & features** first for the smaller one.
+   computer with a graphics card, **Kokoro for GPU** stands beside it: 2.0 to 2.4 GB, which took 7 minutes here. The one for
+   the CPU is enough to start with.
 4. When it finishes, **Model studio** opens, ready to speak, with a sentence in the box. Press **Generate**. The first sentence
    took 11 seconds here, most of it loading the model (26 seconds with the GPU build); after that a sentence takes about a
    second.
@@ -43,14 +44,14 @@ From starting Setup.exe to the first sentence took about 6½ minutes with the CP
 12 November 2026 on the development PC (an AMD mini PC with a Radeon AI PRO R9700, Windows 11), with nothing in pip's cache.
 A slower connection or disk takes longer.
 
-**An early release for Windows 10 and 11.** Python comes with the Lab: Setup.exe carries its own, and `setup.bat` downloads
-one for the Lab alone when the computer has none. It runs from source: Setup.exe or `setup.bat` sets up the core and the
-desktop window, the speech models install from the page or with `setup.bat`, and each model runs in a Python environment of
-its own. It was built and checked on one Windows machine with an AMD GPU, and every NVIDIA build the installers offer was
-checked on a laptop with a GeForce RTX 5070 Laptop GPU (8 GB). There are no Linux or macOS results. Original application code
-is MIT; borrowed code and optional models keep their own licenses. See [third-party terms](THIRD_PARTY_NOTICES.md).
-Several of the Lab's workspaces draw on the workflows of [VoiceStudio](https://github.com/debpalash/voicestudio) by Palash
-Debnath and its contributors.
+**For Windows 10 and 11.** Python comes with the Lab: Setup.exe carries its own, and `setup.bat` downloads one for the Lab
+alone when the computer has none. It runs from source: Setup.exe or `setup.bat` sets up the core and the desktop window, the
+speech models install from the page or with `setup.bat`, and each model runs apart from the others, in a Python environment
+or a program of its own. It was built and checked on one Windows machine with an AMD GPU, and every NVIDIA build the
+installers offer was checked on a laptop with a GeForce RTX 5070 Laptop GPU (8 GB). There are no Linux or macOS results.
+Original application code is MIT; borrowed code and optional models keep their own licenses. See
+[third-party terms](THIRD_PARTY_NOTICES.md). Several of the Lab's workspaces draw on the workflows of
+[VoiceStudio](https://github.com/debpalash/voicestudio) by Palash Debnath and its contributors.
 
 ## Hear it
 
@@ -67,8 +68,9 @@ models' pinned revisions, the seeds, and how close the Lab's voice match finds e
 
 ## A look at it
 
-The tour shows the real Voice Lab 1.0.0 page and service. Its voices were designed from written descriptions, so no
-person's recording was used or cloned. The screenshots below the tour use two Kokoro 82M presets for Mira and Tobin.
+The tour shows the real Voice Lab 1.0.0 page and service, so what came later, such as ZONOS3-Mini and automatic backups, is
+not in it. Its voices were designed from written descriptions, so no person's recording was used or cloned. The screenshots
+below the tour use two Kokoro 82M presets for Mira and Tobin.
 
 ### The whole path
 
@@ -138,7 +140,8 @@ or Fountain, becomes a scene once you give each speaker a voice.
 
 The export panel writes WAV, FLAC, Ogg, MP3 or AAC (M4A) line files, the raw scene mix, captions, a
 transcript and a manifest of checksums into `out/exports/`, and never overwrites an existing package.
-FFmpeg writes the files; the original Cast takes are copied byte for byte. **Verify** reads the
+A loudness target makes every line play equally loud, or gives the whole scene one gain, so that a whisper stays
+quieter than a shout. FFmpeg writes the files; the original Cast takes are copied byte for byte. **Verify** reads the
 package back and checks every hash, the captions, and each file's codec and length.
 
 ## What it does
@@ -146,22 +149,26 @@ package back and checks every hash, the captions, and each file's codec and leng
 - **Model studio:** fixed voices, supported voice blends, descriptions, cloning, presets, playable
   reference details and model-specific controls.
 - **Voice cloning:** browse for a recording or record one locally, listen, document its source and
-  allowed use, save it as a named Cast candidate and generate a test line.
-- **Cast and Perform:** voice cards with audio previews and model labels, a search box,
-  voice recordings that never change once saved, with transcripts and provenance, approvals, pronunciation, saved
-  performances, seed variants, take review with loudness and peak readings, and a take editor that
+  allowed use, save it as a named Cast candidate and generate a test line. ZONOS3-Mini and Chatterbox Turbo
+  clone on an ordinary processor; ZONOS3-Mini needs only the recording, not its words.
+- **Languages:** every voice model speaks English, and several speak eight to ten languages, among them VoxCPM2 and
+  ZONOS3-Mini. Each model's card lists its own, and the [language screen](docs/LANGUAGE_MATRIX.md) says which of them a
+  speech recognizer understood. For a cloned voice, use a recording in the language it will speak.
+- **Cast and Perform:** voice cards with audio previews and model labels, a search box, approvals and licence ratings
+  for one voice or several at once, voice recordings that never change once saved, with transcripts and provenance,
+  pronunciation, saved performances, seed variants, take review with loudness and peak readings, and a take editor that
   saves each edit as a new take.
 - **Scenes and batch:** script import from plain text and Fountain, line names, long lines split
   into parts, sequential jobs with pause, resume, cancel
-  and retry, stale-take protection, undo and redo, and previews.
+  and retry, stale-take protection, undo and redo, previews, and a Windows notification when a long batch ends.
 - **Home:** the five things you worked on last, and in an empty library the ways to start, with a sample scene to
   render.
 - **Stories and audiobooks:** narrate a text or Markdown file with one voice or several, and export chapter files and an
   audiobook with chapter marks.
 - **Subtitles and dubbing:** an SRT or WebVTT file becomes a timed scene. Attach a video, speed a line up to fit, and
   export the audio, the captions and an MP4.
-- **Projects and voice files:** find scenes, dubs and books, move a checked copy to another library, and share an
-  approved voice as a file.
+- **Projects and voice files:** find scenes, dubs and books, archive the finished ones, move a checked copy to another
+  library, and share an approved voice as a file.
 - **Automation:** recipes that repeat speaking, transcription, translation, mastering, conversion and dubbing
   ([automation](docs/AUTOMATION.md)). Nothing goes to an outside provider until you approve it.
 - **Speech recognition and audio tools:** transcripts and subtitles drafted on your computer, sound effects, and
@@ -174,7 +181,8 @@ package back and checks every hash, the captions, and each file's codec and leng
 - **System and backups:** the version, FFmpeg, free disk space and model states in one place, a
   report to paste into a bug report, folder sizes with a cleanup, and a one-file library backup that
   is read back and checked when it is written and restored into a new folder without touching the
-  library in use.
+  library in use. While it is open, the Lab can also make one by itself every day or week, on another drive if you
+  have one.
 - **Retire, or delete for good:** stop a voice, recording or take, and everything made from it, from being
   used again without deleting its audio, or delete it for good after a confirmation.
 - **Connect other apps:** an MCP server for Claude Code and other MCP apps, an OpenAI-style speech route, a documented
@@ -187,7 +195,8 @@ package back and checks every hash, the captions, and each file's codec and leng
 
 In **Models & features → Which model fits?**, filter by language, voice cloning, whether you need a graphics card, and
 whether the model is tested for every release. Each model card shows what the model needs, what its audio may be used for,
-and how to install and test it on your PC. See [capabilities and limits](MODEL_CAPABILITIES.md) and the
+and how to install and test it on your PC. Once a model has spoken there, the lists where you choose one also say how fast
+it is, such as "10 s of speech takes about 5 s". See [capabilities and limits](MODEL_CAPABILITIES.md) and the
 [language screen](docs/LANGUAGE_MATRIX.md) for the devices and languages tried.
 
 - **Supported** models are tested for every release on the Lab's test GPU and on the CPU where they run.
@@ -292,7 +301,7 @@ What is planned, and what anyone can pick up, is in the pinned
 | [Scene schema](docs/scenes/scene-schema-v1.md) | Scripts, stable IDs and selection rules |
 | [HTTP API](docs/API.md) | Calls for scripts and other programs: speak, speak as a Cast voice, the command-line tool, and [`openapi.json`](openapi.json) |
 | [Responsible use](docs/RESPONSIBLE_USE.md) | Recording/voice rights and output restrictions |
-| [Changelog](CHANGELOG.md) | What is in this release, and its known limits; [1.0.1 in detail](docs/releases/1.0.1.md) |
+| [Changelog](CHANGELOG.md) | What changed in each version, and its known limits; [every change in detail](docs/releases/) |
 
 ## Verify
 
