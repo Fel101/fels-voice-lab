@@ -101,7 +101,8 @@ navigation says what it is doing and what waits for it; see [One thing at a time
    more than 5 seconds. Use Cast to trim a longer recording before cloning.
 3. Play the source preview. Enter the **Exact words in the recording** as heard,
    **Where it comes from** and **Who may use it, and how**. Voice cloning needs the
-   words for every model except VoxCPM2, which can clone without them. Confirm that you own
+   words for every model except VoxCPM2, which can clone without them, and ZONOS3-Mini, which
+   never asks for them. Confirm that you own
    the recording or have permission to clone it. The checkbox records your decision;
    it does not establish rights by itself.
 4. Enter **New words to speak**. These are the new performance, not the words of the
