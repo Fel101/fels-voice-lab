@@ -82,6 +82,8 @@ George, Dora, Siwis and Alex. Qwen3-TTS VoiceDesign makes Orrin, an old ferryman
 speaks as him on the processor. Tess was designed the same way and is spoken by VoxCPM2, which also made Ash, the narrator. The
 waits for the models are left out, and small print says how long they were.
 
+https://github.com/user-attachments/assets/6ef3abfb-cbd3-4e12-ae23-94bd6dfba907
+
 **Home** plays every ready-made voice, also on a computer with no model yet. Choose one, type a line and press the button under
 it. Voices you have saved come first, and the strip at the top opens your newest scene, dub or book again.
 
