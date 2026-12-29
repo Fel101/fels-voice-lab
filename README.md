@@ -66,23 +66,23 @@ models' pinned revisions, the seeds, and how close the Lab's voice match finds e
 
 ## A look at it
 
-The tour shows the real Voice Lab 1.0.0 page and service, so what came later, such as ZONOS3-Mini and automatic backups, is
-not in it. Its voices were designed from written descriptions, so no person's recording was used or cloned. The screenshots
-below the tour use two Kokoro 82M presets for Mira and Tobin.
+The film shows the real page and service of Voice Lab, driven by a script. Every voice in it is synthetic: one of Kokoro's
+ready-made ones, or designed from a written description. No person was cloned. The screenshots below it use two Kokoro
+82M presets for Mira and Tobin.
 
 ### The whole path
 
-![The Voice Lab tour designs a voice from words, imports a clip from Voice Slate, checks licence badges, renders a scene and shows NPC Forge and Altera in Connected apps](docs/images/lab-tour.gif)
+![Voice Lab in a loop: ready-made voices play on Home, a typed line is spoken, a voice is described in words, and a five-line scene plays with the spoken line marked](docs/images/lab-tour.gif)
 
-Design a voice from words, bring a clip in from Voice Slate and check what the voices and takes may be used for.
-The tour follows two characters from their first audition through a finished scene. It also shows who is using the
-GPU and where NPC Forge and Altera connect.
+Hear the ready-made voices, type a line and have it spoken. Describe a voice of your own and keep it. Paste a script, give
+every speaker a voice and play the scene. Change a line, and only that one is spoken again.
 
-The three-minute video includes the auditions and the finished scene. Qwen3-TTS VoiceDesign creates Isla and Bram
-from written descriptions. VoxCPM2 speaks for Isla, Chatterbox Turbo speaks for Bram and a voice designed with
-VoxCPM2 narrates the tour as Ash. The page was driven by a script, and the waits for the models are sped up.
+The two-minute film has all of it with sound, and a glance at an audiobook and a dubbed clip. Kokoro 82M speaks for Heart,
+George, Dora, Siwis and Alex. Qwen3-TTS VoiceDesign makes Orrin, an old ferryman, from sixteen words, and ZONOS3-Mini then
+speaks as him on the processor. Tess was designed the same way and is spoken by VoxCPM2, which also made Ash, the narrator. The
+waits for the models are left out, and small print says how long they were.
 
-https://github.com/user-attachments/assets/d19c686c-b245-4db8-9b75-7c3523bb37ce
+https://github.com/user-attachments/assets/6ef3abfb-cbd3-4e12-ae23-94bd6dfba907
 
 **Home** plays every ready-made voice, also on a computer with no model yet. Choose one, type a line and press the button under
 it. Voices you have saved come first, and the strip at the top opens your newest scene, dub or book again.
