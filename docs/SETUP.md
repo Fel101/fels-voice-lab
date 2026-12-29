@@ -5,8 +5,9 @@
 Either of these ends with the Lab open and speaking. Neither needs Python, or anything else, installed first.
 
 - **Setup.exe.** Download `FelsVoiceLab-Setup-<version>.exe` from the newest release and run it (Windows SmartScreen asks
-  once: **More info**, then **Run anyway**). It opens the Lab when it is done. On **Home**, press **Kokoro for CPU**
-  in the note at the top, then **Install now**; when it finishes, **Model studio** opens: press **Generate**. The README's
+  once: **More info**, then **Run anyway**). It opens the Lab when it is done, on **Home**, where you can hear every ready-made
+  voice at once. For a line of your own, press **Set up Kokoro to speak it**, then **Install now**; when it finishes, press
+  **Speak it as** and the name of your voice on the same page. The README's
   [Quick start](../README.md#quick-start) gives the times this took, and [Setup.exe](#setupexe) says what
   it installs.
 - **The ZIP.** Extract the newest release's ZIP into a folder OneDrive does not sync, such as `C:\voice-lab`, and run
@@ -151,8 +152,8 @@ The studio can run the same installer for you. Until it has run, the Kokoro card
 computer cannot take it. **Install now** then runs the installer, and its window shows the end of its output. While it runs nothing else loads a model or speaks, and a page that is
 reloaded shows the progress again. **Stop** in its progress pauses it after the current package command, and running it
 again continues where it stopped. The whole output of each run is kept in `out\install`. When it ends the card reads *Installed,
-not tested*; press **Test**. A studio with no model installed says so at the top of **Home** and **Model studio**, with a button for
-each Kokoro build this computer can use and a link to that page, and its model picker marks the models that are not installed. Speaking before the install has run fails with an error that begins by
+not tested*; press **Test**. While no model is installed, **Home** (under the line to speak) and the top of **Model studio** have a
+button for each Kokoro build this computer can use and a link to that page, and the studio's model picker marks the models that are not installed. Speaking before the install has run fails with an error that begins by
 saying Kokoro is not installed and where to install it; once it has run, **Generate** reads the new voices by itself, so a studio
 page that was already open needs no reload.
 

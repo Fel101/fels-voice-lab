@@ -52,6 +52,11 @@ a change alters what one of them shows, close the Lab and run `.venv\Scripts\pyt
 Kokoro, Microsoft Edge or Google Chrome, and FFmpeg, works in a library of its own in a temporary folder, and writes the six
 pictures into `docs/images/`. Look at them before you commit them.
 
+The voices that Home plays before a model is installed are `web/voices`, made by `tools/make_voice_samples.py`: every preset
+voice of Kokoro says who it is, and the sample scene is rendered and built, all in a library of its own. When the sentences,
+the scene or Kokoro's pinned revision change, close the Lab and run
+`.venv\Scripts\python.exe tools/make_voice_samples.py` (about 3 minutes), then listen to what it wrote.
+
 The app icon comes from `assets/voice-lab.svg`, the Lab's design from the Fel's Studio icon family. To regenerate
 `assets/voice-lab.ico`, install `PySide6-Essentials` in a separate development environment and run
 `python tools/create_icon.py` from that environment. Commit the SVG and ICO together.

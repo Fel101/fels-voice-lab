@@ -7,8 +7,8 @@ The browser test (tests/test_browser_flow.py) keeps pictures too, but its models
 waveforms, lengths and loudness readings are not a real model's. This starts serve.py on a library of its own in a temporary
 folder, gives two characters one of Kokoro 82M's preset voices each (no person's recording is used or cloned), and drives the
 page in headless Microsoft Edge or Google Chrome with the browser test's driver: it performs a line, opens the take editor,
-looks at the Cast library, imports a short script as a scene, renders it, and exports it. It keeps a picture at each
-of those, under the names the README uses.
+looks at the Cast library, imports a short script as a scene, renders it, exports it, and has a ready-made voice speak a
+line on Home. It keeps a picture at each of those, under the names the README uses.
 
 Needs Kokoro installed, a Chromium-family browser (VOICE_LAB_BROWSER names one) and FFmpeg for the export picture. Close the
 Lab first: this starts a service of its own, and two would load models side by side. The temporary library is removed at the
@@ -43,6 +43,8 @@ PICTURES = ("perform", "take-editor", "cast-library", "scene", "export", "home")
 # Two characters and their Kokoro voices, and the line Perform speaks.
 CHARACTERS = (("Mira", "Mira, warm", "af_heart"), ("Tobin", "Tobin, dry", "bm_george"))
 LINE = "I kept the porch light on. I hoped you'd find your way back."
+# The ready-made voice Home speaks a line with, and the line.
+HOME_VOICE, HOME_LINE = "bf_emma", "The kettle's on. Sit down, and tell me where you've been."
 # The scene, as a plain-text script (script_import.py reads NAME: line).
 SCRIPT = """MIRA: I kept the porch light on. I hoped you'd find your way back.
 TOBIN: The road was longer than I said it would be.
@@ -193,8 +195,8 @@ def pictures(page, service, voices):
         },
     )["scene"]
     page.show("home")
-    page.wait_until("document.querySelector('#homeRecent a')?.textContent === 'The porch light'")
-    page.click("#homeRecent a")
+    page.wait_until("document.getElementById('homeNewest').textContent === 'The porch light'")
+    page.click("#homeOpenNewest")
     page.wait_until(
         f"[...document.getElementById('sceneSelect').options].some((o) => o.value === {json.dumps(scene['scene_id'])})"
     )
@@ -210,7 +212,7 @@ def pictures(page, service, voices):
     page.click("#scenePreview")
     page.wait_until("document.getElementById('scenePreviewPlayer').getAttribute('src')", timeout=120)
     page.click('button[aria-label="Line 1 details"]')
-    picture(page, "scene", "label:has(#sceneName)", to="#scenePreviewPlayer")
+    picture(page, "scene", "#scenePlayRow", to="#scenePreviewPlayer")
 
     # The export package, written and verified.
     page.evaluate("document.getElementById('sceneExport').open = true")
@@ -221,9 +223,18 @@ def pictures(page, service, voices):
     page.click("#exportVerify")
     page.wait_until("document.getElementById('exportStatus').textContent.startsWith('Verification passed')", timeout=180)
     picture(page, "export", "#sceneExport")
+
+    # Home: the scene to continue, the two saved voices before the ready-made ones, and a line one of those has spoken.
     page.show("home")
-    page.wait_until("!document.getElementById('homeRecent').hidden")
-    picture(page, "home", "#home")
+    tile = f'#homeVoices [data-voice="{HOME_VOICE}"]'
+    page.wait_until(f"!document.getElementById('homeContinue').hidden && !!document.querySelector({json.dumps(tile)})")
+    page.evaluate("HTMLMediaElement.prototype.play = async function () {}")  # a picture needs no sound, and no tile lit up
+    page.click(tile)
+    page.set_value("#homeLine", HOME_LINE)
+    page.wait_until("!document.getElementById('homeSpeak').hidden && !document.getElementById('homeSpeak').disabled")
+    page.click("#homeSpeak")
+    page.wait_until("!document.getElementById('homePlayer').hidden", timeout=SPEAK_SECONDS)
+    picture(page, "home", "#home", to="#homeScene")
     if page.problems:
         raise AssertionError("The page reported errors: " + "; ".join(map(str, page.problems)))
 

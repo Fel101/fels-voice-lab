@@ -131,8 +131,11 @@ bundle an arbitrary FFmpeg executable with this project; its obligations depend 
 | ZONOS3-Mini | [Apache-2.0 model card](https://huggingface.co/Zyphra/ZONOS3-Mini). The repository also has ready-made voices, recordings of real people with nothing that says they agreed; the installer does not fetch them. |
 
 Weights, native runtimes, recordings and training data are not part of this
-repository. The one generated sample, `docs/demo/kokoro-demo.mp3`, was spoken by Kokoro 82M in its own
-preset voices (Apache-2.0); `docs/demo/kokoro-demo.json` records how it was made. The Drama installer obtains the pinned
+repository. The generated samples were spoken by Kokoro 82M in its own preset voices (Apache-2.0):
+`docs/demo/kokoro-demo.mp3`, which `docs/demo/kokoro-demo.json` describes, and the 42 files of `web/voices`, which
+`web/voices/samples.json` lists and [the voice asset rights](docs/VOICE_ASSET_RIGHTS.md#the-samples-on-home) explain. Kokoro's
+French voice comes from [The SIWIS French Speech Synthesis Database](https://doi.org/10.7488/ds/1705) (Yamagishi, Honnet, Garner
+and Lazaridis, University of Edinburgh, 2017, CC BY 4.0). The Drama installer obtains the pinned
 third-party runtime, model and their notices separately after explicit invocation, and
 the Kokoro installer does the same for the pinned Kokoro checkpoint, its model card and its voices, the Phonon installer
 for the pinned Phonon model and the 37 preset voices with their catalog, the Chatterbox installer for the pinned

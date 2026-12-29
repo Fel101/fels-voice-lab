@@ -1,6 +1,6 @@
 # Voice presets, references and redistribution
 
-Reviewed 21 October 2026, with Phonon added on 30 October 2026. This distinguishes the application's MIT source code
+Reviewed 21 October 2026, with Phonon added on 30 October 2026 and the samples on Home on 29 December 2026. This distinguishes the application's MIT source code
 from the model files and audio used with it. A voice appearing in a local picker
 does not mean it is cleared for a public download or a commercial project.
 
@@ -26,9 +26,26 @@ unrestricted license or establish exclusive ownership. Kokoro does not turn a
 WAV upload into a new native `.pt` preset. New recorded or designed voices belong
 in the reference library and are used by a model that supports cloning.
 
-This repository contains no model weights and no voice audio. Keeping names and
-integration code in it is different from bundling a model pack or an audio
-demonstration.
+This repository contains no model weights and no recording of a person. Keeping names and
+integration code in it is different from bundling a model pack.
+
+## The samples on Home
+
+The voices that Home, Model studio and the Cast library's editor play before a model is installed are 42 MP3 files in
+`web/voices`: each of Kokoro's 41 preset voices saying who it is, and the sample scene. They are synthetic speech, not
+recordings of people. The Lab made them itself with `tools/make_voice_samples.py`, from Kokoro 82M at its pinned revision
+(Apache-2.0). `web/voices/samples.json` lists the words, the voice, the length and the checksum of each. Every file says in its
+comment tag that it is AI-generated speech.
+
+Kokoro's makers name two CC BY recordings among the data it was trained on. The French voice, `ff_siwis`, comes from the first:
+
+- [The SIWIS French Speech Synthesis Database](https://doi.org/10.7488/ds/1705) by Junichi Yamagishi, Pierre-Edouard Honnet,
+  Philip Garner and Alexandros Lazaridis, University of Edinburgh, 2017,
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- [Koniwa](https://github.com/koniwa/koniwa) `tnc`, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). It is Japanese, and
+  no sample here speaks Japanese.
+
+You may pass the files on. Keep saying that they are synthetic, and do not present them as a person's voice.
 
 ## Phonon's preset voices
 

@@ -79,8 +79,8 @@ a model worker           engine_worker.py in that model's own environment: .venv
 
 ## The page
 
-`serve.html` loads eleven classic scripts in order (`voice_lab_queue.js` first, `voice_lab_app.js` last) that share one global
-scope, plus the Drama studio as a module. The first line of each script says what it owns. The Node tests run a script in a
+`serve.html` loads its classic scripts in order (`voice_lab_queue.js` first, `voice_lab_app.js` last), and they share one global
+scope; the Drama studio is a module. The first line of each script says what it owns. The Node tests run a script in a
 `vm` context with a stand-in page, and `tests/page_source.cjs` gives them the whole page as one text. `theme.js` sets the
 appearance before the page paints. `ui_preferences.py` saves the page language, and
 `ui_localization.py` renders static page words from `web/locales/` before the first paint.
@@ -94,6 +94,7 @@ appearance before the page paints. `ui_preferences.py` saves the page language, 
 | How much free RAM does it need? | [ram_needs.py](../voice_lab/ram_needs.py) (and `min_free_ram_gb` in `runtime.local.json`) |
 | What may its output be used for? | [output_license.py](../voice_lab/output_license.py) |
 | What does a performance's setting accept? | [performance_settings.py](../voice_lab/performance_settings.py) |
+| Which voices can be heard before a model is installed? | [voice_samples.py](../voice_lab/voice_samples.py) (`web/voices`, made by [tools/make_voice_samples.py](../tools/make_voice_samples.py)) and `web/voice_lab_home.js` |
 | What label does a clip carry inside its file? | [synthetic_label.py](../voice_lab/synthetic_label.py) |
 | What does the copied report say? | [system_report.py](../voice_lab/system_report.py) and [hardware.py](../voice_lab/hardware.py) |
 | Which NVIDIA build runs on this card? | `card_problems` in each installer, from [hardware.py](../voice_lab/hardware.py)'s `nvidia_cards`; `worker_runtime.usable_device` at run time |
