@@ -399,7 +399,7 @@
     "scenes.create_the_scene": "Create the scene",
     "scenes.export_json": "Export JSON",
     "scenes.export_csv": "Export CSV",
-    "scenes.edit_the_script_below_save": "Edit the script below, save it, then render your takes. Use Perform lines to choose a character and voice for a new scene. The scene as JSON includes each line’s voice and model settings.",
+    "scenes.edit_the_script_below_save": "Edit the script below, then press Play the scene to hear all of it, or render single lines and choose among their takes. Use Perform lines to choose a character and voice for a new scene. The scene as JSON includes each line’s voice and model settings.",
     "scenes.keyboard_ctrl_z_undo_ctrl": "Keyboard: Ctrl+Z undo · Ctrl+Y or Ctrl+Shift+Z redo · Ctrl+S save · Alt+↑ or Alt+↓ moves the line you are in. In a text box, Ctrl+Z is that box's own undo.",
     "scenes.tick_all_shown": "Tick all shown",
     "scenes.render_ticked_0": "Render ticked (0)",
@@ -541,7 +541,7 @@
     "studio.speed": "Speed",
     "studio.show_how_kokoro_will_say": "Show how Kokoro will say it",
     "studio.read_the_installed_voices_again": "Read the installed voices again",
-    "studio.kokoro_presets_are_from_hexgrad": "Kokoro presets are from hexgrad/Kokoro-82M under Apache 2.0. Model downloads and your local recordings are not part of this application. Use Generate to audition a preset or blend.",
+    "studio.kokoro_presets_are_from_hexgrad": "Kokoro presets are from hexgrad/Kokoro-82M under Apache 2.0. Model downloads and your local recordings are not part of this application. Hear plays the sample of a voice; Generate speaks your own words, or a blend.",
     "studio.phonon_31m_english": "Phonon 31M English",
     "studio.voice": "Voice",
     "studio.seed": "Seed",
@@ -1403,7 +1403,7 @@
     "scenes.revision_ordered_lines_sha_256": "{name} / revision {revision} / {lines} ordered lines / SHA-256 {checksum}",
     "scenes.this_section_starts_at_in": "This section starts at {timestamp} in the original video.",
     "scenes.r": "{name} / r{revision}",
-    "scenes.this_is_the_sample_scene": "This is the sample scene, made by the Lab with two of Kokoro’s preset voices. To hear it: press Render all, and when the batch has finished, Use the newest take where none is chosen, then Build the scene from the chosen takes.",
+    "scenes.this_is_the_sample_scene": "This is the sample scene, made by the Lab with two of Kokoro’s preset voices. Press Play the scene: the Lab makes the nine lines, puts them together and plays them. The buttons above the lines do the same one step at a time.",
     "scenes.no_scene_yet_open_the": "No scene yet. Open the sample scene: two characters with Kokoro’s preset voices and nine lines, ready to render. One button removes it again.",
     "scenes.discard_unsaved_scene_edits_and": "Discard unsaved scene edits and open the sample scene?",
     "scenes.opening_the_sample_scene": "Opening the sample scene…",
@@ -2433,6 +2433,12 @@
       "one": "{count} recording version",
       "other": "{count} recording versions"
     },
-    "home.clip_is_in_recent": "The line in {name}'s voice is ready in Recent clips."
+    "home.clip_is_in_recent": "The line in {name}'s voice is ready in Recent clips.",
+    "scenes.makes_the_missing_lines_then": "Makes the lines that have no take yet, then plays the whole scene.",
+    "scenes.the_script_changed_meanwhile": "The script changed while its lines were being made. Press Play the scene again to hear it as it is now.",
+    "scenes.lines_could_not_be_made": {
+      "one": "{count} line could not be made, so the scene cannot be played yet. The reason is in its row. Play the scene tries it again.",
+      "other": "{count} lines could not be made, so the scene cannot be played yet. The reason is in each row. Play the scene tries them again."
+    }
   }
 }

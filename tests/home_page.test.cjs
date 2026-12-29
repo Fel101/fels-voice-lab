@@ -106,6 +106,15 @@ test('four voices of its own have a view to themselves, which the person can lea
   assert.equal(c.homeFilter([]), 'picks', 'the last of them is gone');
 });
 
+test('the first voice that can speak is chosen before anyone presses one', () => {
+  const { context: c } = page({ speakers: [speaker(1, { ready: false }), speaker(2)] });
+  const chosen = (voices) => c.firstToSpeak(voices).name;
+  assert.equal(chosen(c.ownVoices()), 'Mira 2');
+  c.homePage.speakers = [speaker(1, { ready: false })];
+  assert.equal(chosen(c.shownVoices('picks', c.ownVoices())), 'Heart');
+  assert.equal(chosen(c.ownVoices()), 'Mira 1', 'when none can, the first says what it needs');
+});
+
 test('a page in Spanish begins with the Spanish voices', () => {
   const { context: c } = page({ language: 'es' });
   assert.deepEqual(

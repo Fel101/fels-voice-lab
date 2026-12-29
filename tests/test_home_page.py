@@ -179,9 +179,13 @@ class HomePageTests(unittest.TestCase):
                 voice["id"], "clip.wav", wav_bytes(6.0), transcript="The gate is open.", origin="My own", allowed_use="Any"
             )
             self.server.cast.update_identity(voice["id"], {"status": "approved", "reference_version_id": recording["id"]})
+        preset = self.server.cast.create_identity(
+            self.server.cast.create_character("Emil", "")["id"], MODEL, "George", {"voice": "bm_george"}
+        )
+        self.server.cast.update_identity(preset["id"], {"status": "approved"})
         page = self.page
         page.open(self.server.base + "/")
-        page.wait_until("document.querySelectorAll('#homeVoices .voice-tile').length === 4")
+        page.wait_until("document.querySelectorAll('#homeVoices .voice-tile').length === 5")
         self.assertEqual(page.evaluate("document.querySelector('[data-filter=own]').getAttribute('aria-pressed')"), "true")
         self.assertEqual(
             page.evaluate(
@@ -189,11 +193,13 @@ class HomePageTests(unittest.TestCase):
             ),
             ["Ada", "Innkeeper · VoxCPM2 2B"],
         )
-        page.wait_until("$('homeWhyNot').textContent.startsWith('VoxCPM2 2B is not installed')")
-        self.assertTrue(page.evaluate("$('homeSpeak').disabled && $('firstRun').hidden"))
-        page.wait_until("VoiceLabLibrary.voices().length === 4 && Object.keys(homePage.bars).length === 4")
+        self.assertEqual(self.text("homeChosenName"), "Emil", "the one whose model is there is chosen first")
+        page.wait_until("!$('homeSpeak').disabled")
+        page.wait_until("VoiceLabLibrary.voices().length === 5 && Object.keys(homePage.bars).length === 4")
         self.press("#homeVoices .voice-tile")
         page.wait_until("samplePlayer.audio.currentTime > 0")
+        self.assertTrue(self.text("homeWhyNot").startswith("VoxCPM2 2B is not installed"))
+        self.assertTrue(page.evaluate("$('homeSpeak').disabled && $('firstRun').hidden"))
         self.press('[data-filter="picks"]')
         page.wait_until(DRAWN)
         self.assertEqual(page.evaluate("document.activeElement.dataset.filter"), "picks", "the keyboard stays where it was")

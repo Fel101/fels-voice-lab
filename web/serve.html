@@ -16,7 +16,7 @@ h1 { font-size:1.5rem; margin:0 0 4px; } h2 { font-size:1.08rem; margin:0 0 10px
 .field.compact { flex:0 1 auto; min-width:150px; }
 textarea { width:100%; min-height:76px; box-sizing:border-box; font:inherit; padding:10px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--fg); }
 textarea#text { min-height:110px; }
-select,button,input { font:inherit; } select,input[type=text],input[type=search],input[type=number] { max-width:100%; padding:6px 9px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--fg); }
+select,button,input { font:inherit; } select,input:not([type]),input[type=text],input[type=search],input[type=number],input[type=url],input[type=password] { max-width:100%; padding:6px 9px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--fg); }
 input[type=range] { width:min(250px,55vw); max-width:100%; } button { padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--fg); cursor:pointer; }
 button.go { background:var(--accent); color:#fff; border-color:var(--accent); font-weight:600; }
 button:disabled { opacity:.5; cursor:wait; } a { color:var(--accent); }
@@ -163,6 +163,7 @@ button > .mark { width:13px; height:13px; margin-right:8px; vertical-align:-1px;
 .home-lines { position:relative; display:grid; align-content:start; gap:3px; height:172px; margin:0; padding:0; overflow:auto; scrollbar-width:none; list-style:none; mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent); }
 .home-lines li { display:grid; grid-template-columns:62px minmax(0,1fr); gap:12px; padding:5px 10px; border-radius:8px; color:var(--muted); font-size:.95rem; line-height:1.4; }
 .home-lines .who { padding-top:.25em; font-size:.7rem; font-weight:700; letter-spacing:.09em; }
+#voiceHear, #fixedVoiceHear { justify-self:start; }
 .home-lines li.now { background:var(--soft); color:var(--fg); } .home-lines li.now .who { color:var(--accent); }
 .home-two { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
 @media(max-width:1120px){.speak-area{grid-template-columns:minmax(0,1fr) 330px;gap:18px}}
@@ -179,7 +180,7 @@ button > .mark { width:13px; height:13px; margin-right:8px; vertical-align:-1px;
 .field { min-width:0; gap:7px; }
 .field.compact { min-width:140px; max-width:100%; }
 .cast-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin:18px 0; }
-input[type=text],input[type=search],input[type=number],select,textarea { padding:10px 12px; background:var(--bg); }
+input:not([type]),input[type=text],input[type=search],input[type=number],input[type=url],input[type=password],select,textarea { padding:10px 12px; background:var(--bg); }
 input[type=file] { width:100%; font-size:.85rem; }
 button { padding:9px 14px; min-height:40px; font-size:.9rem; }
 button.go { background:var(--accent); color:var(--bg); }
@@ -209,7 +210,7 @@ pre { white-space:pre-wrap; }
 .scene-table th { text-align:left; font-size:.82rem; font-weight:600; color:var(--muted); padding:4px 6px; border-bottom:1px solid var(--line); white-space:nowrap; }
 .scene-table td { padding:4px 6px; vertical-align:middle; border-bottom:1px solid var(--line); }
 .scene-col-tick { width:1.6rem; } .scene-col-number { width:2.4rem; } .scene-col-character { width:6.5rem; } .scene-col-voice { width:11rem; }
-.scene-col-status { width:8rem; } .scene-col-actions { width:11.2rem; }
+.scene-col-status { width:8rem; } .scene-col-actions { width:11.2rem; } :lang(es) .scene-col-actions { width:14.2rem; }
 .scene-table .scene-number { color:var(--muted); text-align:right; }
 .scene-table .scene-character, .scene-table .scene-text, .scene-table .scene-voice { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .scene-table .scene-voice { font-size:.82rem; }
@@ -220,6 +221,7 @@ pre { white-space:pre-wrap; }
 @container (max-width:640px) { .scene-col-character, .scene-table .scene-character { display:none; } }
 .scene-line[data-status="failed"] .scene-status-word, .scene-line[data-status="out_of_date"] .scene-status-word { color:var(--err); }
 .scene-line[data-status="done"] .scene-status-word { color:var(--accent); }
+.scene-line.now .scene-row { background:var(--soft); outline:2px solid transparent; outline-offset:-2px; }
 .scene-table .scene-actions { white-space:nowrap; } .scene-actions button + button { margin-left:4px; }
 .scene-detail > td { background:var(--bg); padding:14px 16px 18px; }
 .scene-detail h3 { margin:0 0 6px; font-size:1rem; }
@@ -605,6 +607,7 @@ fieldset.workflow-controls { border:0; padding:0; margin:0; min-width:0; }
     <p class="meta" id="sceneScriptReport"></p>
   </details>
   <div id="sceneWork" hidden>
+  <div class="row" id="scenePlayRow" hidden><button class="go" type="button" id="scenePlay">{{ui:home.play_the_scene}}</button><span class="meta">{{ui:scenes.makes_the_missing_lines_then}}</span></div>
   <p class="meta" id="sceneTimelineNote" hidden></p>
   <div class="cast-actions"><a id="sceneExportJson" href="#" hidden>{{ui:scenes.export_json}}</a><a id="sceneExportCsv" href="#" hidden>{{ui:scenes.export_csv}}</a></div>
   <div class="workflow-note meta">{{ui:scenes.edit_the_script_below_save}}</div>
@@ -612,7 +615,7 @@ fieldset.workflow-controls { border:0; padding:0; margin:0; min-width:0; }
   <label class="field">{{ui:scenes.scene_name}}<input id="sceneName" type="text" maxlength="120" disabled></label>
   <div id="sceneTableTools" hidden>
     <div class="row"><label><input type="checkbox" id="sceneTickAll"> {{ui:scenes.tick_all_shown}}</label>
-      <button type="button" id="sceneRenderTicked" disabled>{{ui:scenes.render_ticked_0}}</button><button class="go" type="button" id="sceneStart">{{ui:scenes.render_all}}</button>
+      <button type="button" id="sceneRenderTicked" disabled>{{ui:scenes.render_ticked_0}}</button><button type="button" id="sceneStart">{{ui:scenes.render_all}}</button>
       <button type="button" id="sceneRenderMissing">{{ui:scenes.render_what_is_missing_or}}</button><button type="button" id="sceneChooseNewest">{{ui:scenes.use_the_newest_take_where}}</button></div>
     <div class="row"><label class="field compact">{{ui:scenes.character}}<select id="sceneFilterCharacter"><option value="">{{ui:scenes.everyone}}</option></select></label>
       <label class="field compact">{{ui:scenes.status}}<select id="sceneFilterStatus"><option value="">{{ui:scenes.any_status}}</option></select></label>

@@ -399,7 +399,7 @@
     "scenes.create_the_scene": "Crear la escena",
     "scenes.export_json": "Exportar JSON",
     "scenes.export_csv": "Exportar CSV",
-    "scenes.edit_the_script_below_save": "Editar el guion de abajo, guardar y luego renderizar tus tomas. Usa Interpretar líneas para elegir un personaje y una voz para una nueva escena. La escena como JSON incluye la voz y los ajustes de modelo de cada línea.",
+    "scenes.edit_the_script_below_save": "Edita el guion de abajo y pulsa Reproducir la escena para escucharlo entero, o renderiza líneas sueltas y elige entre sus tomas. Usa Interpretar líneas para elegir un personaje y una voz para una nueva escena. La escena como JSON incluye la voz y los ajustes de modelo de cada línea.",
     "scenes.keyboard_ctrl_z_undo_ctrl": "Teclado: Ctrl+Z deshacer · Ctrl+Y o Ctrl+Shift+Z volver · Ctrl+S guardar · Alt+↑ o Alt+↓ mueve la línea en la que estás. En un cuadro de texto, Ctrl+Z es el propio undo de ese cuadro.",
     "scenes.tick_all_shown": "Marca todo lo mostrado",
     "scenes.render_ticked_0": "Renderizar marcado (0)",
@@ -541,7 +541,7 @@
     "studio.speed": "Velocidad",
     "studio.show_how_kokoro_will_say": "Muestra cómo dirá Kokoro",
     "studio.read_the_installed_voices_again": "Leer las voces instaladas de nuevo",
-    "studio.kokoro_presets_are_from_hexgrad": "Presets de Kokoro provienen de hexgrad/Kokoro-82M bajo Apache 2.0. Los descargas de Model y tus grabaciones locales no forman parte de esta aplicación. Usa Generate para auditar un preset o mezclarlos.",
+    "studio.kokoro_presets_are_from_hexgrad": "Las voces predefinidas de Kokoro son de hexgrad/Kokoro-82M, con licencia Apache 2.0. Las descargas de modelos y tus grabaciones locales no forman parte de esta aplicación. Escuchar reproduce la muestra de una voz; Generar dice tus propias palabras o una mezcla.",
     "studio.phonon_31m_english": "Phonon 31M English",
     "studio.voice": "Voz",
     "studio.seed": "Semilla",
@@ -1403,7 +1403,7 @@
     "scenes.revision_ordered_lines_sha_256": "{name} / revisión {revision} / {lines} líneas ordenadas / SHA-256 {checksum}",
     "scenes.this_section_starts_at_in": "Esta sección comienza en {timestamp} en el video original.",
     "scenes.r": "{name} / rev. {revision}",
-    "scenes.this_is_the_sample_scene": "Esta escena de ejemplo usa dos voces predefinidas de Kokoro. Para escucharla, pulsa Renderizar todo. Al terminar el lote, usa la toma más reciente donde no haya una elegida y monta la escena con las tomas elegidas.",
+    "scenes.this_is_the_sample_scene": "Esta escena de ejemplo usa dos voces predefinidas de Kokoro. Pulsa Reproducir la escena: el Lab genera las nueve líneas, las une y las reproduce. Los botones encima de las líneas hacen lo mismo paso a paso.",
     "scenes.no_scene_yet_open_the": "Aún no hay escena. Abre la escena de muestra: dos personajes con voces preset de Kokoro y nueve líneas, listas para renderizar. Un botón la elimina de nuevo.",
     "scenes.discard_unsaved_scene_edits_and": "¿Descartar los cambios sin guardar y abrir la escena de ejemplo?",
     "scenes.opening_the_sample_scene": "Abriendo la escena de muestra…",
@@ -2433,6 +2433,12 @@
       "one": "{count} versión de grabación",
       "other": "{count} versiones de grabación"
     },
-    "home.clip_is_in_recent": "La frase con la voz de {name} está lista en Clips recientes."
+    "home.clip_is_in_recent": "La frase con la voz de {name} está lista en Clips recientes.",
+    "scenes.makes_the_missing_lines_then": "Genera las líneas que aún no tienen toma y luego reproduce toda la escena.",
+    "scenes.the_script_changed_meanwhile": "El guion cambió mientras se generaban sus líneas. Pulsa Reproducir la escena otra vez para escucharlo como está ahora.",
+    "scenes.lines_could_not_be_made": {
+      "one": "No se pudo generar {count} línea, así que la escena aún no se puede reproducir. El motivo está en su fila. Reproducir la escena la intenta de nuevo.",
+      "other": "No se pudieron generar {count} líneas, así que la escena aún no se puede reproducir. El motivo está en cada fila. Reproducir la escena las intenta de nuevo."
+    }
   }
 }

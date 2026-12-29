@@ -177,6 +177,15 @@ function shownVoices(filter, own) {
     return !homePage.gender || voice.gender === homePage.gender;
   });
 }
+// The voice the page has chosen before anyone presses one: the first that can speak now, for a ready-made voice is one press
+// from it at most.
+function firstToSpeak(voices) {
+  return (
+    voices.find(function (voice) {
+      return !voice.own || voice.own.speaker.ready;
+    }) || voices[0]
+  );
+}
 function homeVoice(id) {
   var item = sampleOf(id);
   if (item) return readyMadeVoice(item);
@@ -380,7 +389,7 @@ function renderHomeVoices() {
     voices = shownVoices(filter, own),
     box = $('homeVoices'),
     foot = $('homeVoicesFoot');
-  if (!homePage.picked || !homeVoice(homePage.chosen)) homePage.chosen = voices.length ? voices[0].id : homePage.chosen;
+  if (voices.length && (!homePage.picked || !homeVoice(homePage.chosen))) homePage.chosen = firstToSpeak(voices).id;
   renderFilters(filter, own);
   redrawButtons(
     box,
