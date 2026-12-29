@@ -82,6 +82,7 @@ var homePage = {
   picked: false,
   chosen: '',
   typed: false,
+  offered: '',
   speakers: [],
   request: null,
   clip: null,
@@ -501,10 +502,13 @@ function renderHomeLine() {
   if (voice) {
     var state = homeVoiceState(voice),
       speak = $('homeSpeak'),
-      line = $('homeLine');
+      line = $('homeLine'),
+      offer = voice.id + '\n' + lineFor(voice.language);
     $('homeChosenName').textContent = voice.name;
     $('homeChosenKind').textContent = voice.kind;
-    if (!homePage.typed) line.value = lineFor(voice.language);
+    // The line to try is put in once for each voice, so a box just emptied stays empty for one's own words.
+    if (!homePage.typed && homePage.offered !== offer) line.value = lineFor(voice.language);
+    homePage.offered = offer;
     line.lang = LabText.languageTag(voice.language);
     speak.hidden = state.setup;
     speak.disabled = !!homePage.request || !state.ready;

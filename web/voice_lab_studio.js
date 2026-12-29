@@ -430,6 +430,9 @@ function studioReady(job){
   var engine=$('engine'),text=$('text');
   if(engine.value!==job.engine){engine.value=job.engine;if(typeof refresh==='function'){refresh();}}
   if(!String(text.value||'').trim()){text.value=text.defaultValue||'';}
+  // The button gets the keyboard, unless the person is busy with something else on the page, such as writing a line.
+  var at=document.activeElement;
+  if(at&&at!==document.body&&!$('firstRun').contains(at)){return;}
   if(!$('home').hidden){$('homeSpeak').focus();}
   else if(!$('studio').hidden){$('go').focus();}
 }

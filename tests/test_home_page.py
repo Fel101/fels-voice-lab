@@ -21,6 +21,7 @@ MODEL = sample_project.engine()[0]
 DRAWN = "document.querySelectorAll('#homeVoices .voice-tile').length >= 12"
 READY = f"{DRAWN} && !$('homeSpeak').hidden && !$('homeSpeak').disabled"
 PLAYING = "[samplePlayer.key, document.querySelectorAll('.voice-tile.playing').length]"
+JOB = {"engine": MODEL, "name": "Kokoro 82M", "nvidia": False, "seconds": 65, "exit_code": None, "lines": [], "log": "x"}
 
 
 def status_of(installed=False):
@@ -96,29 +97,52 @@ class HomePageTests(unittest.TestCase):
 
         # The install window opens over the page; when the install is done, the page is ready to speak and stays.
         self.enterContext(mock.patch.object(EngineInstaller, "snapshot", lambda *_, **__: self.job))
+        page.call("Emulation.setFocusEmulationEnabled", {"enabled": True})
         page.show("home")
-        job = {
-            "engine": MODEL,
-            "name": "Kokoro 82M",
-            "nvidia": False,
-            "seconds": 65,
-            "exit_code": None,
-            "lines": [],
-            "log": "x",
-        }
         self.press("#firstRunButton")
         page.wait_until("$('installDialog').open")
-        self.install(False, {**job, "state": "running"})
+        self.install(False, {**JOB, "state": "running"})
         page.evaluate("refreshEngineStatus()")
         page.wait_until("$('firstRunTitle').textContent.startsWith('Installing')")
-        self.install(True, {**job, "state": "finished", "exit_code": 0})
+        self.install(True, {**JOB, "state": "finished", "exit_code": 0})
         page.wait_until(READY)
-        self.assertEqual(page.evaluate("[location.hash, $('installDialog').open]"), ["#home", False])
+        ready = "[location.hash, $('installDialog').open, document.activeElement.id]"
+        self.assertEqual(page.evaluate(ready), ["#home", False, "homeSpeak"])
         self.assertEqual(self.text("homeSpeak").strip(), "Speak it as Emma")
         self.assertIn("Press the button and hear your line", self.text("firstRunText"))
         self.press("#homeSpeak")
         page.wait_until("!$('homePlayer').hidden")
         self.assertTrue(page.evaluate("$('firstRun').hidden"))
+        self.assertEqual(page.problems, [])
+
+    def test_a_line_can_be_written_while_the_model_installs(self):
+        """An install takes minutes, in which a newcomer writes a line. The page looks at the install every second and a half,
+        and put its own line back into a box just emptied. When the install was done the keyboard left the box for the button,
+        where the next space would have spoken half a line."""
+        self.start()
+        page = self.page
+        page.call("Emulation.setFocusEmulationEnabled", {"enabled": True})
+        self.enterContext(mock.patch.object(EngineInstaller, "snapshot", lambda *_, **__: self.job))
+        page.open(self.server.base + "/")
+        page.wait_until(f"{DRAWN} && !$('firstRun').hidden")
+        self.press("#firstRunButton")
+        page.wait_until("$('installDialog').open")
+        self.install(False, {**JOB, "state": "running"})
+        page.evaluate("refreshEngineStatus()")
+        page.wait_until("$('firstRunTitle').textContent.startsWith('Installing')")
+        page.click("#installClose")
+        page.wait_until("!$('installDialog').open")
+        suggested = page.evaluate("$('homeLine').value")
+        page.set_value("#homeLine", "")
+        look = "refreshEngineStatus().then(() => $('homeLine').value)"
+        self.assertEqual(page.evaluate(look), "", "the box stays empty for one's own words")
+        self.press('[data-voice="bf_emma"]')
+        self.assertEqual(page.evaluate(look), suggested, "another voice brings the line to try along")
+        page.set_value("#homeLine", "The tide")
+        page.evaluate("$('homeLine').focus()")
+        self.install(True, {**JOB, "state": "finished", "exit_code": 0})
+        page.wait_until(f"{READY} && firstRun.ready !== null")
+        self.assertEqual(page.evaluate("[document.activeElement.id, $('homeLine').value]"), ["homeLine", "The tide"])
         self.assertEqual(page.problems, [])
 
     def test_a_line_is_spoken_kept_with_the_recent_clips_and_its_voice_given_to_a_character(self):
