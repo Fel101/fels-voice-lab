@@ -388,8 +388,12 @@ function showEngineHint(){
 }
 // The first-run note, on a Lab where no model can speak yet: it offers the first model the app can install, with its size, and
 // starts the same install as that model's card. When an install it started finishes, the studio is made ready to speak:
-// the model chosen, a sentence in the text box (the page's own, unless something else was typed) and the focus on Generate.
-var firstRun={engine:null,action:null,ready:null},firstRunWired=false;
+// the model chosen, a sentence in the text box (the page's own, unless something else was typed) and the focus on Generate, or
+// on the start page's own button when the install was started there.
+var firstRun={engine:null,action:null,ready:null},firstRunWired=false,engineStatus=null;
+// The model the note is about: on the start page the one that speaks the chosen voice, or none (false), when that is a saved
+// voice (homeModelNeeded); elsewhere, and with nothing chosen, any that can speak (null).
+function firstRunModel(){return typeof homeModelNeeded==='function'&&!$('home').hidden?homeModelNeeded():null;}
 function gigabytes(bytes){return (bytes/1e9).toFixed(1)+' GB';}
 function installSizeText(row){
   var size=row.install_size;
@@ -415,6 +419,7 @@ function placeFirstRun(workspace){
   if(workspace==='home'||workspace==='studio'){
     var target=$(workspace+'FirstRun'), note=$('firstRun');
     if(note.parentElement!==target)target.appendChild(note);
+    if(engineStatus)renderFirstRun(engineStatus);
   }
 }
 function studioReady(job){
@@ -425,24 +430,29 @@ function studioReady(job){
   var engine=$('engine'),text=$('text');
   if(engine.value!==job.engine){engine.value=job.engine;if(typeof refresh==='function'){refresh();}}
   if(!String(text.value||'').trim()){text.value=text.defaultValue||'';}
-  if(!$('home').hidden){
-    location.hash='#studio';
-    window.addEventListener('hashchange',function(){$('go').focus();},{once:true});
-  }else if(!$('studio').hidden){$('go').focus();}
+  // The button gets the keyboard, unless the person is busy with something else on the page, such as writing a line.
+  var at=document.activeElement;
+  if(at&&at!==document.body&&!$('firstRun').contains(at)){return;}
+  if(!$('home').hidden){$('homeSpeak').focus();}
+  else if(!$('studio').hidden){$('go').focus();}
 }
 function renderFirstRun(status){
-  var rows=status.engines||[],job=status.install||null,box=$('firstRun'),button=$('firstRunButton');
-  var installed=rows.some(function(row){return row.installation&&row.installation.installed&&!row.task_only&&!row.install_resume;});
+  var rows=status.engines||[],job=status.install||null,box=$('firstRun'),button=$('firstRunButton'),needed=firstRunModel();
+  function speaks(row){return !!row.installation&&row.installation.installed&&!row.task_only&&!row.install_resume;}
+  var anyInstalled=rows.some(speaks),installed=needed?rows.some(function(row){return row.id===needed&&speaks(row);}):anyInstalled;
   var running=activeInstall(job);
+  if(needed){rows=rows.filter(function(row){return row.id===needed;});}
   var available=rows.filter(function(row){return row.state==='not_installed'&&(row.installation||{}).installer;});
   var offer=rows.find(function(row){return row.install_resume;})||available.find(function(row){return row.install_variants;})||available[0];
   if(installed&&firstRun.engine&&job&&job.engine===firstRun.engine&&job.state==='finished'){studioReady(job);}
   firstRun.action=null;$('firstRunSample').hidden=true;
   var gpuButton=$('firstRunGpu');gpuButton.hidden=true;
+  if(needed===false){box.hidden=true;return;}
   if(firstRun.ready&&installed){
+    box.setAttribute('data-state','ready');
     box.hidden=false;button.hidden=true;$('firstRunModels').hidden=true;
     $('firstRunTitle').textContent=LabText.t('studio.is_installed', {ready: firstRun.ready});
-    $('firstRunText').textContent=LabText.t('studio.press_generate_to_hear_it');
+    $('firstRunText').textContent=needed?LabText.t('home.press_the_button'):LabText.t('studio.press_generate_to_hear_it');
     if(typeof renderSampleNotes==='function'){renderSampleNotes();}
     return;
   }
@@ -451,6 +461,7 @@ function renderFirstRun(status){
   if(box.hidden){return;}
   $('firstRunModels').hidden=false;button.hidden=false;
   if(running){
+    box.setAttribute('data-state','running');
     firstRun.action={kind:'progress',engine:job.engine};
     $('firstRunTitle').textContent=LabText.t('studio.installing_2', {name: job.name});
     $('firstRunText').textContent=job.state==='stopping'?stoppingInstall(job.phase):LabText.t('studio.running_for_nothing_can_speak', {elapsed: elapsedText(job.seconds)});
@@ -459,7 +470,9 @@ function renderFirstRun(status){
   }
   firstRun.action={kind:'install',engine:offer.id};
   var failed=job&&job.state==='failed'&&job.engine===offer.id;
-  $('firstRunTitle').textContent=failed?LabText.t('studio.did_not_install', {name: offer.name}):offer.install_resume?LabText.t('studio.install_paused'):LabText.t('studio.no_voice_model_is_installed');
+  box.setAttribute('data-state',failed||offer.install_resume?'stopped':'offer');
+  $('firstRunTitle').textContent=failed?LabText.t('studio.did_not_install', {name: offer.name}):offer.install_resume?LabText.t('studio.install_paused')
+    :anyInstalled?LabText.t('studio.is_not_installed_yet', {name: offer.name}):LabText.t('studio.no_voice_model_is_installed');
   $('firstRunText').textContent=failed
     ?LabText.t('studio.the_install_stopped_exit_code', {exit_code: job.exit_code, elapsed: elapsedText(job.seconds), log: job.log})
     :offer.install_resume?stoppedInstall(offer.install_resume.phase):LabText.t('studio.install_to_hear_the_lab', {name: offer.name, download_details: installSizeText(offer)});
@@ -544,14 +557,15 @@ function renderModelOverview(result){
   applyModelFilter();
 }
 // The picker uses the catalog's support levels and model facts for each match.
-var modelFilter={cpu:false,clone:false,language:'',supported:false},modelFilterWired=false;
+var modelFilter={cpu:false,clone:false,design:false,language:'',supported:false},modelFilterWired=false;
 function modelFits(view,filter){
   if(filter.supported&&view.support!=='supported'){return false;}
-  if(!filter.cpu&&!filter.clone&&!filter.language){return true;}
+  if(!filter.cpu&&!filter.clone&&!filter.design&&!filter.language){return true;}
   var facts=view.facts;
   if(!facts){return false;}
   if(filter.cpu&&!facts.runs.cpu){return false;}
   if(filter.clone&&!facts.voices.clones){return false;}
+  if(filter.design&&!facts.voices.designs){return false;}
   return !filter.language||(facts.languages.filter||[]).indexOf(filter.language)>=0;
 }
 function filterLanguages(result){
@@ -578,17 +592,18 @@ function renderModelFilter(result){
   // With no facts to answer from (a catalog without them), no question is asked, so no card is hidden.
   $('modelFilter').hidden=!languages.length;
   if(!languages.length){
-    modelFilter={cpu:false,clone:false,language:'',supported:false};
-    $('modelFilterCpu').checked=false;$('modelFilterClone').checked=false;$('modelFilterSupported').checked=false;
+    modelFilter={cpu:false,clone:false,design:false,language:'',supported:false};
+    ['modelFilterCpu','modelFilterClone','modelFilterDesign','modelFilterSupported'].forEach(function(id){$(id).checked=false;});
   }
   if(modelFilterWired){return;}
   modelFilterWired=true;
   $('modelFilterCpu').addEventListener('change',function(){modelFilter.cpu=!!$('modelFilterCpu').checked;applyModelFilter();});
   $('modelFilterClone').addEventListener('change',function(){modelFilter.clone=!!$('modelFilterClone').checked;applyModelFilter();});
+  $('modelFilterDesign').addEventListener('change',function(){modelFilter.design=!!$('modelFilterDesign').checked;applyModelFilter();});
   $('modelFilterSupported').addEventListener('change',function(){modelFilter.supported=!!$('modelFilterSupported').checked;applyModelFilter();});
 }
 function applyModelFilter(){
-  var more=$('modelMore'),asked=modelFilter.cpu||modelFilter.clone||!!modelFilter.language||modelFilter.supported,fits=[],apart=0;
+  var more=$('modelMore'),asked=modelFilter.cpu||modelFilter.clone||modelFilter.design||!!modelFilter.language||modelFilter.supported,fits=[],apart=0;
   Object.keys(modelCards).forEach(function(id){
     var view=modelCards[id],fit=modelFits(view,modelFilter);
     view.card.hidden=!fit;
@@ -630,6 +645,7 @@ function renderDeviceSwitch(view,row,status,job){
   var text=view.deviceError||deviceNoteText(row,job);
   view.note.textContent=text;view.note.hidden=!text;view.note.className='meta device-note'+(view.deviceError?' warn':'');
 }
+function justInstalled(before,now){return !!before&&!!now&&!(before.installation||{}).installed&&!!(now.installation||{}).installed;}
 function renderEngineStatus(status){
   var job=status.install||null;
   installRunning=activeInstall(job);
@@ -660,8 +676,14 @@ function renderEngineStatus(status){
   });
   $('modelsRam').textContent=status.ram?LabText.t('studio.this_computer_has_gb_of', {total_gb: status.ram.total_gb, free_gb: status.ram.free_gb}):'';
   $('modelsDevice').textContent=(status.device==='cuda'?LabText.t('studio.each_card_s_switch_says'):LabText.t('studio.every_model_runs_on_the'))+(status.device_note?' '+status.device_note:'');
-  engineRows={};(status.engines||[]).forEach(function(row){engineRows[row.id]=row;});
-  readEngineSpeeds(status);placeCards(status);markEngineOptions();showEngineHint();renderFirstRun(status);renderInstallDialog(job);
+  var before=engineRows;
+  engineStatus=status;engineRows={};(status.engines||[]).forEach(function(row){engineRows[row.id]=row;});
+  readEngineSpeeds(status);placeCards(status);markEngineOptions();showEngineHint();
+  if(typeof renderHomeLine==='function'&&!$('home').hidden){renderHomeLine();}else{renderFirstRun(status);}
+  renderInstallDialog(job);
+  if(typeof voiceSamples!=='undefined'&&justInstalled(before[voiceSamples.engine],engineRows[voiceSamples.engine])){
+    VoiceLabWorkflows.refreshKokoroVoices().catch(function(){});    // its voices, in place of the recordings of them
+  }
   if(typeof VoiceLabWorkflows!=='undefined'){VoiceLabWorkflows.refreshCloneEngine();}
   renderSpeedRows(status);
   watchInstall(installRunning);

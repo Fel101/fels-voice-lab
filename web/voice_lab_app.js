@@ -31,10 +31,7 @@ $('load').addEventListener('click', function () {
 $('unload').addEventListener('click', function () { fetchJson('/api/unload',{}).then(function () { $('status').textContent=LabText.t('shell.models_unloaded'); }).catch(function(e){$('err').textContent=e.message;}); });
 
 fetch('/api/info').then(function(r){return r.json();}).then(function(i){
-  $('voice').textContent=''; (i.voices||[]).forEach(function(v){option($('voice'),v,VoiceLabWorkflows.kokoroLabel(v));});
-  var firstVoice=Array.from($('voice').options).find(function(item){return item.value==='af_heart';});
-  if(firstVoice){firstVoice.selected=true;}
-  fillFixedVoices();
+  loadVoiceSamples().then(function(){VoiceLabWorkflows.showKokoroVoices(i.voices||[]);});
   fillPhononVoices(i.phonon_voices);
   $('kokoroLanguage').textContent=''; (i.kokoro_languages||[]).filter(function(item){return item.available;})
     .forEach(function(item){option($('kokoroLanguage'),item.name,LabText.languageName(item.name)+' ('+item.code+')');});
@@ -122,8 +119,11 @@ function showWorkspace(){
   document.querySelectorAll('.workspace-nav a[href^="#"]').forEach(function(link){
     if(link.getAttribute('href')==='#'+active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
   });
+  if($('navMore').querySelector('[aria-current]'))$('navMore').open=true;
+  stopSample();
   document.documentElement.classList.add('workspace-ready');
-  document.title=LabText.t('shell.fel_s_voice_lab_2', {workspace: $(active).querySelector('h2').textContent});
+  var heading=$(active).querySelector('h2');
+  document.title=LabText.t('shell.fel_s_voice_lab_2', {workspace: heading.dataset.page||heading.textContent});
   window.scrollTo(0,0);
   placeFirstRun(active);
   if(active==='home')refreshHome();
@@ -136,7 +136,9 @@ function showWorkspace(){
   if(active==='projects')refreshProjects().catch(projectsError);
 }
 window.addEventListener('hashchange',showWorkspace);showWorkspace();
-fillCatalog().then(function () { refresh(); return loadReferences(); }).then(refreshLoadedQwenInfo).then(function(){return refreshCast();}).then(renderSceneForm).catch(function(e){$('err').textContent=e.message;});
+fillCatalog().then(function () { refresh(); return loadReferences(); }).then(refreshLoadedQwenInfo)
+  .then(function(){return castReading;}).then(function(){return castLoaded||refreshCast();})  // a press meanwhile may have read it
+  .then(renderSceneForm).catch(function(e){$('err').textContent=e.message;});
 refreshSceneList().catch(showSceneError);
 restoreHistory();
 refresh(); updateValues(); refreshLoadedQwenInfo();

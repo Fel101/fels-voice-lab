@@ -349,19 +349,28 @@
     el('cloneSave').disabled = false; el('cloneGenerate').disabled = false;
     el('cloneStatus').textContent = LabText.t('studio.recording_ready_listen_enter_its');
   }
-  // Read the installed Kokoro voices again into the voice picker, keeping what was chosen (af_heart, or the first, when nothing
-  // was) and passing them on to the fixed-voice picker. Generate calls it when the picker is empty, so a page that was open
-  // while Kokoro was installed works afterwards. Resolves to the number of voices.
+  // Read the installed Kokoro voices again into the voice picker, keeping what was chosen, and pass them on to the fixed-voice picker.
+  // Generate calls it while the picker holds no installed voice, so a page that was open while Kokoro was installed works
+  // afterwards. Resolves to the number of installed voices.
   async function refreshKokoroVoices() {
-    var info = await json('/api/info'), voice = el('voice'), selected = global.selectedValues(voice);
+    var info = await json('/api/info'), names = info.kokoro_voices || info.voices || [];
+    showKokoroVoices(names);
+    return names.length;
+  }
+  // Without Kokoro the picker lists the voices that have a recording, to listen to. What was chosen stays chosen; when nothing
+  // was, af_heart is, or the first.
+  function showKokoroVoices(names) {
+    var voice = el('voice'), selected = global.selectedValues(voice);
+    global.VoiceLabWorkflows.onlyRecordings = !names.length;
     voice.textContent = '';
-    (info.kokoro_voices || info.voices || []).forEach(function (name) { global.option(voice, name, kokoroLabel(name)); });
+    (names.length ? names : (global.voiceSamples || {voices: []}).voices.map(function (item) { return item.voice; }).sort())
+      .forEach(function (name) { global.option(voice, name, kokoroLabel(name)); });
     Array.from(voice.options).forEach(function (item) { item.selected = selected.indexOf(item.value) >= 0; });
     if (!voice.selectedOptions.length && voice.options.length) {
       (Array.from(voice.options).find(function (item) { return item.value === 'af_heart'; }) || voice.options[0]).selected = true;
     }
     global.fillFixedVoices();
-    return voice.options.length;
+    if (global.installedVoicesRead) global.installedVoicesRead();
   }
   function init() {
     initialized = true;
@@ -383,6 +392,6 @@
     global.addEventListener('hashchange',function(){if(location.hash!=='#cloning'){recordingRevision++;if(recording)stopRecording();}});
     render(global.referenceRows || []);
   }
-  global.VoiceLabWorkflows = {render:render,openUpload:openUpload,openFromClip:openFromClip,freezeRequest:freezeRequest,sourceDetails:sourceDetails,label:label,kokoroLabel:kokoroLabel,refreshKokoroVoices:refreshKokoroVoices,metadataHeader:metadataHeader,visibleReferenceRows:visibleReferenceRows,refreshCloneEngine:refreshCloneEngine};
+  global.VoiceLabWorkflows = {render:render,openUpload:openUpload,openFromClip:openFromClip,freezeRequest:freezeRequest,sourceDetails:sourceDetails,label:label,kokoroLabel:kokoroLabel,refreshKokoroVoices:refreshKokoroVoices,showKokoroVoices:showKokoroVoices,metadataHeader:metadataHeader,visibleReferenceRows:visibleReferenceRows,refreshCloneEngine:refreshCloneEngine};
   document.addEventListener('DOMContentLoaded', init);
 })(window);

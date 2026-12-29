@@ -47,6 +47,7 @@ SHARED_NAMES = {
     "control.min_p",
     "control.top_k",
     "control.top_p",
+    "home.hindi",
     "scenes.aac_m4a",
     "scenes.flac",
     "scenes.fountain",

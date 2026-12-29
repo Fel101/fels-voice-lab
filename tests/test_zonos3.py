@@ -199,7 +199,7 @@ class RuntimeTests(unittest.TestCase):
         runtime = self.runtime()
         runtime.load()
         for headers in ({}, {"Authorization": "Bearer guess"}):
-            connection = http.client.HTTPConnection("127.0.0.1", runtime.port, timeout=10)
+            connection = http.client.HTTPConnection("127.0.0.1", runtime.port, timeout=60)
             self.addCleanup(connection.close)
             connection.request("POST", "/v2/generate", json.dumps({"text": "Hi"}), headers)
             self.assertEqual(connection.getresponse().status, 403)

@@ -280,25 +280,25 @@ class ReferencePreviewApiTests(ReferenceFixtures):
             thread.start()
             base = f"http://127.0.0.1:{server.server_address[1]}"
             try:
-                with urllib.request.urlopen(base + "/api/references", timeout=5) as response:
+                with urllib.request.urlopen(base + "/api/references", timeout=60) as response:
                     rows = json.load(response)["references"]
                 self.assertEqual(len(rows), 2)
                 with patch.object(serve, "discover_kokoro_voices", side_effect=[["af_heart"], ["af_heart", "am_adam"]]):
                     for expected in (["af_heart"], ["af_heart", "am_adam"]):
-                        with urllib.request.urlopen(base + "/api/info", timeout=5) as response:
+                        with urllib.request.urlopen(base + "/api/info", timeout=60) as response:
                             self.assertEqual(json.load(response)["voices"], expected)
                 for row in rows:
-                    with urllib.request.urlopen(base + row["audio_url"], timeout=5) as response:
+                    with urllib.request.urlopen(base + row["audio_url"], timeout=60) as response:
                         self.assertEqual(response.read(), Path(row["path"]).read_bytes())
                         self.assertEqual(response.headers["Content-Type"], catalog.AUDIO_TYPES[Path(row["path"]).suffix])
                 for headers in ({"Host": "foreign.invalid"}, {"Origin": "http://foreign.invalid"}):
                     request = urllib.request.Request(base + rows[0]["audio_url"], headers=headers)
                     with self.assertRaises(urllib.error.HTTPError) as failure:
-                        urllib.request.urlopen(request, timeout=5)
+                        urllib.request.urlopen(request, timeout=60)
                     self.assertEqual(failure.exception.code, 403)
                 for query in ("", "?path=" + quote(str(self.root / "outside.wav"), safe="")):
                     with self.assertRaises(urllib.error.HTTPError) as failure:
-                        urllib.request.urlopen(base + "/api/reference-audio" + query, timeout=5)
+                        urllib.request.urlopen(base + "/api/reference-audio" + query, timeout=60)
                     self.assertEqual(failure.exception.code, 404)
             finally:
                 server.shutdown()

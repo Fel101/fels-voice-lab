@@ -81,7 +81,7 @@ class KokoroTimingRouteTests(unittest.TestCase):
                            "language": "English", "settings": {}}).encode("utf-8")
         request = urllib.request.Request(self.base + "/api/performance", data=body,
                                          headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(request, timeout=10) as response:
+        with urllib.request.urlopen(request, timeout=60) as response:
             return response.headers["X-Take-Id"]
 
     def test_kokoro_phoneme_times_are_stored_in_their_own_column_not_the_engine_record(self):

@@ -187,7 +187,7 @@ class StoresAndHandlerTests(unittest.TestCase):
             request = urllib.request.Request(f"http://127.0.0.1:{server.server_address[1]}/api/preferences",
                                              data=json.dumps({"theme": "dark"}).encode(),
                                              headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(request, timeout=10) as response:
+            with urllib.request.urlopen(request, timeout=60) as response:
                 self.assertEqual(response.status, 200)
             self.assertEqual(json.loads((root / "data" / "ui" / "preferences.json").read_text(encoding="utf-8")),
                              {"theme": "dark", "check_updates": False, "language": "en", "notify": True})

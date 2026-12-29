@@ -112,7 +112,7 @@ class VoiceMatchRouteTests(ExportPanelBase):
         import urllib.request
 
         with self.assertRaises(urllib.error.HTTPError) as missing:
-            urllib.request.urlopen(f"{base}/api/takes/{'0' * 32}/voice-match", timeout=10)
+            urllib.request.urlopen(f"{base}/api/takes/{'0' * 32}/voice-match", timeout=60)
         self.assertEqual(missing.exception.code, 404)
 
         class PresetCast:

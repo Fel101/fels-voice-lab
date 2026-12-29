@@ -33,6 +33,7 @@
     "voice_lab_scenes.js",
     "voice_lab_books.js",
     "voice_lab_projects.js",
+    "voice_lab_home.js",
     "voice_lab_audio.js",
     "voice_lab_automation.js",
     "voice_lab_cast_bindings.js",

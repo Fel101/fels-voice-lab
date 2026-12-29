@@ -791,7 +791,7 @@ function renderSceneForm() {
   stopScenePlayer();
   $('sceneName').disabled = true;
   $('sceneLineAdd').disabled = true;
-  $('sceneTableTools').hidden = true;
+  $('sceneTableTools').hidden = $('scenePlayRow').hidden = true;
   $('sceneWork').hidden = !$('sceneEditor').value.trim();
   if ($('sceneWork').hidden) {
     $('sceneName').value = '';
@@ -846,7 +846,7 @@ function renderSceneForm() {
   });
   wrap.appendChild(table);
   container.appendChild(wrap);
-  $('sceneTableTools').hidden = false;
+  $('sceneTableTools').hidden = $('scenePlayRow').hidden = false;
   fillSceneCharacterFilter(scene);
   applySceneFilters();
 }
@@ -1100,6 +1100,7 @@ function playSceneLine(lineId, button, number) {
       })
       .filter(Boolean);
   if (!urls.length) return;
+  pauseWholeScene();
   var audio = new Audio(),
     at = 0;
   scenePlayer = audio;
@@ -1182,6 +1183,7 @@ function updateSceneTools() {
   $('sceneTickAll').indeterminate = !!ticked.length && ticked.length < shown.length;
   $('sceneRenderMissing').textContent = LabText.t('scenes.render_what_is_missing_or_2', {missing_lines: missing ? ' (' + missing + ')' : ''});
   $('sceneChooseNewest').textContent = LabText.t('scenes.use_the_newest_take_where_2', {eligible_lines: choose ? ' (' + choose + ')' : ''});
+  renderScenePlay();
 }
 function refreshSceneLineStates() {
   if (!activeSceneId) {
@@ -1220,6 +1222,7 @@ function sceneJobLabel(job) {
 var scenePreviewRead = 0;
 function clearSceneOutputs() {
   scenePreviewRead++;
+  sceneLineTimes = [];
   $('sceneBatch').hidden = true;
   $('scenePlayers').hidden = true;
   ['scenePreviewPlayer', 'sceneMasteredPlayer'].forEach(function (id) {
@@ -1243,6 +1246,7 @@ function renderScene(scene) {
     sceneTicked = new Set();
     sceneOpenLines = new Set();
     sceneLineStates = {};
+    sceneShow = null; // a batch that Play the scene started goes on, as any batch does
   }
   activeSceneId = scene.scene_id;
   renderSampleNotes();
@@ -1372,7 +1376,7 @@ function renderSampleNotes() {
     onSample = !!(sample && activeSceneId && sample.scene_id === activeSceneId),
     offer = sceneListCount === 0 && sampleOffered();
   $('sampleNote').hidden = !(onSample || offer);
-  $('homeSampleLink').hidden = !sampleOffered();
+  $('homeSampleOpen').hidden = !(sampleState && (sample || sampleState.can_make));
   $('sampleOpen').hidden = onSample;
   $('sampleRemove').hidden = !onSample;
   $('sampleText').textContent = onSample
@@ -1783,10 +1787,25 @@ function batchOrderText(job) {
   if (remaining.length) return LabText.t('scenes.rendering_models_then', {progress: progress, remaining: LabText.list(remaining)});
   return parts.length > 1 ? LabText.t('scenes.rendering_in_model_order', {models: progress}) : LabText.t('scenes.rendering_one_model', {models: progress});
 }
+// A question that got lost on its way (not one the service refused) is asked again, for up to a minute: the batch goes on
+// meanwhile, and so should the page that follows it.
+async function askAgain(url) {
+  for (var lost = 0; ; lost += 1) {
+    try {
+      return await fetchJson(url);
+    } catch (error) {
+      if (!(error instanceof TypeError) || lost >= 20) throw error;
+    }
+    await new Promise(function (resolve) {
+      setTimeout(resolve, 3000);
+    });
+  }
+}
 function refreshSceneJob() {
   if (!activeSceneJobId) return Promise.resolve();
-  return fetchJson('/api/scenes/jobs/' + activeSceneJobId).then(function (result) {
+  return askAgain('/api/scenes/jobs/' + activeSceneJobId).then(function (result) {
     var job = result.job;
+    if (job.id !== activeSceneJobId) return job; // another batch was chosen meanwhile
     $('sceneProgress').value = job.progress;
     var progress = (['queued', 'running'].indexOf(job.status) >= 0 ? batchOrderText(job) : '') + job.status;
     $('sceneStatus').textContent =
@@ -1863,7 +1882,9 @@ function refreshSceneJob() {
     sceneJobSignature = signature;
     if (['queued', 'running'].indexOf(job.status) >= 0) {
       clearTimeout(scenePollTimer);
-      scenePollTimer = setTimeout(refreshSceneJob, 1000);
+      scenePollTimer = setTimeout(function () {
+        refreshSceneJob().catch(showSceneError);
+      }, 1000);
     }
     return job;
   });
@@ -1984,6 +2005,7 @@ function showScenePreview(preview) {
   $('scenePreviewPlayer').src = preview.audio_url;
   $('sceneMasteredPlayer').src = preview.mastered_audio_url;
   $('scenePlayers').hidden = false;
+  sceneLineTimes = spokenLineTimes(preview);
   var mastering = preview.mastering || {};
   $('scenePreviewMeta').textContent =
     LabText.t('scenes.s_hz_mastered_lufs_target', {mix_mode: preview.timing ? LabText.t('scenes.timed_cue_mix') : LabText.t('scenes.separate_calls'), seconds: preview.duration_seconds.toFixed(2), sample_rate: preview.sample_rate, target_lufs: Number(mastering.target_lufs).toFixed(0), peak_ceiling: Number(mastering.peak_ceiling_dbfs).toFixed(0)});
@@ -1992,6 +2014,148 @@ function showScenePreview(preview) {
       return warning.message;
     }).join(' ');
 }
+// Play the scene, in one press: it makes the lines that have no take that fits, uses the newest take where none is chosen,
+// builds the scene and plays it. What is there already is used, so a second press plays at once. The buttons beside it do the
+// same one at a time.
+/** @type {{sceneId: string | null, jobId: string | null, stopped: boolean} | null} */
+var sceneShow = null; // what one press is working on
+function sceneShowOver(show) {
+  return sceneShow !== show || activeSceneId !== show.sceneId;
+}
+function sceneRowsIn(states) {
+  return sceneOrderedRows().filter(function (row) {
+    return states.indexOf(row.state) >= 0;
+  });
+}
+function renderScenePlay() {
+  if (sceneShow || !$('sceneMasteredPlayer').paused) labelButton($('scenePlay'), STOP_MARK, LabText.t('scenes.stop'));
+  else labelButton($('scenePlay'), PLAY_MARK, LabText.t('home.play_the_scene'));
+}
+function pauseWholeScene() {
+  $('scenePreviewPlayer').pause();
+  $('sceneMasteredPlayer').pause();
+}
+async function sceneBatchEnded(show, jobId) {
+  for (;;) {
+    var job = (await askAgain('/api/scenes/jobs/' + jobId)).job;
+    if (sceneShowOver(show) || ['queued', 'running', 'paused'].indexOf(job.status) < 0) return;
+    await new Promise(function (resolve) {
+      setTimeout(resolve, 1000);
+    });
+  }
+}
+// The lines another batch of the scene is making already; a batch that was paused goes on.
+async function sceneBatchesEnded(show) {
+  var jobs = (await fetchJson('/api/scenes/' + show.sceneId + '/jobs')).jobs;
+  for (var job of jobs) {
+    if (job.status === 'paused') await fetchJson('/api/scenes/jobs/' + job.id + '/resume', {});
+    await sceneBatchEnded(show, job.id);
+  }
+}
+// Whether the scene can be played now: false when it was stopped, or another scene was opened, meanwhile.
+async function makeSceneReady(show) {
+  if (sceneDirty || !activeSceneId) {
+    show.sceneId = (await saveAndGetScene()).scene_id;
+    await refreshSceneList(show.sceneId);
+  } else await refreshSceneLineStates();
+  if (sceneRowsIn(['waiting', 'rendering']).length) {
+    await sceneBatchesEnded(show);
+    await refreshSceneLineStates();
+  }
+  if (sceneShowOver(show)) return false;
+  if (sceneRowsIn(sceneNeedsRender).length) {
+    await startSceneBatch(missingSceneLines);
+    show.jobId = activeSceneJobId;
+    if (show.stopped) return stopSceneBatch(show.jobId); // stopped before the batch had begun
+    await sceneBatchEnded(show, show.jobId);
+    show.jobId = null;
+    await refreshSceneLineStates();
+    if (sceneShowOver(show)) return false;
+  }
+  if (sceneDirty) throw new Error(LabText.t('scenes.the_script_changed_meanwhile'));
+  var failed = sceneRowsIn(['failed']).length;
+  if (failed) throw new Error(LabText.plural('scenes.lines_could_not_be_made', failed));
+  if (sceneRowsIn(sceneNeedsRender).length) return false; // the batch was cancelled with its own buttons
+  if (sceneRowsIn(['choose_take']).length) await chooseNewestSceneTakes();
+  if (sceneShowOver(show)) return false;
+  if ($('scenePlayers').hidden) await previewScene();
+  return !sceneShowOver(show) && !$('scenePlayers').hidden && !$('scenes').hidden;
+}
+function stopSceneBatch(jobId) {
+  return fetchJson('/api/scenes/jobs/' + jobId + '/cancel', { stop_current: true })
+    .catch(function () {}) // it had just ended by itself
+    .then(refreshSceneJob)
+    .then(function () {
+      return false;
+    });
+}
+async function playScene() {
+  var player = $('sceneMasteredPlayer'),
+    show = sceneShow;
+  if (show) {
+    show.stopped = true;
+    sceneShow = null;
+    renderScenePlay();
+    if (show.jobId) await stopSceneBatch(show.jobId);
+    return;
+  }
+  if (!player.paused) {
+    player.pause();
+    return;
+  }
+  stopScenePlayer();
+  pauseWholeScene();
+  show = sceneShow = { sceneId: activeSceneId, jobId: null, stopped: false };
+  $('sceneError').textContent = '';
+  renderScenePlay();
+  try {
+    if (await makeSceneReady(show)) {
+      player.currentTime = 0;
+      await player.play().catch(function () {}); // a browser that wants another press: the player is there
+    }
+  } finally {
+    if (sceneShow === show) sceneShow = null;
+    renderScenePlay();
+  }
+}
+// While the whole scene plays, the row of the line being spoken is marked.
+/** @type {{line: string, start: number, end: number}[]} */
+var sceneLineTimes = [];
+function spokenLineTimes(preview) {
+  var cues = (preview.timing || {}).placements,
+    at = 0;
+  if (cues) {
+    return cues.map(function (cue) {
+      return { line: cue.line_id, start: cue.start_sample / preview.sample_rate, end: cue.end_sample / preview.sample_rate };
+    });
+  }
+  return sceneBody().lines.map(function (line) {
+    var start = at + line.pause_before_ms / 1000,
+      end = (preview.lines || []).reduce(function (sum, part) {
+        return part.line_id === line.line_id ? sum + part.duration_seconds : sum;
+      }, start);
+    at = end + line.pause_after_ms / 1000;
+    return { line: line.line_id, start: start, end: end };
+  });
+}
+function markSpokenLine(event) {
+  var player = event.target,
+    now = sceneLineTimes.find(function (line) {
+      return !player.paused && player.currentTime >= line.start && player.currentTime < line.end;
+    });
+  sceneOrderedRows().forEach(function (row) {
+    row.body.classList.toggle('now', !!now && now.line === row.line.line_id);
+  });
+  renderScenePlay();
+}
+['scenePreviewPlayer', 'sceneMasteredPlayer'].forEach(function (id) {
+  ['play', 'timeupdate', 'pause', 'ended'].forEach(function (type) {
+    $(id).addEventListener(type, markSpokenLine);
+  });
+});
+$('scenePlay').addEventListener('click', function () {
+  playScene().catch(showSceneError);
+});
 $('sceneRefresh').addEventListener('click', function () {
   if (sceneDirty && !window.confirm(LabText.t('scenes.discard_unsaved_scene_edits_and_4'))) return;
   refreshSceneList(undefined, $('sceneEditor').value).catch(showSceneError);

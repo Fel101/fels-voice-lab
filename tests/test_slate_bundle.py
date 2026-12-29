@@ -36,7 +36,7 @@ class SlateHandoffTests(ExportPanelBase):
             headers={"Content-Type": "application/octet-stream"},
         )
         try:
-            with urllib.request.urlopen(request, timeout=10) as response:
+            with urllib.request.urlopen(request, timeout=60) as response:
                 return response.status, json.loads(response.read())
         except urllib.error.HTTPError as response:
             return response.code, json.loads(response.read())

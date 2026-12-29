@@ -1,5 +1,41 @@
 # Changelog
 
+## 1.4.0 — 2026-12-29
+
+**From 1.3.1, press Update now** on **System & backups**, or run `update.bat` or the new Setup.exe. It keeps your library
+and models. [Every change in detail](docs/releases/1.4.0.md).
+
+### Added
+
+- **Hear the voices before you install anything.** **Home** now opens with Kokoro's 41 ready-made voices. Press one to hear it
+  and type a line. One button speaks it, or first sets Kokoro up on the same page. Your own voices come first.
+- **Play the scene.** One press in **Scenes & batch** makes the lines that have no take yet, puts the scene together and plays
+  it, with the line being spoken marked. Home plays the sample scene as a finished recording.
+- **Hear** under the lists of preset voices in **Model studio** and in the **Cast library**'s editor.
+- **I want to make a voice from a description** in **Models & features → Which model fits?**
+
+### Changed
+
+- **A shorter menu.** It is grouped into **Voices**, **Make** and **This Lab**. Voice conversion, Audio tools, Compare & rate and
+  Automation are under **More tools**. Links and bookmarks work as before.
+
+### Fixed
+
+- Opening Home by its address (`/#home`) hid the top of the page.
+- One answer lost on its way stopped the page from following a batch in **Scenes & batch**.
+- A recording chosen in the **Cast library** while the page was still loading was dropped.
+- **Model worker** went on naming a clip for up to eight seconds after it was finished.
+- Some text boxes in Stories & audiobooks, Automation and Audio tools were drawn without the page's colours.
+
+### After updating
+
+No model needs installing again.
+
+### For scripts and the other apps
+
+- Nothing they use has changed. `GET /api/voice-samples`, which lists the recordings Home plays, is a helper of the page and may
+  change.
+
 ## 1.3.1 — 2026-12-26
 
 **From 1.3.0, press Update now** on **System & backups**, or run `update.bat` or the new Setup.exe. It keeps your library

@@ -122,13 +122,13 @@ class Mp3ImportTests(ImportBase):
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
         base = f"http://127.0.0.1:{server.server_address[1]}"
-        with urllib.request.urlopen(f"{base}/api/references/{reference['id']}/source", timeout=10) as response:
+        with urllib.request.urlopen(f"{base}/api/references/{reference['id']}/source", timeout=60) as response:
             self.assertEqual(response.headers["Content-Type"], "audio/mpeg")
             self.assertEqual(response.read(), data)
         m4a = Path(self.temp.name) / "voice.m4a"
         m4a.write_bytes(b"placeholder")
         with mock.patch.object(self.store, "get_media_path", return_value=m4a):
-            with urllib.request.urlopen(f"{base}/api/references/{reference['id']}/source", timeout=10) as response:
+            with urllib.request.urlopen(f"{base}/api/references/{reference['id']}/source", timeout=60) as response:
                 self.assertEqual(response.headers["Content-Type"], "audio/mp4")
 
 

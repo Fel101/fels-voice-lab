@@ -71,7 +71,7 @@ test('the sample itself says how to hear it and offers to remove it; another sce
   assert.equal(h.fields.sampleNote.hidden, false);
   assert.equal(h.fields.sampleOpen.hidden, true);
   assert.equal(h.fields.sampleRemove.hidden, false);
-  assert.match(h.fields.sampleText.textContent, /press Render all, and when the batch has finished, Use the newest take/);
+  assert.match(h.fields.sampleText.textContent, /Press Play the scene: the Lab makes the nine lines/);
   h.context.activeSceneId = 'e'.repeat(32);
   h.context.renderSampleNotes();
   assert.equal(h.fields.sampleNote.hidden, true);

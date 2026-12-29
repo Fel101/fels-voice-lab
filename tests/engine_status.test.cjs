@@ -797,6 +797,17 @@ test('three answers find the model that clones a voice with no graphics card in 
   assert.equal(fields.modelFilterMatch.hidden, true);
 });
 
+test('the models that make a voice from a description can be asked for', () => {
+  const {context: c, fields} = harness();
+  c.renderModelOverview({...PICKING, engines: PICKING.engines.map(entry =>
+    ({...entry, facts: {...entry.facts, voices: {...entry.facts.voices, designs: entry.id === 'drama-3'}}}))});
+  answer(fields, 'modelFilterDesign');
+  assert.deepEqual(visible(c), ['drama-3']);
+  assert.equal(fields.modelFilterMatch.textContent, '1 model fits: Drama 3.');
+  answer(fields, 'modelFilterDesign');
+  assert.deepEqual(visible(c), ['kokoro', 'turbo', 'qwen', 'drama-3']);
+});
+
 test('the answers stay when the cards are drawn again, and More models counts only the cards that fit', () => {
   const {context: c, fields} = harness();
   c.renderModelOverview(PICKING);
@@ -877,8 +888,10 @@ test('the first Kokoro screen offers both estimated downloads and honors each de
     const row = {...kokoroMissing, switch: 'gpu', gpu: {choosable: true, install: true},
       install_variants: {cpu: {download_bytes: 623e6}, gpu: {download_bytes: 2423e6}}};
     c.renderEngineStatus(snapshot([row], {device: 'cuda'}));
-    assert.equal(fields.firstRunButton.textContent, 'Kokoro for CPU · about 0.6 GB');
-    assert.equal(fields.firstRunGpu.textContent, 'Kokoro for GPU · about 2.4 GB');
+    assert.equal(fields.firstRunText.textContent, 'Your own words need a voice model on this computer. Kokoro is free and runs '
+      + 'without a graphics card.');
+    assert.equal(fields.firstRunButton.textContent, 'Set up Kokoro to speak it · 0.6 GB');
+    assert.equal(fields.firstRunGpu.textContent, 'Set up Kokoro for the graphics card · 2.4 GB');
     assert.equal(fields.firstRunGpu.hidden, false);
     await (useGpu ? fields.firstRunGpu : fields.firstRunButton).handlers.click();
     assert.equal(calls[0].body.nvidia, useGpu);
@@ -930,6 +943,38 @@ test('when the install the note started finishes, the studio is ready to speak',
   fields.go.handlers.click();
   assert.equal(fields.firstRun.hidden, true);
   c.renderEngineStatus(snapshot([kokoroReady], {install: job({state: 'finished', exit_code: 0})}));
+  assert.equal(fields.firstRun.hidden, true);
+});
+
+test('on the start page the note is about the model of the chosen voice, whatever else is installed', async () => {
+  const {context: c, fields} = harness({'/api/engines/kokoro/install': {plan: {ok: true, paragraphs: [], problems: []}}});
+  let focused = null, needed = 'kokoro';
+  c.homeModelNeeded = () => needed;
+  fields.home = Object.assign(element('home'), {hidden: false});
+  fields.homeSpeak = Object.assign(element('homeSpeak'), {focus() { focused = 'homeSpeak'; }});
+  fields.engine = Object.assign(element('engine'), {value: 'breeze'});
+  c.wireFirstRun();
+  c.modelCards = {kokoro: card('Kokoro 82M'), breeze: card('Breeze')};
+  const breeze = manual('breeze', 'Breeze', {state: 'not_checked', installation: {installed: true, missing: []}});
+  c.renderEngineStatus(snapshot([kokoroMissing, breeze]));
+  assert.equal(fields.firstRun.hidden, false);
+  assert.equal(fields.firstRunTitle.textContent, 'Kokoro 82M is not installed yet');
+  assert.equal(fields.firstRun.attributes['data-state'], 'offer');
+  needed = false;    // a saved voice says itself what it needs
+  c.renderFirstRun(c.engineStatus);
+  assert.equal(fields.firstRun.hidden, true);
+  needed = 'kokoro';
+  c.renderFirstRun(c.engineStatus);
+  await fields.firstRunButton.handlers.click();
+  c.renderEngineStatus(snapshot([kokoroMissing, breeze], {busy: true, install: job()}));
+  assert.equal(fields.firstRun.attributes['data-state'], 'running');
+  c.renderEngineStatus(snapshot([kokoroReady, breeze], {install: job({state: 'finished', exit_code: 0})}));
+  assert.deepEqual([focused, c.location], ['homeSpeak', undefined], 'the page stays, ready to speak');
+  assert.equal(fields.firstRunTitle.textContent, 'Kokoro 82M is installed');
+  assert.match(fields.firstRunText.textContent, /^Press the button and hear your line\./);
+  fields.home.hidden = true;    // in Model studio any model that speaks is enough
+  c.firstRun.ready = null;
+  c.renderFirstRun(snapshot([kokoroMissing, breeze]));
   assert.equal(fields.firstRun.hidden, true);
 });
 

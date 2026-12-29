@@ -10,6 +10,8 @@ interface Window {
   VoiceLabWorkflows: any;
   /** voice_library.js: the saved-voices library. */
   VoiceLabLibrary: any;
+  /** voice_lab_home.js: the recordings of the ready-made voices (GET /api/voice-samples). */
+  voiceSamples: any;
   /** The rows voice_workflows.js shows first, when the page sets them before it loads. */
   referenceRows?: any[];
   /** Safari's older name for AudioContext. */

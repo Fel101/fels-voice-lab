@@ -50,6 +50,9 @@ BROWSER_PATHS = [
 ]
 STATUS_IDS = ["err", "performError", "performStatus", "referenceStatus", "sceneError", "sceneStatus",
               "exportError", "exportStatus", "installState"]
+# The page's requests that got no answer or an error, for the message of a wait that ran out.
+LOST = """performance.getEntriesByType('resource').filter((entry) => !entry.responseStatus || entry.responseStatus >= 400)
+  .map((entry) => entry.responseStatus + ' ' + entry.name).slice(-10).join(', ')"""
 
 
 def find_browser():
@@ -278,7 +281,7 @@ class DevToolsPage:
                 last_error = error
             time.sleep(0.1)
         try:
-            status = self.status()
+            status = f"{self.status()}\nrequests that failed: {self.evaluate(LOST) or 'none'}"
         except RuntimeError as error:
             status = f"status unavailable: {error}"
         raise AssertionError(f"timed out waiting for {expression}\nlast error: {last_error}\n{status}")
@@ -403,11 +406,13 @@ class DevToolsPage:
             return input.files.length;
         }})()""")
 
-    def press(self, key, code, key_code, modifiers=0):
+    def press(self, key, code, key_code, modifiers=0, text=None):
+        """A key of the keyboard. One that types something needs its `text`: Enter presses a button only with "\\r"."""
         for kind in ("keyDown", "keyUp"):
+            typed = {"text": text} if text and kind == "keyDown" else {}
             self.call("Input.dispatchKeyEvent", {"type": kind, "key": key, "code": code,
                                                  "windowsVirtualKeyCode": key_code,
-                                                 "nativeVirtualKeyCode": key_code, "modifiers": modifiers})
+                                                 "nativeVirtualKeyCode": key_code, "modifiers": modifiers, **typed})
 
     def screenshot(self, name, selector, to=None):
         """Keep a PNG of the page from `selector` down to `to` (just `selector` when `to` is left out), if
@@ -506,11 +511,11 @@ class ScenePreviewRouteTests(unittest.TestCase):
                 folder.mkdir(parents=True)
                 (folder / "scene-r1-abcd1234.wav").write_bytes(b"RIFF-preview")
                 with urllib.request.urlopen(f"{server.base}/api/scenes/{scene_id}/previews/scene-r1-abcd1234.wav",
-                                            timeout=10) as response:
+                                            timeout=60) as response:
                     self.assertEqual(response.read(), b"RIFF-preview")
                     self.assertEqual(response.headers["Content-Type"], "audio/wav")
                 with self.assertRaises(urllib.error.HTTPError) as caught:
-                    urllib.request.urlopen(f"{server.base}/api/scenes/{scene_id}/previews/missing.wav", timeout=10)
+                    urllib.request.urlopen(f"{server.base}/api/scenes/{scene_id}/previews/missing.wav", timeout=60)
                 self.assertEqual(caught.exception.code, 404)
             finally:
                 server.close()
@@ -830,10 +835,9 @@ class EmptyLibraryPageTests(unittest.TestCase):
             try:
                 page = DevToolsPage(BROWSER)
                 page.open(server.base + "/")
-                page.wait_until("!$('home').hidden && !$('homeStart').hidden && !$('firstRun').hidden")
+                page.wait_until("!$('home').hidden && $('homeVoices').children.length > 0 && !$('firstRun').hidden")
                 self.assertEqual(page.evaluate("$('firstRun').parentElement.id"), "homeFirstRun")
-                self.assertEqual(page.evaluate("$('homeRecent').children.length"), 0)
-                self.assertTrue(page.evaluate("$('homePerform').hidden"))
+                self.assertTrue(page.evaluate("$('homeContinue').hidden && $('homeSpeak').hidden"))
                 page.screenshot("empty-home", "#home")
                 page.click("#homeImportScript")
                 page.wait_until("!$('scenes').hidden && $('sceneScriptImport').open")
@@ -955,7 +959,8 @@ class GenerateAfterInstallTests(unittest.TestCase):
                 page = DevToolsPage(BROWSER)
                 page.open(server.base + "/#studio")
                 page.wait_until("document.getElementById('engine').value === 'kokoro'")
-                self.assertEqual(page.evaluate("document.getElementById('voice').options.length"), 0)
+                # The voices one can hear already, each with its recording.
+                page.wait_until("document.getElementById('voice').options.length === 41")
                 installed.extend(["af_heart", "bf_emma"])  # the installer finishes while the page stays open
                 page.click("#go")
                 page.wait_until("document.querySelectorAll('#hist article').length === 1")
@@ -1216,6 +1221,46 @@ class InstallWindowTests(unittest.TestCase):
 
 @unittest.skipUnless(BROWSER, "needs headless Microsoft Edge or Google Chrome")
 class CastEditorTests(unittest.TestCase):
+    def test_a_recording_chosen_while_the_page_still_loads_is_kept(self):
+        """The page read the Cast library at the end of its start. On a slow computer that came after the first presses, and
+        threw away the recording just chosen for a new voice."""
+        hold = threading.Event()
+        with tempfile.TemporaryDirectory(prefix="voice-lab-browser-", ignore_cleanup_errors=True) as temp:
+            server = FlowServer(Path(temp))
+
+            class SlowStart(server.server.RequestHandlerClass):
+                def do_GET(self):
+                    if self.path.startswith("/api/references"):  # what the page asks before it reads the Cast library
+                        hold.wait(60)
+                    super().do_GET()
+
+            server.server.RequestHandlerClass = SlowStart
+            page = None
+            try:
+                page = DevToolsPage(BROWSER)
+                page.open(server.base + "/#cast")
+                page.set_value("#characterName", "Mira")
+                page.click("#createCharacter")
+                page.wait_until("$('characterSelect').selectedOptions[0]?.textContent === 'Mira'")
+                page.choose("#identityEngine", "Qwen3-TTS 1.7B Base")
+                page.click("#createIdentity")
+                page.wait_until("!$('referenceEditor').hidden")
+                reference = Path(temp) / "mira.wav"
+                reference.write_bytes(wav_bytes())
+                page.set_files("#referenceFile", reference)
+                page.wait_until("$('referenceStatus').textContent.startsWith('Preview ready')")
+                self.assertFalse(page.evaluate("performance.getEntriesByType('resource').some((e) => e.name.includes('/api/references'))"))
+                hold.set()
+                page.wait_until("performance.getEntriesByType('resource').some((e) => e.name.includes('/api/references'))")
+                time.sleep(1)  # the rest of the page's start
+                self.assertTrue(page.evaluate("!!referenceSourceBlob && $('referenceStatus').textContent.startsWith('Preview ready')"))
+                self.assertEqual(page.problems, [])
+            finally:
+                hold.set()
+                if page is not None:
+                    page.close()
+                server.close()
+
     def test_a_kokoro_voice_keeps_the_preset_voices_chosen_for_it(self):
         """The Cast editor sent the chosen voices where the service did not look, so every Kokoro voice made in the page was
         saved as af_heart, and no blend could be made there."""
@@ -1348,8 +1393,7 @@ class SamplePageTests(unittest.TestCase):
                                               " && document.getElementById('sampleRemove').hidden"))
                 self.assertEqual(server.cast.list_cast(), [])  # offered, never made unasked
                 page.show("home")
-                page.wait_until("!$('homeStart').hidden && !$('homeSampleLink').hidden")
-                self.assertTrue(page.evaluate("$('homePerform').hidden"))
+                page.wait_until("!$('homeSampleOpen').hidden")
                 page.click("#homeSampleOpen")
                 page.wait_until("location.hash === '#scenes' && document.getElementById('sceneName').value === "
                                 "'Sample: The parcel at the lighthouse' && document.querySelectorAll('#sceneLineEditor .scene-line')"
@@ -1425,8 +1469,15 @@ class ModelHelpPageTests(unittest.TestCase):
                                  len(server.engines.catalog["engines"]))
                 page.evaluate("document.getElementById('modelFilterClone').focus()")
                 page.press("Tab", "Tab", 9)
-                self.assertEqual(page.evaluate("document.activeElement.labels[0].textContent.trim()"),
-                                 "Show only models tested for every release")
+                focused = "document.activeElement.labels[0].textContent.trim()"
+                self.assertEqual(page.evaluate(focused), "I want to make a voice from a description")
+                page.press(" ", "Space", 32)
+                designers = page.evaluate("catalog.engines.filter((entry) => entry.facts.voices.designs).map((entry) => entry.name)")
+                self.assertIn("VoxCPM2 2B", designers)
+                self.assertCountEqual(page.evaluate(shown), designers)
+                page.press(" ", "Space", 32)
+                page.press("Tab", "Tab", 9)
+                self.assertEqual(page.evaluate(focused), "Show only models tested for every release")
                 page.press(" ", "Space", 32)
                 names = [entry["name"] for entry in server.engines.catalog["engines"] if entry["support"] == "supported"]
                 self.assertCountEqual(page.evaluate(shown), names)

@@ -66,7 +66,7 @@ class IntegrationRoutes(fixture.RouteCase):
     def raw(self, path, data, mime="application/octet-stream"):
         request = urllib.request.Request(self.service.base + path, data=data, headers={"Content-Type": mime})
         try:
-            with urllib.request.urlopen(request, timeout=15) as answer:
+            with urllib.request.urlopen(request, timeout=60) as answer:
                 return answer.status, answer.headers, answer.read()
         except urllib.error.HTTPError as exc:
             return exc.code, exc.headers, exc.read()

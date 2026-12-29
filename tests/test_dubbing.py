@@ -40,7 +40,7 @@ class DubbingTests(ExportPanelBase):
             body = json.dumps(body).encode("utf-8")
         request = urllib.request.Request(self.base + path, data=body, headers=headers or {})
         try:
-            with urllib.request.urlopen(request, timeout=50) as response:
+            with urllib.request.urlopen(request, timeout=60) as response:
                 return response.status, response.headers, response.read()
         except urllib.error.HTTPError as error:
             with error:

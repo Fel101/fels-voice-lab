@@ -24,25 +24,23 @@ for the suite setup.
 
 On Windows 10 or 11, with nothing installed first (not even Python):
 
-1. Download `FelsVoiceLab-Setup-<version>.exe` (72 MB) from the newest release on the
+1. Download `FelsVoiceLab-Setup-<version>.exe` (74 MB) from the newest release on the
    [Releases page](https://github.com/Fel101/fels-voice-lab/releases) and run it. It is not signed yet, so Windows SmartScreen
    warns about it: press **More info**, then **Run anyway**.
 2. Press **Next** until **Install**. It installs for you alone, with no administrator prompt and no internet, and opens the Lab
    when it is done. It took 70 seconds here.
-3. The Lab opens on **Home**, which says that no voice model is installed yet. Press **Kokoro for CPU**, read what it will
-   do, and press **Install now**. It downloads 0.6 GB and took 5 minutes here, most of it unpacking Python packages. On a
-   computer with a graphics card, **Kokoro for GPU** stands beside it: 2.0 to 2.4 GB, which took 7 minutes here. The one for
-   the CPU is enough to start with.
-4. When it finishes, **Model studio** opens, ready to speak, with a sentence in the box. Press **Generate**. The first sentence
-   took 11 seconds here, most of it loading the model (26 seconds with the GPU build); after that a sentence takes about a
-   second.
-5. To hear a whole scene without writing one, press **Open the sample scene** in the same note: two characters with Kokoro's
-   voices and nine lines, ready to render in **Scenes & batch** ([the sample scene](docs/USER_GUIDE.md#the-sample-scene)).
-   **Remove the sample…** takes all of it back.
+3. The Lab opens on **Home**, with 41 ready-made voices. Press one to hear it. You can do that before you install a model.
+   **Play the scene**, further down, plays two characters in a finished scene.
+4. To hear a line of your own, press **Set up Kokoro to speak it**, read what it will do, and press **Install now**. It downloads
+   0.6 GB and took 5 minutes here, most of it unpacking Python packages. On a computer with a graphics card, **Set up Kokoro
+   for the graphics card** stands beside it: 2.0 to 2.4 GB, which took 7 minutes here. The one for the CPU is enough to start
+   with.
+5. When it finishes, the same page is ready: press **Speak it as** and the name of your voice. The first sentence took 11
+   seconds here, most of it loading the model (26 seconds with the GPU build); after that a sentence takes about a second.
 
-From starting Setup.exe to the first sentence took about 6½ minutes with the CPU build and 9 with the GPU build, measured on
-12 November 2026 on the development PC (an AMD mini PC with a Radeon AI PRO R9700, Windows 11), with nothing in pip's cache.
-A slower connection or disk takes longer.
+From starting Setup.exe to the first sentence of one's own took about 6½ minutes with the CPU build and 9 with the GPU build,
+measured on 12 November 2026 on the development PC (an AMD mini PC with a Radeon AI PRO R9700, Windows 11), with nothing in
+pip's cache. A slower connection or disk takes longer.
 
 **For Windows 10 and 11.** Python comes with the Lab: Setup.exe carries its own, and `setup.bat` downloads one for the Lab
 alone when the computer has none. It runs from source: Setup.exe or `setup.bat` sets up the core and the desktop window, the
@@ -86,10 +84,10 @@ VoxCPM2 narrates the tour as Ash. The page was driven by a script, and the waits
 
 https://github.com/user-attachments/assets/d19c686c-b245-4db8-9b75-7c3523bb37ce
 
-**Home** links to your five most recent scenes, dubs and books. On an empty library, it shows ways to start a scene
-or narrate a document.
+**Home** plays every ready-made voice, also on a computer with no model yet. Choose one, type a line and press the button under
+it. Voices you have saved come first, and the strip at the top opens your newest scene, dub or book again.
 
-![Home showing a recent scene](docs/images/home.png)
+![Home: the newest scene to continue, two saved voices and ten ready-made ones to hear, and a line spoken by Emma with its player](docs/images/home.png)
 
 The pictures that follow are made by [`tools/readme_shots.py`](tools/readme_shots.py), with `af_heart` for Mira and
 `bm_george` for Tobin.
@@ -124,11 +122,13 @@ take**. The original is never changed, and the new take records what was done to
 
 ### Scenes and batch
 
-![Scenes and batch: a four-line scene for Mira and Tobin with every line done, the first open with its chosen take and its form, then the finished batch and the assembled scene](docs/images/scene.png)
+![Scenes and batch: the button Play the scene, a four-line scene for Mira and Tobin with every line done, the first open with its chosen take and its form, then the finished batch and the assembled scene](docs/images/scene.png)
 
 A scene is a script of lines, shown as a table: each line has its own character, voice, voice
 recording, language, pauses and settings, and a status that says whether it is rendered, chosen, failed
-or out of date. **Render all**, **Render ticked** or a row's **Render** makes the takes as a batch that
+or out of date. **Play the scene** makes the lines that have no take yet, puts the scene together and plays it,
+with the line being spoken marked. Or take it one step at a time: **Render all**, **Render ticked** or a row's
+**Render** makes the takes as a batch that
 runs one take at a time, can be paused, cancelled and retried, and picks up again after a restart. You
 choose the take for each line, or the newest for every line at once, and assemble a preview. Undo, redo
 and the usual shortcuts work on the script. A script you already have, in plain text (`NAME: words`)
@@ -159,10 +159,10 @@ package back and checks every hash, the captions, and each file's codec and leng
   pronunciation, saved performances, seed variants, take review with loudness and peak readings, and a take editor that
   saves each edit as a new take.
 - **Scenes and batch:** script import from plain text and Fountain, line names, long lines split
-  into parts, sequential jobs with pause, resume, cancel
+  into parts, one button that makes what is missing and plays the scene, sequential jobs with pause, resume, cancel
   and retry, stale-take protection, undo and redo, previews, and a Windows notification when a long batch ends.
-- **Home:** the five things you worked on last, and in an empty library the ways to start, with a sample scene to
-  render.
+- **Home:** 41 ready-made voices to hear before any model is installed, a line of yours for the chosen voice, a sample scene
+  to play, and the five things you worked on last.
 - **Stories and audiobooks:** narrate a text or Markdown file with one voice or several, and export chapter files and an
   audiobook with chapter marks.
 - **Subtitles and dubbing:** an SRT or WebVTT file becomes a timed scene. Attach a video, speed a line up to fit, and
@@ -193,8 +193,8 @@ package back and checks every hash, the captions, and each file's codec and leng
 
 ## Models
 
-In **Models & features → Which model fits?**, filter by language, voice cloning, whether you need a graphics card, and
-whether the model is tested for every release. Each model card shows what the model needs, what its audio may be used for,
+In **Models & features → Which model fits?**, filter by language, voice cloning, making a voice from a description, whether
+you need a graphics card, and whether the model is tested for every release. Each model card shows what the model needs, what its audio may be used for,
 and how to install and test it on your PC. Once a model has spoken there, the lists where you choose one also say how fast
 it is, such as "10 s of speech takes about 5 s". See [capabilities and limits](MODEL_CAPABILITIES.md) and the
 [language screen](docs/LANGUAGE_MATRIX.md) for the devices and languages tried.
@@ -327,6 +327,7 @@ passing contract tests do not establish voice quality on every device/language.
 adapted components. Model licensing is separate: Breeze weights/self-hosted outputs
 are non-commercial, and Drama has conditional commercial and hosted-service terms.
 Check the full upstream licenses and recording permissions for your use. No model
-weights or source voice recordings are bundled. The [two demos](#hear-it) use Kokoro presets
-or voices designed from descriptions, with the models and settings listed in their manifests. No affiliation with
+weights or source voice recordings are bundled. The voices you hear on Home before installing a model are synthetic samples
+that the Lab made with Kokoro ([`web/voices`](docs/VOICE_ASSET_RIGHTS.md#the-samples-on-home)). The [two demos](#hear-it) use
+Kokoro presets or voices designed from descriptions, with the models and settings listed in their manifests. No affiliation with
 or endorsement by the model publishers is implied.

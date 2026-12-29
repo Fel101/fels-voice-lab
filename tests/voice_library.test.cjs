@@ -34,7 +34,7 @@ function harness(){
   const ctx=vm.createContext({LabText: labText, document:{getElementById:el,createElement:create,addEventListener(type,fn){ready.push(fn);}},location:{hash:''},
     Event:class{constructor(type){this.type=type;}},option(select,value,text){const option=create('option');option.value=value;option.textContent=text;select.appendChild(option);},
     async fetchJson(url){calls.push(url);return data;},async loadReferences(){calls.push('references');},
-    async refreshCast(character,identity){calls.push(['cast',character,identity]);},renderPerformanceCharacter(){calls.push('performCharacter');},
+    castVoicesChanged(){},async refreshCast(character,identity){calls.push(['cast',character,identity]);},renderPerformanceCharacter(){calls.push('performCharacter');},
     renderPerformanceIdentity(){calls.push('performIdentity');},async loadCurrentTakes(){calls.push('takes');},refresh(){calls.push('refresh');},updateValues(){calls.push('values');},
     referenceRows:voices.filter(v=>v.identity_kind==='reference').map(v=>({path:'/ref/'+v.id,reference_version_id:v.preferred_reference_id}))});
   ctx.window=ctx;vm.runInContext(source,ctx);

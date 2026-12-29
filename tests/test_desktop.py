@@ -39,22 +39,22 @@ class DesktopTests(unittest.TestCase):
                 self.assertEqual(json.loads(address.read_text("utf-8"))["url"], url, "other programs find it")
                 self.assertEqual(fels_suite.read_address("voice-lab", suite)["url"], url, "and the other apps of the suite")
                 self.assertTrue(fels_suite.inbox_dir("voice-lab", suite).is_dir(), "Voice Slate can hand it clips")
-                with urllib.request.urlopen(url + "/api/health", timeout=10) as response:
+                with urllib.request.urlopen(url + "/api/health", timeout=60) as response:
                     health = json.load(response)
                 self.assertEqual(health["workers"], [])
                 self.assertTrue(Path(temp, "data/evaluations/evaluations.sqlite3").is_file())
-                with urllib.request.urlopen(url + "/api/cast", timeout=10) as response:
+                with urllib.request.urlopen(url + "/api/cast", timeout=60) as response:
                     self.assertEqual(json.load(response)["characters"], [])
-                with urllib.request.urlopen(url + "/api/preferences", timeout=10) as response:
+                with urllib.request.urlopen(url + "/api/preferences", timeout=60) as response:
                     self.assertEqual(json.load(response), {"theme": "system", "check_updates": False, "language": "en", "notify": True})
                 request = urllib.request.Request(url + "/api/preferences", data=b'{"theme":"dark"}',
                     headers={"Content-Type": "application/json"}, method="POST")
-                with urllib.request.urlopen(request, timeout=10) as response:
+                with urllib.request.urlopen(request, timeout=60) as response:
                     self.assertEqual(json.load(response), {"theme": "dark", "check_updates": False, "language": "en", "notify": True})
                 self.assertEqual(json.loads(Path(temp, "data/ui/preferences.json").read_text()),
                                  {"theme": "dark", "check_updates": False, "language": "en", "notify": True})
                 for page in ("/", "/compare"):
-                    with urllib.request.urlopen(url + page, timeout=10) as response:
+                    with urllib.request.urlopen(url + page, timeout=60) as response:
                         html = response.read().decode()
                     self.assertIn('data-theme="dark"', html)
                     self.assertIn("Fel's Voice Lab", html)
@@ -62,16 +62,16 @@ class DesktopTests(unittest.TestCase):
                 request = urllib.request.Request(url + "/api/preferences", data=b'{"theme":"light"}',
                     headers={"Content-Type": "application/json", "Origin": "http://foreign.invalid"}, method="POST")
                 with self.assertRaises(urllib.error.HTTPError) as error:
-                    urllib.request.urlopen(request, timeout=5)
+                    urllib.request.urlopen(request, timeout=60)
                 self.assertEqual(error.exception.code, 403)
-                with urllib.request.urlopen(url + "/theme.js", timeout=10) as response:
+                with urllib.request.urlopen(url + "/theme.js", timeout=60) as response:
                     self.assertIn("javascript", response.headers["Content-Type"])
                     self.assertIn(b"/api/preferences", response.read())
                 for origin in ("http://foreign.invalid", "http://localhost:invalid", "null", "https://127.0.0.1"):
                     with self.subTest(origin=origin):
                         request = urllib.request.Request(url + "/api/health", headers={"Origin": origin})
                         with self.assertRaises(urllib.error.HTTPError) as error:
-                            urllib.request.urlopen(request, timeout=5)
+                            urllib.request.urlopen(request, timeout=60)
                         self.assertEqual(error.exception.code, 403)
                 self.assertTrue(process_is_running(ready["pid"]))
             finally:

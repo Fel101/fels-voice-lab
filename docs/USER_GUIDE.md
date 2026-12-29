@@ -1,6 +1,6 @@
 # Fel's Voice Lab guide
 
-Updated 18 November 2026. Start with [setup](SETUP.md) and
+Updated 29 December 2026. Start with [setup](SETUP.md) and
 [model capabilities](../MODEL_CAPABILITIES.md). Models work offline after their
 packages and pinned assets have been installed. The version you are running is
 at the foot of every page and in `/api/health`; `python serve.py --version` prints it.
@@ -12,6 +12,7 @@ and audio controls follow the browser's language.
 
 ## What do you want to do?
 
+- [Hear the ready-made voices, and let one say a line of yours](#home)
 - [Install a first model](#the-first-time)
 - [Find the model that fits: no graphics card, cloning a voice, a language](#choose-a-model)
 - [Hear a whole scene without writing one: the sample scene](#the-sample-scene)
@@ -42,24 +43,42 @@ and audio controls follow the browser's language.
 
 ## The first time
 
-A Lab with no speech model installed says so at the top of **Model studio**, and offers the model it can install, with how
-much it downloads and how much disk it takes. Its **Install** button starts the same install as that model's card in **Models
-& features**: it shows what it will do first, and nothing changes until you press **Install now**. While it runs, **Show
-progress** opens its window again. When it finishes, the studio is ready to speak: the model is chosen, a sentence is in the
-box and **Generate** has the focus.
+You can hear all 41 ready-made voices and the sample scene on **Home** before you install anything. Speech in your own words
+needs a model on this computer. On a Lab without one, Home and **Model studio** offer Kokoro with how much it downloads:
+**Set up Kokoro to speak it**, and beside it **Set up Kokoro for the graphics card** on a computer whose card it can use. The
+button starts the same install as the model's card in **Models & features**: it shows what it will do first, and nothing
+changes until you press **Install now**. While it runs, **Show progress** opens its window again. When it finishes, the page
+you started it from is ready to speak, with a sentence in the box.
 
 ### Home
 
-Home shows up to five recent scenes, dubs and books, newest changes first. Open a title to continue working on it.
-With an empty library, choose a way to start. Install Kokoro from the first-run note if the Lab has no model yet.
+**Which voice would you like to hear?** shows twelve of Kokoro 82M's voices first. Press one to hear it, and press it again
+to stop. **All** shows the 41, the languages and **Women** or **Men** narrow them down, and the arrow keys move from voice to
+voice. These are synthetic voices of the model, and what you hear are samples that the Lab made with them.
+
+Your own voices from the **Cast library** stand before them, under their character's name; with four or more, the page
+opens on them (**Yours**): the first twelve, and a button that shows them all. A voice plays its saved audition, else
+its recording, else the sample of its preset voice.
+
+**Now give it a line** speaks what you type with the chosen voice. The clip stays in **Recent clips**, and **Save this clip**
+saves it as a WAV. **Give this voice to a character** makes a character in the Cast library with that ready-made voice,
+approved. **More settings in Model studio** opens the voice and your line there, and **Perform lines with it** does so for a
+saved voice in Perform lines, where takes are kept. When the voice cannot speak yet, the page says what it needs: with Kokoro
+installed for a few of its voices, all 41 can still be heard, and the page names the command that adds the chosen one.
+
+**Play the scene** plays the sample scene as a finished recording, and each line is marked as it is spoken. Below it are the
+ways to a script of your own, a document to narrate, a voice to clone and a voice to design from a description.
+
+With work in the library, a strip at the top opens your newest scene, dub or book again, and the four before it.
 
 ### The sample scene
 
-Once Kokoro 82M is installed, the first-run note, an empty **Cast library** and an empty **Scenes & batch** offer **Open the
+Once Kokoro 82M is installed, **Home**, an empty **Cast library** and an empty **Scenes & batch** offer **Open the
 sample scene**. It is made only when you press it: two characters, Edie and Tomas, each with one of Kokoro's preset voices
 (no person's recording), and "Sample: The parcel at the lighthouse", nine lines written for the Lab. To hear it, press
-**Render all**, then, when the batch has finished, **Use the newest take where none is chosen**, then **Build the scene from
-the chosen takes**. The characters' names say "(sample)", and you can render, edit and export the scene like any other.
+**Play the scene**: the Lab makes the nine lines, puts them together and plays them. **Render all**, **Use the newest take where
+none is chosen** and **Build the scene from the chosen takes** do the same one step at a time. The characters' names say
+"(sample)", and you can render, edit and export the scene like any other.
 
 On the sample scene, **Remove the sample…** says what it will delete and asks first: the scene with its batches and built
 previews, the two characters with their voices, and every take made with those voices, in Perform too. Your own characters
@@ -74,6 +93,9 @@ follows the operating system (Light, or Dark when Windows is in dark mode); an e
 saved in the selected app state folder and survives closing/reopening the desktop
 window, whose local port can change. Compare uses the same preference when opened.
 
+The menu groups the workspaces: **Voices** (Model studio, Voice cloning, Cast library), **Make** (Perform lines, Scenes &
+batch, Stories & audiobooks, Projects, Recent clips) and **This Lab** (Models & features, System & backups). **More tools**
+opens Voice conversion, Audio tools, Compare & rate and Automation, and is open while you are in one of them.
 Choose **Voice cloning** to upload or record a voice, save it under a name and
 hear a test straight away. **Cast library** is where you edit a voice's recordings and approve
 them; **Perform lines** makes repeatable dialogue and acting. On narrow screens the
@@ -143,7 +165,9 @@ or a starter voice pack.
 ### Hear a line in Model studio
 
 **Model studio** auditions text with a model's own settings. Kokoro speaks in its
-preset voices, one or several blended equally (**Kokoro voices**). Its list holds
+preset voices, one or several blended equally (**Kokoro voices**). **Hear** and the voice's name, under the
+list, plays the sample of the voice you picked, also before Kokoro is installed; the list of preset voices in the
+**Cast library**'s editor has the same button. The list holds
 licensed Kokoro voice files, not uploaded WAVs; choosing several averages them
 equally. Kokoro cannot take a new voice from a WAV or clone a voice recording.
 Upload that recording in **Voice cloning** and choose a model that clones instead.
@@ -308,6 +332,12 @@ the line stands:
 - **Out of date**: its text, voice, language, pronunciations or settings changed after its take was made. The old takes stay
   in Cast, marked with what changed.
 - **Not saved yet**: the line has edits you have not saved.
+
+**Play the scene**, at the top, does all of it in one press: it makes the lines that have no take that fits, uses the newest
+take where none is chosen, builds the scene and plays it, evened out in loudness, with the row of the line being spoken marked.
+Takes you have chosen stay chosen, and a scene with nothing missing plays at once. While it works, the button says **Stop**,
+which ends the batch it started; the takes made so far stay. A long scene in a slow model takes its time: you can work elsewhere
+in the Lab meanwhile, and the scene then waits, built, until you come back.
 
 **Render** on a row renders that line. Tick lines and press **Render ticked** to render several, **Render all** for every
 line, or **Render what is missing or out of date** for the lines that are not rendered, failed or out of date. Each saves the
@@ -594,7 +624,7 @@ Each card also shows its support level. **Supported** models are tested for ever
 CPU where they run. **Works** models are tested when they change. **Experimental** models may break or have limits, which
 the card describes.
 
-In **Which model fits?**, choose the hardware, cloning and language filters you need. Turn on **Show only models tested for
+In **Which model fits?**, choose the hardware, cloning, description and language filters you need. Turn on **Show only models tested for
 every release** to keep only Supported models. The line below names the matches.
 For a computer with no graphics card, cloning a voice in Spanish, three clicks leave Drama 3. A language counts when the
 screen understood it, even partly, or when the model offers it and it was never screened; Drama 3 counts only languages the

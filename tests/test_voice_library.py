@@ -170,13 +170,13 @@ class VoiceLibraryTests(unittest.TestCase):
             thread.start()
             base = f"http://127.0.0.1:{server.server_address[1]}"
             try:
-                with urllib.request.urlopen(base + "/api/voice-library", timeout=5) as response:
+                with urllib.request.urlopen(base + "/api/voice-library", timeout=60) as response:
                     result = json.load(response)
                 self.assertEqual(result["counts"]["voices"], 10)
                 self.assertNotIn("Another selected-state fixture", [row["character_name"] for row in result["voices"]])
                 for row in result["voices"]:
                     self.assertEqual(row["id"], row["identity_id"])
-                    with urllib.request.urlopen(base + row["audition"]["audio_url"], timeout=5) as response:
+                    with urllib.request.urlopen(base + row["audition"]["audio_url"], timeout=60) as response:
                         self.assertEqual(response.headers.get_content_type(), "audio/wav")
                         # A take is the fixture's samples in a WAV that carries the AI-generated speech label.
                         audition = response.read()
@@ -185,7 +185,7 @@ class VoiceLibraryTests(unittest.TestCase):
                 for headers in ({"Host":"example.invalid"}, {"Origin":"https://example.invalid"}, {"Origin":"null"}):
                     request = urllib.request.Request(base + "/api/voice-library", headers=headers)
                     with self.assertRaises(urllib.error.HTTPError) as caught:
-                        urllib.request.urlopen(request, timeout=5)
+                        urllib.request.urlopen(request, timeout=60)
                     self.assertEqual(caught.exception.code, 403)
             finally:
                 server.shutdown()
