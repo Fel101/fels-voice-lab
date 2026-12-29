@@ -106,6 +106,14 @@ test('four voices of its own have a view to themselves, which the person can lea
   assert.equal(c.homeFilter([]), 'picks', 'the last of them is gone');
 });
 
+test('of many voices of its own the page shows twelve by name, and all of them on request', () => {
+  const { context: c } = page({ speakers: [...Array(14).keys()].map((number) => speaker(14 - number)) });
+  const shown = () => names(c.shownVoices('own', c.ownVoices())).map((name) => Number(name.split(' ')[1]));
+  assert.deepEqual(shown(), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  c.homePage.allOwn = true;
+  assert.equal(shown().length, 14);
+});
+
 test('the first voice that can speak is chosen before anyone presses one', () => {
   const { context: c } = page({ speakers: [speaker(1, { ready: false }), speaker(2)] });
   const chosen = (voices) => c.firstToSpeak(voices).name;

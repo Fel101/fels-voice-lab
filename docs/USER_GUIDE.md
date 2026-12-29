@@ -56,8 +56,9 @@ you started it from is ready to speak, with a sentence in the box.
 to stop. **All** shows the 41, the languages and **Women** or **Men** narrow them down, and the arrow keys move from voice to
 voice. These are synthetic voices of the model, and what you hear are samples that the Lab made with them.
 
-Your own voices from the **Cast library** stand before them, under their character's name; with four or more, the page opens on
-them (**Yours**). A voice plays its saved audition, else its recording, else the sample of its preset voice.
+Your own voices from the **Cast library** stand before them, under their character's name; with four or more, the page
+opens on them (**Yours**): the first twelve, and a button that shows them all. A voice plays its saved audition, else
+its recording, else the sample of its preset voice.
 
 **Now give it a line** speaks what you type with the chosen voice. The clip stays in **Recent clips**, and **Save this clip**
 saves it as a WAV. **Give this voice to a character** makes a character in the Cast library with that ready-made voice,

@@ -207,6 +207,24 @@ class HomePageTests(unittest.TestCase):
         self.press('[data-filter="picks"]')
         page.wait_until(DRAWN)
         self.assertEqual(page.evaluate("document.activeElement.dataset.filter"), "picks", "the keyboard stays where it was")
+        self.assertTrue(page.evaluate("$('homeShowAll').hidden"))
+
+        # A Lab with many voices shows the first twelve, and the others at the press of a button.
+        for number in range(9):
+            character = self.server.cast.create_character(f"Extra {number + 1}", "")
+            self.server.cast.create_identity(character["id"], MODEL, "George", {"voice": "bm_george"})
+        page.evaluate("VoiceLabLibrary.refresh()")
+        self.press('[data-filter="own"]')
+        page.wait_until("$('homeShowAll').innerText === 'Show all 14' && !$('homeShowAll').hidden")
+        self.assertEqual(page.evaluate("$('homeVoices').children.length"), 12)
+        self.press("#homeShowAll")
+        self.assertEqual(
+            page.evaluate(
+                "[$('homeVoices').children.length, document.activeElement.innerText.split('\\n')[0], $('homeShowAll').hidden]"
+            ),
+            [14, "Extra 8", True],
+            "the keyboard goes on with the first voice that was hidden",
+        )
         self.assertEqual(page.problems, [])
 
     def test_the_keyboard_reaches_every_voice_and_the_lists_elsewhere_can_be_heard(self):

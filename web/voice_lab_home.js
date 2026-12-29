@@ -12,8 +12,7 @@ function labelButton(button, mark, words) {
   button.innerHTML = mark;
   button.append(words);
 }
-var PICKS_SHOWN = 12,
-  OWN_SHOWN = 40,
+var SHOWN_FIRST = 12, // tiles, so the line to speak stays near them in a narrow window
   BARS_DRAWN = 34;
 
 /** @type {any} */
@@ -74,10 +73,12 @@ function playSample(key, url, show, failed) {
 }
 document.addEventListener('play', stopSample, true);
 
-/** What was pressed on the page (`filter`, `gender`, `picked`), the chosen voice, and what the service answered. @type {any} */
+/** What was pressed on the page (`filter`, `gender`, `allOwn`, `picked`), the chosen voice, and what the service answered.
+ * @type {any} */
 var homePage = {
   filter: '',
   gender: '',
+  allOwn: false,
   picked: false,
   chosen: '',
   typed: false,
@@ -144,7 +145,7 @@ function ownVoice(speaker, row) {
     own: { speaker: speaker, row: row },
   };
 }
-// The Cast library's voices, but for the two of the sample scene, which are ready-made voices.
+// The Cast library's voices by name, but for the two of the sample scene, which are ready-made voices.
 function ownVoices() {
   var sample = ((typeof sampleState !== 'undefined' && sampleState && sampleState.sample) || {}).characters || [],
     rows = new Map(
@@ -160,6 +161,9 @@ function ownVoices() {
     })
     .map(function (speaker) {
       return ownVoice(speaker, rows.get(speaker.identity_id));
+    })
+    .sort(function (one, other) {
+      return (one.name + ' ' + one.kind).localeCompare(other.name + ' ' + other.kind, LabText.language, { numeric: true });
     });
 }
 // The first voices the page shows: on a page in another language its own voices lead.
@@ -167,7 +171,7 @@ function topPicks() {
   var local = voiceSamples.voices.filter(function (item) {
     return LabText.language !== 'en' && speaksPageLanguage(item.language);
   });
-  return Array.from(new Set(local.concat(voiceSamples.picks.map(sampleOf)))).slice(0, PICKS_SHOWN);
+  return Array.from(new Set(local.concat(voiceSamples.picks.map(sampleOf)))).slice(0, SHOWN_FIRST);
 }
 // Four or more voices of one's own open the page; fewer come before the picks.
 function homeFilter(own) {
@@ -175,14 +179,14 @@ function homeFilter(own) {
   return own.length >= 4 ? 'own' : 'picks';
 }
 function shownVoices(filter, own) {
-  if (filter === 'own') return own.slice(0, OWN_SHOWN);
+  if (filter === 'own') return homePage.allOwn ? own : own.slice(0, SHOWN_FIRST);
   var made = filter === 'picks' ? topPicks() : voiceSamples.voices;
   if (filter !== 'picks' && filter !== 'all') {
     made = made.filter(function (item) {
       return item.language === filter;
     });
   }
-  if (filter === 'picks' && own.length < 4) made = made.slice(0, PICKS_SHOWN - own.length);
+  if (filter === 'picks' && own.length < 4) made = made.slice(0, SHOWN_FIRST - own.length);
   else own = [];
   return own.concat(made.map(readyMadeVoice)).filter(function (voice) {
     return !homePage.gender || voice.gender === homePage.gender;
@@ -399,7 +403,7 @@ function renderHomeVoices() {
     filter = homeFilter(own),
     voices = shownVoices(filter, own),
     box = $('homeVoices'),
-    foot = $('homeVoicesFoot');
+    more = $('homeShowAll');
   if (voices.length && (!homePage.picked || !homeVoice(homePage.chosen))) homePage.chosen = firstToSpeak(voices).id;
   renderFilters(filter, own);
   redrawButtons(
@@ -417,19 +421,15 @@ function renderHomeVoices() {
   voices.forEach(function (voice, index) {
     if (voice.audio && !voice.bars && !homePage.bars[voice.audio]) tilesSeen.observe(box.children[index]);
   });
-  foot.textContent = !voiceSamples.voices.length
+  $('homeVoicesFoot').textContent = !voiceSamples.voices.length
     ? LabText.t('home.no_samples')
     : !voices.length
       ? LabText.t('home.no_voice_fits')
       : filter === 'own'
         ? LabText.t('home.own_voices_from_cast')
         : LabText.t('home.synthetic', { model: voiceSamples.engine_name });
-  if (filter === 'own' && own.length > voices.length) {
-    var link = document.createElement('a');
-    link.href = '#cast';
-    link.textContent = LabText.t('home.all_own_voices', { count: own.length });
-    foot.append(' ', link);
-  }
+  more.hidden = filter !== 'own' || own.length === voices.length;
+  labelButton(more, '', LabText.t('home.show_all', { count: own.length }));
   chooseVoice(homePage.chosen);
 }
 // The arrow keys move between the tiles, and up and down by a row.
@@ -861,6 +861,11 @@ function renderHearButtons() {
 }
 
 $('homeVoices').addEventListener('keydown', moveBetweenTiles);
+$('homeShowAll').addEventListener('click', function () {
+  homePage.allOwn = true;
+  renderHomeVoices();
+  $('homeVoices').children[SHOWN_FIRST].focus(); // the button is gone, so the keyboard goes on where it was
+});
 $('homeLine').addEventListener('input', function () {
   homePage.typed = !!this.value.trim();
 });

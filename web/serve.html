@@ -118,7 +118,7 @@ html:not(.workspace-ready) .workspace { grid-row:auto; }
 .chip-gap { width:1px; align-self:stretch; margin:4px 5px; background:var(--line); }
 .speak-area { display:grid; grid-template-columns:minmax(0,1fr) 372px; gap:22px; align-items:start; }
 .voice-side { display:grid; gap:14px; align-content:start; }
-.voice-side p { margin:0; }
+.voice-side p { margin:0; } #homeShowAll { justify-self:start; }
 .voice-tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; }
 .voice-tile { display:grid; grid-template-columns:38px minmax(0,1fr); gap:2px 11px; align-items:center; align-content:start; padding:13px 14px 12px; border-radius:14px; font-size:1rem; text-align:left; }
 .voice-tile .dot { display:grid; place-items:center; width:38px; height:38px; margin-bottom:7px; border-radius:50%; background:var(--soft); color:var(--accent); }
@@ -318,7 +318,7 @@ fieldset.workflow-controls { border:0; padding:0; margin:0; min-width:0; }
   <div class="chips" id="homeFilters" role="group" aria-label="{{ui:home.show_voices}}"></div>
   <div class="speak-area">
     <div class="voice-side"><div class="voice-tiles" id="homeVoices" role="group" aria-label="{{ui:home.voices}}"></div>
-      <p id="homeVoicesStatus" role="alert"></p><p class="meta" id="homeVoicesFoot"></p></div>
+      <p id="homeVoicesStatus" role="alert"></p><p class="meta" id="homeVoicesFoot"></p><button type="button" id="homeShowAll" hidden></button></div>
     <div class="composer" id="homeComposer">
       <h3>{{ui:home.now_give_it_a_line}}</h3>
       <div id="homeLineTools" hidden>

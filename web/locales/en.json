@@ -993,7 +993,7 @@
     "home.tile_label_silent": "{name}, {kind}. Choose this voice",
     "home.synthetic": "These are synthetic voices of the model {model}, not recordings of people.",
     "home.own_voices_from_cast": "Your own voices, from the Cast library.",
-    "home.all_own_voices": "All {count} are in the Cast library",
+    "home.show_all": "Show all {count}",
     "home.no_voice_fits": "No voice fits. Choose another filter.",
     "home.no_samples": "This copy of the Lab has no voice samples to play.",
     "home.sample_failed": "This recording could not be played.",

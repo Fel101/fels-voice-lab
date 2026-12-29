@@ -993,7 +993,7 @@
     "home.tile_label_silent": "{name}, {kind}. Elegir esta voz",
     "home.synthetic": "Son voces sintéticas del modelo {model}, no grabaciones de personas.",
     "home.own_voices_from_cast": "Tus propias voces, del Reparto de voces.",
-    "home.all_own_voices": "Las {count} están en el Reparto de voces",
+    "home.show_all": "Mostrar las {count}",
     "home.no_voice_fits": "Ninguna voz coincide. Elige otro filtro.",
     "home.no_samples": "Esta copia del Lab no tiene muestras de voz.",
     "home.sample_failed": "No se pudo reproducir esta grabación.",
