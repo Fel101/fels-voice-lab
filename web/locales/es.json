@@ -1015,6 +1015,7 @@
     "home.character_made": "{character} ya está en el Reparto de voces y habla con la voz {voice}.",
     "home.use_unknown": "No se sabe quién puede usar la grabación; compruébalo antes de reutilizarla o compartirla.",
     "home.install_model_first": "{model} da vida a esta voz y no está instalado. Su tarjeta está en Modelos y funciones.",
+    "home.voice_not_installed": "{name} no está entre las voces instaladas en este ordenador. Para añadirla, ejecuta tools\\setup-kokoro.bat --voices {voice} en la carpeta del Lab.",
     "home.press_the_button": "Pulsa el botón y escucha tu frase. La primera vez, el modelo tarda un poco en cargarse.",
     "home.hear_a_whole_scene": "Escucha una escena entera",
     "home.two_characters_nine_lines": "Dos personajes, nueve líneas y un paquete que suena. El Lab dio una voz a cada personaje y montó la escena.",

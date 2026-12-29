@@ -174,6 +174,47 @@ class HomePageTests(unittest.TestCase):
         self.assertEqual(page.evaluate("$('performIdentity').value"), voice["id"])
         self.assertEqual(page.problems, [])
 
+    def test_the_clip_on_the_page_is_always_the_chosen_voices(self):
+        """Nobody had pressed a voice, and the page had chosen Heart. After a line in that voice, another filter chose another
+        one over Heart's clip, so a character made from the clip got a voice nobody had heard."""
+        self.start(installed=True)
+        page = self.page
+        page.open(self.server.base + "/")
+        page.wait_until(READY)
+        self.press('[data-filter="Spanish"]')
+        page.wait_until("$('homeChosenName').textContent === 'Dora'")
+        self.assertIn("setup-kokoro.bat --voices ef_dora", self.text("homeWhyNot"), "this Kokoro was installed without Dora")
+        self.assertTrue(page.evaluate("$('homeSpeak').disabled && $('firstRun').hidden"))
+        self.press('[data-filter="picks"]')
+        page.wait_until(READY)
+        self.press("#homeSpeak")
+        page.wait_until("!$('homePlayer').hidden && !homePage.request")
+        self.press('[data-filter="Spanish"]')
+        page.wait_until("$('homeVoices').children.length === 3")
+        shown = "[$('homeChosenName').textContent, $('homeSave').download, $('homePlayer').hidden]"
+        self.assertEqual(page.evaluate(shown), ["Heart", "Heart.wav", False])
+        self.press("#homeGiveOpen")
+        page.set_value("#homeCharacter", "Vera")
+        self.press("#homeGiveSave")
+        page.wait_until("$('homeSpeakStatus').textContent.startsWith('Vera is in the Cast library now')")
+        vera = self.server.cast.list_cast()[0]
+        self.assertEqual(vera["identities"][0]["engine_options"]["voice"], "af_heart")
+
+        # A voice that leaves the library takes its clip from the page.
+        own = f'[data-voice="{vera["identities"][0]["id"]}"]'
+        self.press('[data-filter="picks"]')
+        page.wait_until(f"document.querySelector({json.dumps(own)}) !== null")
+        self.press(own)
+        page.wait_until(READY)
+        self.press("#homeSpeak")
+        page.wait_until("!$('homePlayer').hidden && !homePage.request")
+        self.assertEqual(page.evaluate(shown), ["Vera", "Vera.wav", False])
+        self.server.cast.retire("character", vera["id"])
+        page.evaluate("VoiceLabLibrary.refresh()")
+        page.wait_until("$('homeChosenName').textContent === 'Heart'")
+        self.assertTrue(page.evaluate("$('homePlayer').hidden && $('homeClipTools').hidden"))
+        self.assertEqual(page.problems, [])
+
     def test_voices_of_ones_own_open_the_page_and_play_their_recording(self):
         self.start(installed=True)
         for name in ("Ada · Innkeeper", "Ben", "Cleo", "Dag"):

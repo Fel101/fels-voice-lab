@@ -29,8 +29,8 @@ function node() {
     querySelectorAll: () => [],
   };
 }
-function page({ speakers = [], library = [], language = 'en' } = {}) {
-  const fields = {},
+function page({ speakers = [], library = [], language = 'en', installed = [] } = {}) {
+  const fields = { voice: { ...node(), options: installed.map((value) => ({ value })) } },
     sounds = [];
   const words = englishPageText();
   const context = vm.createContext({
@@ -54,6 +54,7 @@ function page({ speakers = [], library = [], language = 'en' } = {}) {
     requestAnimationFrame: () => 1,
     cancelAnimationFrame() {},
     VoiceLabLibrary: { voices: () => library, engineName: (id) => id },
+    VoiceLabWorkflows: { onlyRecordings: false },
     engineRows: {},
     modelCards: {},
     engineStatus: null,
@@ -121,6 +122,9 @@ test('the first voice that can speak is chosen before anyone presses one', () =>
   c.homePage.speakers = [speaker(1, { ready: false })];
   assert.equal(chosen(c.shownVoices('picks', c.ownVoices())), 'Heart');
   assert.equal(chosen(c.ownVoices()), 'Mira 1', 'when none can, the first says what it needs');
+  const { context: few } = page({ language: 'es', installed: ['af_heart', 'bf_emma'] });
+  const picks = few.shownVoices('picks', []);
+  assert.deepEqual([picks[0].name, few.firstToSpeak(picks).name], ['Dora', 'Heart'], 'Dora is not on this computer');
 });
 
 test('a page in Spanish begins with the Spanish voices', () => {
@@ -176,6 +180,19 @@ test('a ready-made voice needs its model, a saved voice says itself what it need
   assert.equal(c.homeModelNeeded(), false);
   c.homePage.chosen = '';
   assert.equal(c.homeModelNeeded(), null);
+});
+
+test('a ready-made voice that Kokoro was installed without can be heard, and the page says how to add it', () => {
+  const { context: c } = page({ installed: ['af_heart'] });
+  const state = (id) => c.homeVoiceState(c.homeVoice(id));
+  assert.equal(state('ef_dora').why, '', 'not known yet');
+  c.engineRows = { kokoro: { installation: { installed: true } } };
+  assert.equal(state('af_heart').ready, true);
+  assert.deepEqual([state('ef_dora').ready, state('ef_dora').setup], [false, false]);
+  assert.match(state('ef_dora').why, /^Dora is not among the voices .* tools\\setup-kokoro\.bat --voices ef_dora in /);
+  assert.equal(c.homeVoice('ef_dora').audio, '/voices/ef_dora.mp3');
+  c.VoiceLabWorkflows.onlyRecordings = true; // just installed: the list of the recordings is about to be replaced
+  assert.equal(state('ef_dora').ready, true);
 });
 
 test('a saved voice speaks by its name, and its clip remembers where the voice came from', () => {

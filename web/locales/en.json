@@ -1015,6 +1015,7 @@
     "home.character_made": "{character} is in the Cast library now and speaks with the voice {voice}.",
     "home.use_unknown": "Who may use the recording is unknown; check before you reuse or share it.",
     "home.install_model_first": "{model} speaks this voice and is not installed. Its card is in Models & features.",
+    "home.voice_not_installed": "{name} is not among the voices installed on this computer. To add it, run tools\\setup-kokoro.bat --voices {voice} in the Lab’s folder.",
     "home.press_the_button": "Press the button and hear your line. The first time, the model takes a little while to load.",
     "home.hear_a_whole_scene": "Hear a whole scene",
     "home.two_characters_nine_lines": "Two characters, nine lines and a rattling parcel. The Lab gave each character a voice and put the scene together.",

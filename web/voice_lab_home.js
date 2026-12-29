@@ -192,12 +192,24 @@ function shownVoices(filter, own) {
     return !homePage.gender || voice.gender === homePage.gender;
   });
 }
+// Whether a ready-made voice is on this computer, for Kokoro can be installed with a few of its voices. Model studio's list
+// holds those that are, and the recordings' while there are none (VoiceLabWorkflows.showKokoroVoices).
+function voiceIsInstalled(id) {
+  var list = Array.from($('voice').options);
+  return (
+    !list.length ||
+    !!VoiceLabWorkflows.onlyRecordings ||
+    list.some(function (item) {
+      return item.value === id;
+    })
+  );
+}
 // The voice the page has chosen before anyone presses one: the first that can speak now, for a ready-made voice is one press
 // from it at most.
 function firstToSpeak(voices) {
   return (
     voices.find(function (voice) {
-      return !voice.own || voice.own.speaker.ready;
+      return voice.own ? voice.own.speaker.ready : voiceIsInstalled(voice.id);
     }) || voices[0]
   );
 }
@@ -403,8 +415,8 @@ function renderHomeVoices() {
     filter = homeFilter(own),
     voices = shownVoices(filter, own),
     box = $('homeVoices'),
-    more = $('homeShowAll');
-  if (voices.length && (!homePage.picked || !homeVoice(homePage.chosen))) homePage.chosen = firstToSpeak(voices).id;
+    more = $('homeShowAll'),
+    stays = !voices.length || (homePage.picked && homeVoice(homePage.chosen));
   renderFilters(filter, own);
   redrawButtons(
     box,
@@ -430,7 +442,7 @@ function renderHomeVoices() {
         : LabText.t('home.synthetic', { model: voiceSamples.engine_name });
   more.hidden = filter !== 'own' || own.length === voices.length;
   labelButton(more, '', LabText.t('home.show_all', { count: own.length }));
-  chooseVoice(homePage.chosen);
+  chooseVoice(stays ? homePage.chosen : firstToSpeak(voices).id);
 }
 // The arrow keys move between the tiles, and up and down by a row.
 function moveBetweenTiles(event) {
@@ -455,6 +467,9 @@ function homeVoiceState(voice) {
   var model = engineRows[voiceSamples.engine];
   if (!model) return { ready: false, setup: false, why: '' }; // the models' state has not arrived yet
   var installed = !!(model.installation || {}).installed && !model.install_resume;
+  if (installed && !voiceIsInstalled(voice.id)) {
+    return { ready: false, setup: false, why: LabText.t('home.voice_not_installed', { name: voice.name, voice: voice.id }) };
+  }
   return { ready: installed, setup: !installed, why: '' };
 }
 // Which model the first-run note offers on this page: the chosen ready-made voice's, none for a saved voice (false), and
@@ -559,6 +574,7 @@ async function speakHomeLine() {
     request = { name: voice.name, controller: new AbortController() },
     body = homeRequest(voice, text);
   homePage.request = request;
+  homePage.picked = true; // the clip will be this voice's, so the page no longer changes the choice with the filter
   renderHomeLine();
   var ticker = setInterval(function () {
     var seconds = Math.round((performance.now() - started) / 1000);
@@ -819,6 +835,10 @@ function refreshHome() {
 function castVoicesChanged() {
   if ($('home').hidden || !voiceSamplesRead) return;
   Promise.all([voiceSamplesRead, readSpeakers()]).then(renderHomeVoices);
+}
+// Kokoro's voices on this computer were read (VoiceLabWorkflows.showKokoroVoices). A page not drawn yet draws them itself.
+function installedVoicesRead() {
+  if (!$('home').hidden && $('homeVoices').children.length) renderHomeVoices();
 }
 
 // Under a list of ready-made voices, a button that plays the one just picked.

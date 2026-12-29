@@ -370,6 +370,7 @@
       (Array.from(voice.options).find(function (item) { return item.value === 'af_heart'; }) || voice.options[0]).selected = true;
     }
     global.fillFixedVoices();
+    if (global.installedVoicesRead) global.installedVoicesRead();
   }
   function init() {
     initialized = true;

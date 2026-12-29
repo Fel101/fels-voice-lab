@@ -63,7 +63,8 @@ its recording, else the sample of its preset voice.
 **Now give it a line** speaks what you type with the chosen voice. The clip stays in **Recent clips**, and **Save this clip**
 saves it as a WAV. **Give this voice to a character** makes a character in the Cast library with that ready-made voice,
 approved. **More settings in Model studio** opens the voice and your line there, and **Perform lines with it** does so for a
-saved voice in Perform lines, where takes are kept. When the voice cannot speak yet, the page says what it needs.
+saved voice in Perform lines, where takes are kept. When the voice cannot speak yet, the page says what it needs: with Kokoro
+installed for a few of its voices, all 41 can still be heard, and the page names the command that adds the chosen one.
 
 **Play the scene** plays the sample scene as a finished recording, and each line is marked as it is spoken. Below it are the
 ways to a script of your own, a document to narrate, a voice to clone and a voice to design from a description.
