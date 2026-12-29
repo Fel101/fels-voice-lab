@@ -187,6 +187,37 @@ test('a saved voice speaks by its name, and its clip remembers where the voice c
   assert.equal(c.homeRecord(c.homeVoice('ef_dora'), made), made);
 });
 
+test('a voice given to a character that failed half way is finished by the next press, not made twice', async () => {
+  const { context: c, fields } = page(),
+    asked = [];
+  let answers = 1; // how many requests succeed before one is lost
+  c.fetchJson = async (url, body) => {
+    asked.push(url);
+    if (!answers--) throw new Error('The connection was lost.');
+    return url === '/api/characters' ? { character: { id: 'c1', name: body.name } } : { identity: { id: 'i1' } };
+  };
+  c.refreshCast = async (character, identity) => asked.push(character + ' ' + identity);
+  c.homePage.chosen = 'bm_george';
+  c.$('homeCharacter').value = 'Tobin';
+  const press = () => c.giveVoiceToCharacter({ preventDefault() {} });
+  await press();
+  assert.equal(fields.homeSpeakStatus.textContent, 'The connection was lost.');
+  assert.equal(fields.homeCharacter.value, 'Tobin', 'the name is still there to press again');
+  answers = 9;
+  await press();
+  assert.deepEqual(asked, [
+    '/api/characters',
+    '/api/characters/c1/identities',
+    '/api/characters/c1/identities',
+    '/api/identities/i1/update',
+    'c1 i1',
+  ]);
+  assert.match(fields.homeSpeakStatus.textContent, /^Tobin is in the Cast library now/);
+  c.$('homeCharacter').value = 'Tobin';
+  await press();
+  assert.equal(asked.filter((url) => url === '/api/characters').length, 2, 'another character may have the same name');
+});
+
 test('one recording plays at a time, and pressing it again stops it', () => {
   const { context: c, sounds } = page();
   const heard = [];

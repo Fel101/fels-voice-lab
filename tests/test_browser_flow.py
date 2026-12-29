@@ -959,7 +959,8 @@ class GenerateAfterInstallTests(unittest.TestCase):
                 page = DevToolsPage(BROWSER)
                 page.open(server.base + "/#studio")
                 page.wait_until("document.getElementById('engine').value === 'kokoro'")
-                self.assertEqual(page.evaluate("document.getElementById('voice').options.length"), 0)
+                # The voices one can hear already, each with its recording.
+                page.wait_until("document.getElementById('voice').options.length === 41")
                 installed.extend(["af_heart", "bf_emma"])  # the installer finishes while the page stays open
                 page.click("#go")
                 page.wait_until("document.querySelectorAll('#hist article').length === 1")

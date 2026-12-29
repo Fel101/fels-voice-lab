@@ -76,7 +76,7 @@ main { max-width:1440px; padding:0 28px 60px; display:grid; grid-template-column
 .inbox-item { border-top:1px solid var(--line); padding:10px 0 4px; }
 .inbox-item > p { margin:2px 0; }
 .inbox-item .cast-actions { margin:8px 0; }
-.workspace-nav { display:flex; flex-direction:column; gap:1px; align-self:start; position:sticky; top:20px; margin:26px 0; }
+.workspace-nav { display:flex; flex-direction:column; gap:1px; align-self:start; position:sticky; top:20px; margin:28px 0; }
 .workspace-nav a, .nav-more summary { padding:8px 14px; border-radius:9px; color:var(--muted); text-decoration:none; font-weight:550; }
 .workspace-nav a:hover { background:var(--soft); color:var(--fg); }
 .workspace-nav a[aria-current=page] { background:var(--soft); color:var(--accent); box-shadow:inset 3px 0 var(--accent); }
@@ -99,7 +99,7 @@ html:not(.workspace-ready) .workspace { grid-row:auto; }
 /* An address such as /#home names its workspace, and a browser scrolls to it once the page is there: past the top is the top. */
 .workspace { scroll-margin-top:100vh; }
 /* The start page (voice_lab_home.js): no card around it, but cards of its own. */
-#home { display:grid; gap:26px; margin:30px 0 40px; padding:0; border:0; border-radius:0; background:none; }
+#home { display:grid; gap:26px; margin:28px 0 40px; padding:0; border:0; border-radius:0; background:none; }
 #home .home-title h2 { margin:0 0 8px; font-size:clamp(1.55rem,1.1rem + 1.5vw,2.1rem); font-weight:720; letter-spacing:-.042em; line-height:1.15; }
 .home-title p { margin:0; min-height:1.5em; color:var(--muted); font-size:1rem; }
 .home-continue { display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; padding:14px 14px 14px 20px; border:1px solid var(--line); border-radius:16px; background:var(--card); }

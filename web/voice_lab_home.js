@@ -75,7 +75,18 @@ function playSample(key, url, show, failed) {
 document.addEventListener('play', stopSample, true);
 
 /** What was pressed on the page (`filter`, `gender`, `picked`), the chosen voice, and what the service answered. @type {any} */
-var homePage = { filter: '', gender: '', picked: false, chosen: '', typed: false, speakers: [], request: null, clip: null, bars: {} };
+var homePage = {
+  filter: '',
+  gender: '',
+  picked: false,
+  chosen: '',
+  typed: false,
+  speakers: [],
+  request: null,
+  clip: null,
+  made: null,
+  bars: {},
+};
 
 function accentName(language) {
   return (
@@ -637,19 +648,27 @@ async function giveVoiceToCharacter(event) {
     status = $('homeSpeakStatus');
   if (!name || button.disabled) return;
   button.disabled = true;
+  // What an earlier press made before it failed is used again, so pressing twice does not make the character twice.
+  var made = homePage.made;
+  if (!made || made.name !== name || made.voice !== voice.id) made = homePage.made = { name: name, voice: voice.id };
   try {
-    var character = (await fetchJson('/api/characters', { name: name, description: '', tags: [] })).character,
-      identity = (
-        await fetchJson('/api/characters/' + character.id + '/identities', {
+    if (!made.character) {
+      made.character = (await fetchJson('/api/characters', { name: name, description: '', tags: [] })).character;
+    }
+    if (!made.identity) {
+      made.identity = (
+        await fetchJson('/api/characters/' + made.character.id + '/identities', {
           engine_id: voiceSamples.engine,
           label: voice.name,
           voice: voice.id,
         })
       ).identity;
-    await fetchJson('/api/identities/' + identity.id + '/update', { status: 'approved' });
+    }
+    await fetchJson('/api/identities/' + made.identity.id + '/update', { status: 'approved' });
+    homePage.made = null;
     $('homeGive').hidden = true;
     $('homeCharacter').value = '';
-    await refreshCast(character.id, identity.id);
+    await refreshCast(made.character.id, made.identity.id);
     status.textContent = LabText.t('home.character_made', { character: name, voice: voice.name });
   } catch (error) {
     status.textContent = error.message;

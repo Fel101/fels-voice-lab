@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from test_browser_flow import BROWSER, DevToolsPage, FlowServer, wav_bytes  # noqa: E402
-from voice_lab import sample_project  # noqa: E402
+from voice_lab import kokoro_support, sample_project, serve  # noqa: E402
 from voice_lab.engine_install import EngineInstaller  # noqa: E402
 
 MODEL = sample_project.engine()[0]
@@ -39,6 +39,9 @@ def status_of(installed=False):
 class HomePageTests(unittest.TestCase):
     def start(self, installed=False):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="voice-lab-home-", ignore_cleanup_errors=True)))
+        self.on_disk = []  # Kokoro's voices, whatever this computer has
+        for module in (kokoro_support, serve):
+            self.enterContext(mock.patch.object(module, "discover_kokoro_voices", lambda: list(self.on_disk)))
         self.server = FlowServer(self.root)
         self.addCleanup(self.server.close)
         self.install(installed)
@@ -49,6 +52,7 @@ class HomePageTests(unittest.TestCase):
         """What the service says of the first model from now on: whether it is there, and the install that runs or ran."""
         self.server.engines.engine_status = lambda: status_of(installed)
         self.server.engines.install_probe = lambda entry: {"installed": installed and entry["id"] == MODEL}
+        self.on_disk[:] = ["af_heart", "bf_emma", "bm_george"] if installed else []
         self.job = job
 
     def press(self, selector):
