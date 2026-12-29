@@ -136,7 +136,9 @@ function showWorkspace(){
   if(active==='projects')refreshProjects().catch(projectsError);
 }
 window.addEventListener('hashchange',showWorkspace);showWorkspace();
-fillCatalog().then(function () { refresh(); return loadReferences(); }).then(refreshLoadedQwenInfo).then(function(){return refreshCast();}).then(renderSceneForm).catch(function(e){$('err').textContent=e.message;});
+fillCatalog().then(function () { refresh(); return loadReferences(); }).then(refreshLoadedQwenInfo)
+  .then(function(){return castReading;}).then(function(){return castLoaded||refreshCast();})  // a press meanwhile may have read it
+  .then(renderSceneForm).catch(function(e){$('err').textContent=e.message;});
 refreshSceneList().catch(showSceneError);
 restoreHistory();
 refresh(); updateValues(); refreshLoadedQwenInfo();

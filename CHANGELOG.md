@@ -23,6 +23,7 @@ and models. [Every change in detail](docs/releases/1.4.0.md).
 
 - Opening Home by its address (`/#home`) hid the top of the page.
 - One answer lost on its way stopped the page from following a batch in **Scenes & batch**.
+- A recording chosen in the **Cast library** while the page was still loading was dropped.
 - **Model worker** went on naming a clip for up to eight seconds after it was finished.
 - Some text boxes in Stories & audiobooks, Automation and Audio tools were drawn without the page's colours.
 

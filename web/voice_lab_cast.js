@@ -166,9 +166,13 @@ function loadCustomVoiceIdentityOptions() {
     .catch(function(error){$('customVoiceIdentityStatus').textContent=LabText.t('cast.customvoice_metadata_unavailable', {message: error.message});})
     .then(function(){$('loadCustomVoiceIdentity').disabled=false;});
 }
+// The newest reading of the Cast library counts. An older answer that arrives after it would bring back what has changed since,
+// and empty the editor under a recording just chosen, so it waits for the newer one instead.
+var castReading = null;
 function refreshCast(preferredCharacter, preferredIdentity) {
   var charBefore=preferredCharacter||$('characterSelect').value, idBefore=preferredIdentity||$('identitySelect').value;
-  return fetchJson('/api/cast').then(function(result){
+  var reading=fetchJson('/api/cast').then(function(result){
+    if(reading!==castReading)return castReading;
     castCharacters=result.characters||[];castLoaded=true;
     $('castEmpty').hidden=castCharacters.length>0;$('castBrowsing').hidden=!castCharacters.length;
     $('performEmpty').hidden=castCharacters.length>0;$('performEditor').hidden=!castCharacters.length;
@@ -180,7 +184,12 @@ function refreshCast(preferredCharacter, preferredIdentity) {
     renderActiveCharacter(idBefore); renderPerformanceCharacter();
     if(typeof renderSampleNotes==='function'){renderSampleNotes();}
     if(window.VoiceLabLibrary) return window.VoiceLabLibrary.refresh();
-  }).catch(function(error){$('referenceStatus').textContent=LabText.t('cast.cast_library_unavailable', {message: error.message});});
+  }).catch(function(error){
+    if(reading!==castReading)return castReading;
+    $('referenceStatus').textContent=LabText.t('cast.cast_library_unavailable', {message: error.message});
+  });
+  castReading=reading;
+  return reading;
 }
 function renderActiveCharacter(preferredIdentity) {
   var character=activeCharacter(); $('identitySelect').textContent='';

@@ -1221,6 +1221,46 @@ class InstallWindowTests(unittest.TestCase):
 
 @unittest.skipUnless(BROWSER, "needs headless Microsoft Edge or Google Chrome")
 class CastEditorTests(unittest.TestCase):
+    def test_a_recording_chosen_while_the_page_still_loads_is_kept(self):
+        """The page read the Cast library at the end of its start. On a slow computer that came after the first presses, and
+        threw away the recording just chosen for a new voice."""
+        hold = threading.Event()
+        with tempfile.TemporaryDirectory(prefix="voice-lab-browser-", ignore_cleanup_errors=True) as temp:
+            server = FlowServer(Path(temp))
+
+            class SlowStart(server.server.RequestHandlerClass):
+                def do_GET(self):
+                    if self.path.startswith("/api/references"):  # what the page asks before it reads the Cast library
+                        hold.wait(60)
+                    super().do_GET()
+
+            server.server.RequestHandlerClass = SlowStart
+            page = None
+            try:
+                page = DevToolsPage(BROWSER)
+                page.open(server.base + "/#cast")
+                page.set_value("#characterName", "Mira")
+                page.click("#createCharacter")
+                page.wait_until("$('characterSelect').selectedOptions[0]?.textContent === 'Mira'")
+                page.choose("#identityEngine", "Qwen3-TTS 1.7B Base")
+                page.click("#createIdentity")
+                page.wait_until("!$('referenceEditor').hidden")
+                reference = Path(temp) / "mira.wav"
+                reference.write_bytes(wav_bytes())
+                page.set_files("#referenceFile", reference)
+                page.wait_until("$('referenceStatus').textContent.startsWith('Preview ready')")
+                self.assertFalse(page.evaluate("performance.getEntriesByType('resource').some((e) => e.name.includes('/api/references'))"))
+                hold.set()
+                page.wait_until("performance.getEntriesByType('resource').some((e) => e.name.includes('/api/references'))")
+                time.sleep(1)  # the rest of the page's start
+                self.assertTrue(page.evaluate("!!referenceSourceBlob && $('referenceStatus').textContent.startsWith('Preview ready')"))
+                self.assertEqual(page.problems, [])
+            finally:
+                hold.set()
+                if page is not None:
+                    page.close()
+                server.close()
+
     def test_a_kokoro_voice_keeps_the_preset_voices_chosen_for_it(self):
         """The Cast editor sent the chosen voices where the service did not look, so every Kokoro voice made in the page was
         saved as af_heart, and no blend could be made there."""
