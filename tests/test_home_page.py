@@ -214,6 +214,7 @@ class HomePageTests(unittest.TestCase):
             character = self.server.cast.create_character(f"Extra {number + 1}", "")
             self.server.cast.create_identity(character["id"], MODEL, "George", {"voice": "bm_george"})
         page.evaluate("VoiceLabLibrary.refresh()")
+        page.wait_until("document.querySelector('[data-filter=own] small').textContent === '14'")
         self.press('[data-filter="own"]')
         page.wait_until("$('homeShowAll').innerText === 'Show all 14' && !$('homeShowAll').hidden")
         self.assertEqual(page.evaluate("$('homeVoices').children.length"), 12)

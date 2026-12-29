@@ -1,7 +1,8 @@
 # Third-party notices
 
 Reviewed 20 October 2026, with Phonon added on 30 October 2026, Chatterbox Turbo's installer and speaker encoder on
-3 November 2026, and the installers of Chatterbox 500M, Qwen3-TTS, VoxCPM2, Breeze TTS 2 and Drama 3 on 5 November 2026.
+3 November 2026, the installers of Chatterbox 500M, Qwen3-TTS, VoxCPM2, Breeze TTS 2 and Drama 3 on 5 November 2026, and the
+voice samples on Home on 29 December 2026.
 The root MIT license covers the project's original code.
 It does not replace the licenses below or grant rights to model weights, voices,
 recordings, trademarks, scripts or generated outputs.
