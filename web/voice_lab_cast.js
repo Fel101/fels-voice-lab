@@ -144,6 +144,7 @@ function fillFixedVoices() {
   $('fixedVoice').textContent=''; Array.from($('voice').options).forEach(function(item){option($('fixedVoice'),item.value,item.textContent);});
   var defaultVoice=Array.from($('fixedVoice').options).find(function(item){return item.value==='af_heart';});
   if(defaultVoice){defaultVoice.selected=true;}
+  renderHearButtons();
 }
 function updateIdentityEngineKind() {
   $('fixedVoiceRow').hidden=$('identityEngine').value!=='kokoro';
@@ -169,7 +170,6 @@ function refreshCast(preferredCharacter, preferredIdentity) {
   var charBefore=preferredCharacter||$('characterSelect').value, idBefore=preferredIdentity||$('identitySelect').value;
   return fetchJson('/api/cast').then(function(result){
     castCharacters=result.characters||[];castLoaded=true;
-    $('homePerform').hidden = !castCharacters.some(function (character) { return !character.retired; });
     $('castEmpty').hidden=castCharacters.length>0;$('castBrowsing').hidden=!castCharacters.length;
     $('performEmpty').hidden=castCharacters.length>0;$('performEditor').hidden=!castCharacters.length;
     [$('characterSelect'),$('performCharacter')].forEach(function(select){
@@ -206,6 +206,7 @@ function renderActiveIdentity() {
   if(identity&&identity.kind==='fixed_voice') {
     var savedVoices=(identity.engine_options.voice||'').split(',');
     Array.from($('fixedVoice').options).forEach(function(item){item.selected=savedVoices.indexOf(item.value)>=0;});
+    renderHearButtons();
   }
   $('referenceVersion').textContent=''; $('approveReference').textContent='';
   if(identity&&identity.kind==='reference') {

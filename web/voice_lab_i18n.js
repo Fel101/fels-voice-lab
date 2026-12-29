@@ -37,6 +37,10 @@ var LabText = (function () {
     }
   }
 
+  function languageTag(label) {
+    return languageTags[String(label || '').toLowerCase()] || '';
+  }
+
   function dateTime(date) {
     return date.toLocaleString(regionalLocale);
   }
@@ -115,5 +119,5 @@ var LabText = (function () {
   });
 
   return {t: t, plural: plural, error: error, label: label, statusName: statusName,
-    language: language, languageName: languageName, dateTime: dateTime, day: day, list: list};
+    language: language, languageName: languageName, languageTag: languageTag, dateTime: dateTime, day: day, list: list};
 }());

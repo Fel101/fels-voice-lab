@@ -403,11 +403,13 @@ class DevToolsPage:
             return input.files.length;
         }})()""")
 
-    def press(self, key, code, key_code, modifiers=0):
+    def press(self, key, code, key_code, modifiers=0, text=None):
+        """A key of the keyboard. One that types something needs its `text`: Enter presses a button only with "\\r"."""
         for kind in ("keyDown", "keyUp"):
+            typed = {"text": text} if text and kind == "keyDown" else {}
             self.call("Input.dispatchKeyEvent", {"type": kind, "key": key, "code": code,
                                                  "windowsVirtualKeyCode": key_code,
-                                                 "nativeVirtualKeyCode": key_code, "modifiers": modifiers})
+                                                 "nativeVirtualKeyCode": key_code, "modifiers": modifiers, **typed})
 
     def screenshot(self, name, selector, to=None):
         """Keep a PNG of the page from `selector` down to `to` (just `selector` when `to` is left out), if
@@ -830,10 +832,9 @@ class EmptyLibraryPageTests(unittest.TestCase):
             try:
                 page = DevToolsPage(BROWSER)
                 page.open(server.base + "/")
-                page.wait_until("!$('home').hidden && !$('homeStart').hidden && !$('firstRun').hidden")
+                page.wait_until("!$('home').hidden && $('homeVoices').children.length > 0 && !$('firstRun').hidden")
                 self.assertEqual(page.evaluate("$('firstRun').parentElement.id"), "homeFirstRun")
-                self.assertEqual(page.evaluate("$('homeRecent').children.length"), 0)
-                self.assertTrue(page.evaluate("$('homePerform').hidden"))
+                self.assertTrue(page.evaluate("$('homeContinue').hidden && $('homeSpeak').hidden"))
                 page.screenshot("empty-home", "#home")
                 page.click("#homeImportScript")
                 page.wait_until("!$('scenes').hidden && $('sceneScriptImport').open")
@@ -1348,8 +1349,7 @@ class SamplePageTests(unittest.TestCase):
                                               " && document.getElementById('sampleRemove').hidden"))
                 self.assertEqual(server.cast.list_cast(), [])  # offered, never made unasked
                 page.show("home")
-                page.wait_until("!$('homeStart').hidden && !$('homeSampleLink').hidden")
-                self.assertTrue(page.evaluate("$('homePerform').hidden"))
+                page.wait_until("!$('homeSampleOpen').hidden")
                 page.click("#homeSampleOpen")
                 page.wait_until("location.hash === '#scenes' && document.getElementById('sceneName').value === "
                                 "'Sample: The parcel at the lighthouse' && document.querySelectorAll('#sceneLineEditor .scene-line')"
@@ -1425,8 +1425,15 @@ class ModelHelpPageTests(unittest.TestCase):
                                  len(server.engines.catalog["engines"]))
                 page.evaluate("document.getElementById('modelFilterClone').focus()")
                 page.press("Tab", "Tab", 9)
-                self.assertEqual(page.evaluate("document.activeElement.labels[0].textContent.trim()"),
-                                 "Show only models tested for every release")
+                focused = "document.activeElement.labels[0].textContent.trim()"
+                self.assertEqual(page.evaluate(focused), "I want to make a voice from a description")
+                page.press(" ", "Space", 32)
+                designers = page.evaluate("catalog.engines.filter((entry) => entry.facts.voices.designs).map((entry) => entry.name)")
+                self.assertIn("VoxCPM2 2B", designers)
+                self.assertCountEqual(page.evaluate(shown), designers)
+                page.press(" ", "Space", 32)
+                page.press("Tab", "Tab", 9)
+                self.assertEqual(page.evaluate(focused), "Show only models tested for every release")
                 page.press(" ", "Space", 32)
                 names = [entry["name"] for entry in server.engines.catalog["engines"] if entry["support"] == "supported"]
                 self.assertCountEqual(page.evaluate(shown), names)

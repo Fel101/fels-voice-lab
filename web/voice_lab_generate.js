@@ -92,8 +92,8 @@ function stopWaiting() {
   if (activeRequest) { activeRequest.stopped = true; activeRequest.controller.abort(); }
 }
 function generate() {
-  if ($('engine').value === 'kokoro' && !$('voice').options.length) {
-    // A page that was open while Kokoro was installed has no voices to send. Read them again, once, then speak.
+  if ($('engine').value === 'kokoro' && (!$('voice').options.length || VoiceLabWorkflows.onlyRecordings)) {
+    // A page that was open while Kokoro was installed has no installed voices to send. Read them again, once, then speak.
     $('go').disabled = true; $('reroll').disabled = true;
     $('status').textContent = LabText.t('studio.reading_the_installed_kokoro_voices');
     VoiceLabWorkflows.refreshKokoroVoices().catch(function () {}).then(function () {

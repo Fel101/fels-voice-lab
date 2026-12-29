@@ -1372,7 +1372,7 @@ function renderSampleNotes() {
     onSample = !!(sample && activeSceneId && sample.scene_id === activeSceneId),
     offer = sceneListCount === 0 && sampleOffered();
   $('sampleNote').hidden = !(onSample || offer);
-  $('homeSampleLink').hidden = !sampleOffered();
+  $('homeSampleOpen').hidden = !(sampleState && (sample || sampleState.can_make));
   $('sampleOpen').hidden = onSample;
   $('sampleRemove').hidden = !onSample;
   $('sampleText').textContent = onSample

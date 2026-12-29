@@ -76,12 +76,19 @@ main { max-width:1440px; padding:0 28px 60px; display:grid; grid-template-column
 .inbox-item { border-top:1px solid var(--line); padding:10px 0 4px; }
 .inbox-item > p { margin:2px 0; }
 .inbox-item .cast-actions { margin:8px 0; }
-.workspace-nav { display:flex; flex-direction:column; gap:5px; align-self:start; position:sticky; top:20px; margin:28px 0; }
-.workspace-nav a { padding:11px 14px; border-radius:9px; color:var(--muted); text-decoration:none; font-weight:550; }
+.workspace-nav { display:flex; flex-direction:column; gap:1px; align-self:start; position:sticky; top:20px; margin:26px 0; }
+.workspace-nav a, .nav-more summary { padding:8px 14px; border-radius:9px; color:var(--muted); text-decoration:none; font-weight:550; }
 .workspace-nav a:hover { background:var(--soft); color:var(--fg); }
 .workspace-nav a[aria-current=page] { background:var(--soft); color:var(--accent); box-shadow:inset 3px 0 var(--accent); }
-.workspace-nav .eyebrow { padding:0 14px 9px; }
-.workspace-nav .nav-secondary { margin-top:18px; padding-top:16px; border-top:1px solid var(--line); }
+.nav-group { display:contents; }
+.workspace-nav .eyebrow { padding:16px 14px 6px; font-size:.68rem; }
+.nav-more { margin:0; padding:0; border:0; border-radius:0; }
+.nav-more summary { display:flex; align-items:center; justify-content:space-between; list-style:none; }
+.nav-more summary::-webkit-details-marker { display:none; }
+.nav-more summary:hover { background:var(--soft); color:var(--fg); }
+.nav-more summary::after { content:""; width:7px; height:7px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(45deg) translate(-2px,-2px); }
+.nav-more[open] summary::after { transform:rotate(-135deg) translate(-2px,-2px); }
+.nav-more a { display:block; padding-left:26px; }
 .queue-panel { margin-top:18px; padding:14px 14px 4px; border-top:1px solid var(--line); }
 .queue-panel .eyebrow { display:block; padding:0 0 6px; }
 .queue-item { margin:0 0 10px; font-size:.88rem; } .queue-item .queue-text { display:block; }
@@ -89,14 +96,82 @@ main { max-width:1440px; padding:0 28px 60px; display:grid; grid-template-column
 .queue-item .meta { display:block; font-size:.8rem; } .queue-panel #queueError:empty { display:none; }
 .workspace { grid-column:2; grid-row:2; align-self:start; min-width:0; margin:28px 0; padding:28px; border-radius:16px; }
 html:not(.workspace-ready) .workspace { grid-row:auto; }
-#home ul, #home ol { padding-inline-start:24px; }
-#home li { padding-block:6px; }
-#homeRecent { list-style:none; padding-inline-start:0; }
+/* An address such as /#home names its workspace, and a browser scrolls to it once the page is there: past the top is the top. */
+.workspace { scroll-margin-top:100vh; }
+/* The start page (voice_lab_home.js): no card around it, but cards of its own. */
+#home { display:grid; gap:26px; margin:30px 0 40px; padding:0; border:0; border-radius:0; background:none; }
+#home .home-title h2 { margin:0 0 8px; font-size:clamp(1.55rem,1.1rem + 1.5vw,2.1rem); font-weight:720; letter-spacing:-.042em; line-height:1.15; }
+.home-title p { margin:0; min-height:1.5em; color:var(--muted); font-size:1rem; }
+.home-continue { display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; padding:14px 14px 14px 20px; border:1px solid var(--line); border-radius:16px; background:var(--card); }
+.home-continue .what { flex:1 1 220px; min-width:0; }
+.home-continue .eyebrow { display:block; margin-bottom:2px; }
+.home-continue strong { display:block; font-size:1.08rem; letter-spacing:-.01em; overflow-wrap:anywhere; }
+.home-continue .also { flex:0 1 auto; color:var(--muted); font-size:.88rem; }
+.home-continue ol { display:inline; margin:0; padding:0; list-style:none; }
+.home-continue li { display:inline; } .home-continue li + li::before { content:" · "; }
+#homeStatus:empty, #homeVoicesStatus:empty, #homeSampleStatus:empty, .composer .why:empty { display:none; }
+.chips { display:flex; flex-wrap:wrap; gap:7px; align-items:center; }
+.chip { min-height:34px; padding:5px 13px; border-radius:999px; font-size:.87rem; background:transparent; }
+.chip small { margin-left:1px; color:var(--muted); font-size:.8em; }
+.chip[aria-pressed=true] { background:var(--accent); border-color:var(--accent); color:var(--bg); font-weight:650; }
+.chip[aria-pressed=true] small { color:inherit; }
+.chip-gap { width:1px; align-self:stretch; margin:4px 5px; background:var(--line); }
+.speak-area { display:grid; grid-template-columns:minmax(0,1fr) 372px; gap:22px; align-items:start; }
+.voice-side { display:grid; gap:14px; align-content:start; }
+.voice-side p { margin:0; }
+.voice-tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; }
+.voice-tile { display:grid; grid-template-columns:38px minmax(0,1fr); gap:2px 11px; align-items:center; align-content:start; padding:13px 14px 12px; border-radius:14px; font-size:1rem; text-align:left; }
+.voice-tile .dot { display:grid; place-items:center; width:38px; height:38px; margin-bottom:7px; border-radius:50%; background:var(--soft); color:var(--accent); }
+.voice-tile .bars { display:block; width:100%; height:28px; margin-bottom:7px; }
+.voice-tile .bars rect { fill:var(--muted); opacity:.42; } .voice-tile .bars rect.on { fill:var(--accent); opacity:1; }
+.voice-tile .name, .voice-tile .kind { grid-column:1/-1; overflow-wrap:anywhere; }
+.voice-tile .name { font-weight:650; font-size:1.02rem; line-height:1.25; letter-spacing:-.01em; }
+.voice-tile .kind { color:var(--muted); font-size:.8rem; line-height:1.35; }
+.voice-tile[aria-pressed=true] { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); background:color-mix(in srgb,var(--soft) 55%,var(--card)); }
+.voice-tile.playing .dot { background:var(--accent); color:var(--bg); }
+.mark { width:15px; height:15px; fill:currentColor; }
+button > .mark { width:13px; height:13px; margin-right:8px; vertical-align:-1px; }
+.composer { position:sticky; top:20px; display:grid; gap:13px; padding:20px; border:1px solid var(--line); border-radius:16px; background:var(--card); }
+#home h3 { margin:0; font-size:1.18rem; letter-spacing:-.025em; }
+.composer p { margin:0; }
+#homeLineTools { display:grid; gap:13px; }
+.chosen { display:flex; align-items:baseline; gap:10px; font-size:.93rem; }
+.chosen::before { content:""; flex:none; width:10px; height:10px; border-radius:50%; background:var(--accent); }
+.composer textarea { min-height:104px; font-size:1.02rem; line-height:1.5; resize:vertical; }
+.composer .go { width:100%; min-height:48px; border-radius:11px; font-size:1.02rem; }
+.composer .why { color:var(--muted); font-size:.88rem; }
+.composer audio { height:40px; margin:0; }
+.composer .links { display:flex; flex-wrap:wrap; gap:2px 16px; font-size:.88rem; }
+.composer .links a, .link-button { min-height:0; padding:3px 0; border:0; background:none; color:var(--accent); font-size:inherit; text-align:left; text-decoration:underline; }
+.link-button:hover:not(:disabled) { box-shadow:none; }
+.give { display:flex; flex-wrap:wrap; align-items:end; gap:10px; }
+/* The first-run note belongs to the card there: its buttons first, then the reason in small. */
+.composer #firstRun { display:flex; flex-direction:column; gap:10px; margin:0; padding:0; border:0; background:none; }
+.composer #firstRun .row { order:-1; margin:0; gap:10px; }
+.composer #firstRun .row a { font-size:.88rem; }
+.composer #firstRun[data-state=offer] strong, .composer #firstRunSample { display:none; }
+.composer #firstRun p { color:var(--muted); font-size:.88rem; }
+.composer #firstRunGpu { width:100%; }
+#homeFirstRun:has(> #firstRun[hidden]) { display:none; }
+.panel { padding:22px; border:1px solid var(--line); border-radius:16px; background:var(--card); }
+.panel > p, .panel > div > p { margin:6px 0 0; color:var(--muted); font-size:.94rem; }
+.panel .do { display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; margin-top:16px; }
+.as-button { display:inline-flex; align-items:center; min-height:40px; padding:9px 14px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--fg); font-size:.9rem; text-decoration:none; }
+.as-button:hover { box-shadow:0 0 0 1px var(--accent); }
+.scene-panel { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:26px; align-items:center; }
+.scene-panel.silent { grid-template-columns:1fr; }
+.home-lines { position:relative; display:grid; align-content:start; gap:3px; height:172px; margin:0; padding:0; overflow:auto; scrollbar-width:none; list-style:none; mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent); }
+.home-lines li { display:grid; grid-template-columns:62px minmax(0,1fr); gap:12px; padding:5px 10px; border-radius:8px; color:var(--muted); font-size:.95rem; line-height:1.4; }
+.home-lines .who { padding-top:.25em; font-size:.7rem; font-weight:700; letter-spacing:.09em; }
+.home-lines li.now { background:var(--soft); color:var(--fg); } .home-lines li.now .who { color:var(--accent); }
+.home-two { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+@media(max-width:1120px){.speak-area{grid-template-columns:minmax(0,1fr) 330px;gap:18px}}
+@media(max-width:980px){.speak-area{grid-template-columns:1fr}.composer{position:static}.scene-panel{grid-template-columns:1fr}}
+@media(forced-colors:active){.voice-tile .bars rect{fill:CanvasText}.voice-tile .bars rect.on{fill:Highlight}.voice-tile[aria-pressed=true],.chip[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-4px}.home-lines li.now{outline:1px solid Highlight}}
 #projectRows { list-style:none; padding:0; }
 #projectRows li { padding:10px 0; border-bottom:1px solid var(--line); }
 #projectRows li.archived { opacity:.75; }
 #projectRows .cast-actions { margin-top:6px; align-items:baseline; }
-#homeRecent li { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 12px; border-bottom:1px solid var(--line); }
 .workspace h2 { font-size:1.5rem; letter-spacing:-.035em; margin-bottom:8px; }
 .workspace h3 { font-size:1rem; }
 .workspace > .meta { margin:0 0 24px; max-width:72ch; }
@@ -210,8 +285,8 @@ pre { white-space:pre-wrap; }
 .reference-tools { margin:8px 0 18px; padding:12px; border:1px solid var(--line); border-radius:10px; min-width:0; }
 .reference-details,#cloneSourceInfo { white-space:pre-line; }
 fieldset.workflow-controls { border:0; padding:0; margin:0; min-width:0; }
-@media(max-width:900px){main{grid-template-columns:170px minmax(0,1fr);gap:20px;padding:0 20px 40px}.workspace{padding:22px}.workspace-nav a{padding:10px}}
-@media(max-width:700px){main{display:block;padding:0 16px 40px}.app-header{padding:22px 0 18px}.local-badge{display:none}.workspace-nav{position:static;flex-direction:row;flex-wrap:wrap;gap:4px;margin:16px 0}.workspace-nav .eyebrow{display:none}.workspace-nav a{padding:8px 10px;font-size:.85rem}.workspace-nav .nav-secondary{margin:0;padding-top:8px;border:0}.workspace{margin:18px 0;padding:20px}.workspace h2{font-size:1.35rem}.field.compact{flex:1 1 140px}}
+@media(max-width:900px){main{grid-template-columns:170px minmax(0,1fr);gap:20px;padding:0 20px 40px}.workspace{padding:22px}.workspace-nav a,.nav-more summary{padding:8px 10px}.nav-more a{padding-left:20px}}
+@media(max-width:700px){main{display:block;padding:0 16px 40px}.app-header{padding:22px 0 18px}.local-badge{display:none}.workspace-nav{position:static;flex-direction:row;flex-wrap:wrap;gap:4px;margin:16px 0}.workspace-nav .eyebrow{display:none}.workspace-nav a{padding:8px 10px;font-size:.85rem}.nav-more a{display:inline-block}.nav-more[open]{flex-basis:100%}.nav-more summary{display:inline-flex;gap:10px;padding:8px 10px;font-size:.85rem}#home{gap:20px;margin-top:18px;padding:0}.home-two{grid-template-columns:1fr}.voice-tiles{grid-template-columns:repeat(auto-fill,minmax(148px,1fr))}.workspace{margin:18px 0;padding:20px}.workspace h2{font-size:1.35rem}.field.compact{flex:1 1 140px}}
 @media(max-width:700px){.queue-panel{flex-basis:100%;margin-top:8px;padding:10px 0 0}.workspace-nav .queue-panel .eyebrow{display:block}}
 @media(max-width:700px){.app-header{flex-wrap:wrap;gap:16px}.brand{min-width:0}.header-tools{justify-content:flex-start}.cast-grid{grid-template-columns:1fr}}
 /* The draft label can be longer than the English choice. */
@@ -222,28 +297,53 @@ fieldset.workflow-controls { border:0; padding:0; margin:0; min-width:0; }
 </style><script id="pageText" type="application/json">__PAGE_TEXT_JSON__</script><script src="/voice_lab_i18n.js"></script><script src="/theme.js" defer></script></head><body><main>
 <header class="app-header"><div class="brand"><span class="brand-mark" aria-hidden="true">|||</span><div><h1>{{ui:shell.fel_s_voice_lab}}</h1><p class="sub">{{ui:shell.character_voices_from_first_idea}}</p></div></div><div class="header-tools"><span class="gpu-light" id="gpuLight" data-state="free" hidden><span class="gpu-dot" aria-hidden="true"></span><span id="gpuLightText"></span><span class="visually-hidden" id="gpuLightDetails"></span></span><a class="update-badge" id="updateBadge" href="#system" hidden></a><button type="button" class="update-now" id="updateNowHeader" hidden>{{ui:shell.update_now}}</button><span class="local-badge">{{ui:shell.local_production_studio}}</span><label class="theme-control" for="themeChoice">{{ui:shell.theme}}<select id="themeChoice"><option value="system">{{ui:shell.system}}</option><option value="light">{{ui:shell.light}}</option><option value="dark">{{ui:shell.dark}}</option><option value="forest">{{ui:shell.forest}}</option></select></label><div class="page-language"><label class="theme-control" for="languageChoice">{{ui:language.label}}<select id="languageChoice" aria-describedby="languageHint">__PAGE_LANGUAGE_OPTIONS__</select></label><small class="theme-status" id="languageHint">{{ui:language.reload_hint}}</small></div><span id="languageStatus" class="theme-status" role="status" aria-live="polite"></span><span id="themeStatus" class="theme-status" role="status" aria-live="polite"></span></div></header>
 <div class="workflow-note update-notice" id="updateNotice" role="status" hidden><strong id="updateNoticeTitle"></strong><p id="updateNoticeText"></p><ul id="updateNoticeAdvice" class="update-advice"></ul><div class="cast-actions"><a id="updateNoticeLink" href="#" target="_blank" rel="noopener noreferrer" hidden></a><button type="button" id="updateNoticeClose">{{ui:shell.close_this_note}}</button></div></div>
-<nav class="workspace-nav" aria-label="{{ui:shell.workspaces}}"><span class="eyebrow">{{ui:shell.create_produce}}</span><a href="#home">{{ui:shell.home}}</a><a href="#studio">{{ui:shell.model_studio}}</a><a href="#cloning">{{ui:shell.voice_cloning}}</a><a href="#cast">{{ui:shell.cast_library}}<span class="nav-count" id="inboxNavCount" hidden><span aria-hidden="true" id="inboxNavNumber"></span><span class="visually-hidden" id="inboxNavWords"></span></span></a><a href="#perform">{{ui:shell.perform_lines}}</a><a href="#projects">{{ui:shell.projects}}</a><a href="#audio-tools">{{ui:shell.audio_tools}}</a><a href="#automation">{{ui:shell.automation}}</a><a href="#scenes">{{ui:shell.scenes_batch}}</a><a href="#books">{{ui:shell.stories_audiobooks}}</a><a href="#conversion">{{ui:shell.voice_conversion}}</a><a href="/compare" class="nav-secondary">{{ui:shell.compare_rate}}</a><a href="#library">{{ui:shell.recent_clips}}</a><a href="#models">{{ui:shell.models_features}}</a><a href="#system">{{ui:shell.system_backups}}</a><div class="queue-panel" id="queuePanel" hidden><span class="eyebrow">{{ui:shell.model_worker}}</span><div id="queueItems"></div><p class="meta" id="queueError" role="alert"></p></div></nav>
+<nav class="workspace-nav" aria-label="{{ui:shell.workspaces}}"><a href="#home">{{ui:shell.home}}</a>
+<div class="nav-group" role="group" aria-labelledby="navVoices"><span class="eyebrow" id="navVoices">{{ui:shell.voices}}</span><a href="#studio">{{ui:shell.model_studio}}</a><a href="#cloning">{{ui:shell.voice_cloning}}</a><a href="#cast">{{ui:shell.cast_library}}<span class="nav-count" id="inboxNavCount" hidden><span aria-hidden="true" id="inboxNavNumber"></span><span class="visually-hidden" id="inboxNavWords"></span></span></a></div>
+<div class="nav-group" role="group" aria-labelledby="navMake"><span class="eyebrow" id="navMake">{{ui:shell.make}}</span><a href="#perform">{{ui:shell.perform_lines}}</a><a href="#scenes">{{ui:shell.scenes_batch}}</a><a href="#books">{{ui:shell.stories_audiobooks}}</a><a href="#projects">{{ui:shell.projects}}</a><a href="#library">{{ui:shell.recent_clips}}</a>
+<details class="nav-more" id="navMore"><summary>{{ui:shell.more_tools}}</summary><a href="#conversion">{{ui:shell.voice_conversion}}</a><a href="#audio-tools">{{ui:shell.audio_tools}}</a><a href="/compare">{{ui:shell.compare_rate}}</a><a href="#automation">{{ui:shell.automation}}</a></details></div>
+<div class="nav-group" role="group" aria-labelledby="navLab"><span class="eyebrow" id="navLab">{{ui:shell.this_lab}}</span><a href="#models">{{ui:shell.models_features}}</a><a href="#system">{{ui:shell.system_backups}}</a></div>
+<div class="queue-panel" id="queuePanel" hidden><span class="eyebrow">{{ui:shell.model_worker}}</span><div id="queueItems"></div><p class="meta" id="queueError" role="alert"></p></div></nav>
 
 
 <section class="card" id="home">
-  <h2>{{ui:home.home}}</h2>
-  <div id="homeFirstRun">
-  <div class="workflow-note" id="firstRun" role="status" hidden><strong id="firstRunTitle"></strong><p id="firstRunText"></p><div class="row"><button class="go" type="button" id="firstRunButton" hidden></button><button type="button" id="firstRunGpu" hidden></button><button type="button" id="firstRunSample" hidden>{{ui:home.open_the_sample_scene}}</button><a href="#models" id="firstRunModels">{{ui:home.every_model_is_in_models}}</a></div></div>
+  <div class="home-continue" id="homeContinue" role="group" aria-labelledby="homeContinueHeading" hidden>
+    <div class="what"><span class="eyebrow" id="homeContinueHeading">{{ui:home.continue}}</span><strong id="homeNewest"></strong><span class="meta" id="homeNewestFacts"></span></div>
+    <div class="also" id="homeAlso" hidden><span id="homeAlsoHeading">{{ui:home.also_recent}}</span> <ol id="homeRecent" aria-labelledby="homeAlsoHeading"></ol></div>
+    <button type="button" id="homeOpenNewest"></button>
   </div>
-  <div id="homeStart" hidden>
-    <p>{{ui:home.start_a_scene_or_turn}}</p>
-    <ul>
-      <li><a href="#scenes" id="homeImportScript">{{ui:home.import_a_script}}</a></li>
-      <li id="homePerform" hidden><a href="#perform">{{ui:home.start_from_the_perform_line}}</a></li>
-      <li id="homeSampleLink" hidden><button type="button" id="homeSampleOpen">{{ui:home.open_the_sample_scene}}</button></li>
-      <li><a href="#books">{{ui:home.narrate_a_document}}</a></li>
-    </ul>
+  <p id="homeStatus" class="meta" role="status"></p>
+  <div class="home-title"><h2 data-page="{{ui:home.home}}">{{ui:home.which_voice}}</h2><p id="homeLead"></p></div>
+  <div class="chips" id="homeFilters" role="group" aria-label="{{ui:home.show_voices}}"></div>
+  <div class="speak-area">
+    <div class="voice-side"><div class="voice-tiles" id="homeVoices" role="group" aria-label="{{ui:home.voices}}"></div>
+      <p id="homeVoicesStatus" role="alert"></p><p class="meta" id="homeVoicesFoot"></p></div>
+    <div class="composer" id="homeComposer">
+      <h3>{{ui:home.now_give_it_a_line}}</h3>
+      <div id="homeLineTools" hidden>
+        <p class="chosen"><span><b id="homeChosenName"></b> <span class="meta" id="homeChosenKind"></span></span></p>
+        <label class="visually-hidden" for="homeLine">{{ui:home.what_should_it_say}}</label><textarea id="homeLine" maxlength="1000"></textarea>
+        <button type="button" class="go" id="homeSpeak" disabled></button>
+        <audio id="homePlayer" controls hidden aria-label="{{ui:home.your_line}}"></audio>
+        <p class="why" id="homeSpeakStatus" role="status"></p>
+        <p class="why" id="homeWhyNot"></p>
+        <div class="links"><button type="button" class="link-button" id="homeStop" hidden>{{ui:studio.stop_waiting}}</button><span class="links" id="homeClipTools" hidden><a id="homeSave" href="#home">{{ui:home.save_this_clip}}</a><button type="button" class="link-button" id="homeGiveOpen">{{ui:home.give_to_a_character}}</button></span><button type="button" class="link-button" id="homePerformWith" hidden>{{ui:home.perform_with_it}}</button><button type="button" class="link-button" id="homeStudio" hidden>{{ui:home.more_settings}}</button></div>
+        <form class="give" id="homeGive" hidden><label class="field">{{ui:home.name_the_character}}<input id="homeCharacter" type="text" maxlength="80" required></label><button type="submit" id="homeGiveSave">{{ui:home.create_the_character}}</button></form>
+      </div>
+      <div id="homeFirstRun">
+      <div class="workflow-note" id="firstRun" role="status" hidden><strong id="firstRunTitle"></strong><p id="firstRunText"></p><div class="row"><button class="go" type="button" id="firstRunButton" hidden></button><button type="button" id="firstRunGpu" hidden></button><button type="button" id="firstRunSample" hidden>{{ui:home.open_the_sample_scene}}</button><a href="#models" id="firstRunModels">{{ui:home.see_every_model}}</a></div></div>
+      </div>
+    </div>
   </div>
-  <h3 id="homeRecentHeading" hidden>{{ui:home.recent_work}}</h3>
-  <ol id="homeRecent" aria-labelledby="homeRecentHeading" hidden></ol>
-  <p id="homeNewWork" hidden><a href="#scenes" id="homeImportMore">{{ui:home.import_a_script}}</a> · <a href="#books">{{ui:home.narrate_a_document}}</a></p>
-  <p id="homeSampleStatus" class="meta" role="status"></p>
-  <p id="homeStatus" class="meta" role="status">{{ui:home.looking_for_recent_work}}</p>
+  <div class="panel scene-panel" id="homeScene"><div>
+      <h3>{{ui:home.hear_a_whole_scene}}</h3><p>{{ui:home.two_characters_nine_lines}}</p>
+      <div class="do"><button type="button" id="homeScenePlay" hidden></button><button type="button" id="homeSampleOpen" hidden>{{ui:home.open_the_sample_scene}}</button><a href="#scenes" id="homeImportScript">{{ui:home.import_a_script_of_your_own}}</a></div>
+      <p id="homeSampleStatus" class="meta" role="status"></p>
+    </div>
+    <ol class="home-lines" id="homeSceneLines" tabindex="0" aria-label="{{ui:home.the_lines_of_the_scene}}" hidden></ol></div>
+  <div class="home-two">
+    <div class="panel"><h3>{{ui:home.narrate_a_story_or_book}}</h3><p>{{ui:home.the_lab_reads_it_chapter_by}}</p><div class="do"><a class="as-button" href="#books">{{ui:home.narrate_a_document}}</a></div></div>
+    <div class="panel"><h3>{{ui:home.make_a_voice_of_your_own}}</h3><p>{{ui:home.clone_a_recording_or_describe}}</p><div class="do"><a class="as-button" href="#cloning">{{ui:home.clone_a_voice}}</a><button type="button" id="homeDesign">{{ui:home.design_a_voice}}</button></div></div>
+  </div>
 </section>
 
 <section class="card" id="cloning">
@@ -346,8 +446,9 @@ fieldset.workflow-controls { border:0; padding:0; margin:0; min-width:0; }
     <label class="field">{{ui:cast.model}}<select id="identityEngine"></select></label>
     <label class="field">{{ui:cast.voice_name}}<input id="identityLabel" type="text" maxlength="80" value="Neutral candidate"></label>
   </div>
-  <div class="row" id="fixedVoiceRow" hidden><label class="field compact">{{ui:cast.preset_voices_one_or_several}}<select id="fixedVoice" multiple size="5"></select>
-    <span class="meta">{{ui:cast.select_one_or_more_installed}}</span></label></div>
+  <div class="row" id="fixedVoiceRow" hidden><div class="field compact"><label for="fixedVoice">{{ui:cast.preset_voices_one_or_several}}</label><select id="fixedVoice" multiple size="5"></select>
+    <button type="button" id="fixedVoiceHear" hidden></button>
+    <span class="meta">{{ui:cast.select_one_or_more_installed}}</span></div></div>
   <div class="cast-grid" id="customVoiceIdentityRow" hidden>
     <button type="button" id="loadCustomVoiceIdentity">{{ui:cast.load_customvoice_speakers}}</button>
     <label class="field compact">{{ui:cast.preset_voice}}<select id="presetSpeaker"><option value="">{{ui:cast.load_the_local_checkpoint_first}}</option></select></label>
@@ -645,8 +746,9 @@ fieldset.workflow-controls { border:0; padding:0; margin:0; min-width:0; }
   </label>
   <div class="row">
     <label class="field compact">{{ui:studio.model}}<select id="engine"></select><span class="meta" id="engineHint" hidden></span></label>
-    <label class="field compact" id="voiceWrap" hidden>{{ui:studio.kokoro_voices_one_or_several}}<select id="voice" multiple size="5"></select>
-      <span class="meta">{{ui:studio.licensed_kokoro_speaker_packs_not}}</span></label>
+    <div class="field compact" id="voiceWrap" hidden><label for="voice">{{ui:studio.kokoro_voices_one_or_several}}</label><select id="voice" multiple size="5"></select>
+      <button type="button" id="voiceHear" hidden></button>
+      <span class="meta">{{ui:studio.licensed_kokoro_speaker_packs_not}}</span></div>
     <label class="field compact" id="kokoroLanguageWrap" hidden>{{ui:studio.language}}<select id="kokoroLanguage"><option>{{ui:studio.american_english}}</option></select></label>
     <label class="field compact" id="speedWrap" hidden>{{ui:studio.speed}}<input id="speed" type="range" min="0.7" max="1.3" step="0.05" value="1"><span id="speedV" class="meta">1.00</span></label>
   </div>
@@ -1041,6 +1143,7 @@ fieldset.workflow-controls { border:0; padding:0; margin:0; min-width:0; }
 <fieldset class="model-filter" id="modelFilter" hidden><legend>{{ui:models.which_model_fits}}</legend>
   <label><input type="checkbox" id="modelFilterCpu"> {{ui:models.i_have_no_graphics_card}}</label>
   <label><input type="checkbox" id="modelFilterClone"> {{ui:models.i_want_to_clone_a}}</label>
+  <label><input type="checkbox" id="modelFilterDesign"> {{ui:models.i_want_to_design_a}}</label>
   <label><input type="checkbox" id="modelFilterSupported"> {{ui:models.release_tested_only}}</label>
   <div class="language-choices" role="radiogroup" aria-labelledby="modelFilterLanguageLabel"><span class="meta" id="modelFilterLanguageLabel">{{ui:models.language}}</span><span id="modelFilterLanguages"></span></div>
   <p class="meta" id="modelFilterMatch" aria-live="polite" hidden></p>
@@ -1167,6 +1270,7 @@ fieldset.workflow-controls { border:0; padding:0; margin:0; min-width:0; }
 <script src="/voice_lab_scenes.js"></script>
 <script src="/voice_lab_books.js"></script>
 <script src="/voice_lab_projects.js"></script>
+<script src="/voice_lab_home.js"></script>
 <script src="/voice_lab_audio.js"></script>
 <script src="/voice_lab_automation.js"></script>
 <script src="/voice_lab_cast_bindings.js"></script>

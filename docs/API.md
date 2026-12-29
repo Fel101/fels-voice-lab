@@ -3554,6 +3554,7 @@ These serve the Lab's own pages. They can change at any time and are not part of
 | GET | `/voice_lab_zonos.js` | A page script. |
 | GET | `/voice_lab_books.js` | A page script. |
 | GET | `/voice_lab_projects.js` | A page script. |
+| GET | `/voice_lab_home.js` | The start page's script. |
 | GET | `/voice_lab_audio.js` | A page script. |
 | GET | `/voice_lab_automation.js` | A page script. |
 | GET | `/voice_lab_cast_bindings.js` | A page script. |

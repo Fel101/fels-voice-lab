@@ -225,7 +225,7 @@
     var request=++revision;
     try{
       var result=await global.fetchJson('/api/voice-library'+(el('showRetiredVoices').checked?'?include_retired=1':''));if(request!==revision)return;
-      library={voices:result.voices||[]};fillModelFilter();render();
+      library={voices:result.voices||[]};fillModelFilter();render();global.castVoicesChanged();
     }catch(error){if(request===revision)status(LabText.t('cast.saved_voices_unavailable', {message: error.message}));}
   }
   document.addEventListener('DOMContentLoaded',function(){
@@ -241,5 +241,5 @@
     });
   });
   function clearStudioSelection(){el('studioVoiceSelection').textContent='';}
-  global.VoiceLabLibrary={refresh:refresh,render:render,openVoice:openVoice,visibleVoices:visibleVoices,engineName:engineName,identityLabel:identityLabel,clearStudioSelection:clearStudioSelection};
+  global.VoiceLabLibrary={voices:function(){return library.voices;},refresh:refresh,render:render,openVoice:openVoice,visibleVoices:visibleVoices,engineName:engineName,identityLabel:identityLabel,clearStudioSelection:clearStudioSelection};
 })(window);

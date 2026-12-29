@@ -1340,6 +1340,7 @@ ROUTES = [
           ("/voice_lab_scenes.js", "A page script.", "javascript"), ("/voice_lab_zonos.js", "A page script.", "javascript"),
           ("/voice_lab_books.js", "A page script.", "javascript"),
           ("/voice_lab_projects.js", "A page script.", "javascript"),
+          ("/voice_lab_home.js", "The start page's script.", "javascript"),
           ("/voice_lab_audio.js", "A page script.", "javascript"),
           ("/voice_lab_automation.js", "A page script.", "javascript"),
           ("/voice_lab_cast_bindings.js", "A page script.", "javascript"),

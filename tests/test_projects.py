@@ -219,8 +219,9 @@ class ProjectFilesTests(ExportPanelBase):
         page.wait_until(f"{rows} === 'Night ferry'")
         self.assertIn("nothing deleted", page.evaluate("$('projectsStatus').textContent"))
         page.show("home")
-        page.wait_until("$('homeRecent').children.length === 1")
-        self.assertIn("last changed", page.evaluate("$('homeRecent').textContent"))
+        page.wait_until("$('homeNewest').textContent === 'Night ferry'")
+        self.assertIn("last changed", page.evaluate("$('homeNewestFacts').textContent"))
+        self.assertTrue(page.evaluate("$('homeAlso').hidden"))
         page.show("projects")
         page.click("#projectsArchived")
         page.wait_until(f"{rows} === 'Night ferry,Old test'")
@@ -268,7 +269,7 @@ class ProjectFilesTests(ExportPanelBase):
         self.assertEqual(page.problems, [])
 
     @unittest.skipUnless(BROWSER, "needs headless Microsoft Edge or Google Chrome")
-    def test_home_lists_five_projects_by_last_saved_time_and_opens_each(self):
+    def test_home_offers_the_newest_project_and_four_more_by_last_saved_time_and_opens_each(self):
         self.start_server()
         scenes = [self.scenes.create_scene(self.scene_payload(f"Scene {n}")) for n in range(5)]
         subtitles = "\n\n".join(f"{i + 1}\n0{i}:31:00,000 --> 0{i}:31:01,000\nMira: A timed line." for i in range(3))
@@ -297,11 +298,11 @@ class ProjectFilesTests(ExportPanelBase):
         titles = [row["name"] if "name" in row else row["metadata"]["title"] for row in expected]
         page = self.open_page()
         page.open(self.base + "/")
+        shown = "[$('homeNewest').textContent, ...Array.from($('homeRecent').querySelectorAll('a'), a => a.textContent)]"
         for index, item in enumerate(expected):
-            page.wait_until("!$('homeRecent').hidden && $('homeRecent').children.length === 5")
-            self.assertEqual(page.evaluate("Array.from($('homeRecent').querySelectorAll('a'), a => a.textContent)"), titles)
-            self.assertEqual(page.evaluate("$('homeNewWork').innerText"), "Import a script · Narrate a document")
-            page.click(f"#homeRecent li:nth-child({index + 1}) a")
+            page.wait_until("!$('homeContinue').hidden && !$('homeAlso').hidden && $('homeRecent').children.length === 4")
+            self.assertEqual(page.evaluate(shown), titles)
+            page.click(f"#homeRecent li:nth-child({index}) a" if index else "#homeOpenNewest")
             if "scene_id" in item:
                 page.wait_until(f"location.hash === '#scenes' && activeSceneId === {json.dumps(item['scene_id'])}")
             else:

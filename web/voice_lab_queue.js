@@ -132,12 +132,13 @@
   function busy() { return Object.keys(mine).length > 0 || !!(last && (last.running || (last.waiting || []).length)); }
   function schedule(delay) { clearTimeout(timer); timer = setTimeout(poll, delay); }
   function soon() { schedule(250); }
-  // Every second while something runs or waits, every eight seconds otherwise, and not while the page is out of sight.
+  // Every second while something runs or waits and once more after it, so the panel does not outlive its work; every eight
+  // seconds otherwise, and not while the page is out of sight.
   function poll() {
     if (global.document && global.document.hidden) { schedule(2000); return; }
     send.call(global, '/api/queue').then(function (response) { return response.ok ? response.json() : null; })
       .then(function (state) { last = state; render(state); }).catch(function () {})
-      .then(function () { schedule(busy() ? 1000 : 8000); });
+      .then(function () { schedule(busy() || quiet === 1 ? 1000 : 8000); });
   }
 
   // The GPU light in the header (GET /api/gpu): the graphics card the apps of Fel's Studio share. It says the card is free,

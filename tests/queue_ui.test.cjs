@@ -150,8 +150,11 @@ test('the panel stays through the moment between two lines of a batch, and hides
   assert.match(nodes.queueItems.textContent,/scene batch/);
   await look(row(2));
   assert.equal(nodes.queuePanel.hidden,false);
-  await look(free);await look(free);
+  await look(free);
+  assert.equal(timers.at(-1).ms,1000,'looked at again soon, so the panel does not outlive the work');
+  await look(free);
   assert.equal(nodes.queuePanel.hidden,true);
+  assert.equal(timers.at(-1).ms,8000);
 });
 
 // The GPU light in the header (GET /api/gpu): the graphics card the apps of Fel's Studio share.

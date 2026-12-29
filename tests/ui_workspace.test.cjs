@@ -94,11 +94,14 @@ test('cloning is a full workspace; navigation shows exactly one panel', () => {
   const ids = ['home','studio','cloning','cast','perform','scenes','conversion','books','projects','audio-tools','automation','library','models','system'];
   const opened = [];
   const fields = Object.fromEntries(ids.map(id=>[id,{hidden:false,classList:{add(){}},
-    querySelector:()=>({textContent:id})}]));
+    querySelector:()=>({textContent:id==='home'?'Which voice?':id,dataset:id==='home'?{page:'home'}:{}})}]));
   const links = ids.map(id=>({current:false,getAttribute:()=> '#'+id,
     setAttribute(){this.current=true;},removeAttribute(){this.current=false;}}));
+  const folded=['conversion','audio-tools','automation'];
+  fields.navMore={open:false,querySelector:()=>folded.some(id=>links[ids.indexOf(id)].current)||null};
+  let stopped=0;
   const c = vm.createContext({LabText: labText, $:id=>fields[id],location:{hash:'#cloning'},
-    placeFirstRun(){},refreshHome(){opened.push('home');},loadReferences(){},refreshConversionAssets(){},refreshEngineStatus(){},refreshSystemPage(){opened.push('system');},
+    stopSample(){stopped+=1;},placeFirstRun(){},refreshHome(){opened.push('home');},loadReferences(){},refreshConversionAssets(){},refreshEngineStatus(){},refreshSystemPage(){opened.push('system');},
     refreshProjects(){opened.push('projects');return Promise.resolve();},projectsError(error){throw error;},
     refreshAutomation(){opened.push('automation');return Promise.resolve();},automationError(error){throw error;},
     refreshBooks(){opened.push('books');return Promise.resolve();},bookError(error){throw error;},
@@ -111,7 +114,10 @@ test('cloning is a full workspace; navigation shows exactly one panel', () => {
     assert.deepEqual(ids.filter(id=>!fields[id].hidden),[expected]);
     assert.deepEqual(ids.filter((id,index)=>links[index].current),[expected]);
     assert.equal(c.document.title,"Fel's Voice Lab · "+expected);
+    assert.equal(fields.navMore.open,folded.includes(expected),'More tools opens for a page inside it');
+    fields.navMore.open=false;
   }
+  assert.equal(stopped,11,'a recording does not play on over another page');
   assert.deepEqual(opened,['books','projects','automation','system','home'],'Books, Projects, Automation, System and Home refresh when opened');
 });
 
