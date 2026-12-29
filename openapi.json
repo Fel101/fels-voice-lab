@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Fel's Voice Lab HTTP API",
-    "version": "1.3.1",
+    "version": "1.4.0",
     "summary": "The local service behind the Voice Lab's pages, for scripts and other programs.",
     "description": "Listens on 127.0.0.1 only. JSON in, JSON out, except where a call returns audio. Every error is a JSON object with an `error` message. See docs/API.md for the conventions, the speaking calls and the command-line tool.",
     "license": {
@@ -10443,6 +10443,7 @@
     "GET /api/update/notice",
     "GET /api/updates",
     "GET /api/voice-library",
+    "GET /api/voice-samples",
     "GET /compare",
     "GET /compare.html",
     "GET /drama3-studio.js",
@@ -10467,6 +10468,7 @@
     "GET /voice_lab_zonos.js",
     "GET /voice_library.js",
     "GET /voice_workflows.js",
+    "GET /voices/{sample_file}.mp3",
     "POST /api/drama3/jobs",
     "POST /api/drama3/jobs/{job_id}/cancel",
     "POST /api/preferences",

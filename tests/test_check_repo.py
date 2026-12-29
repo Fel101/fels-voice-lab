@@ -80,6 +80,29 @@ class FolderChecks(FolderTestCase):
                 self.assertIn("private_or_binary_file", self.rules_for(elsewhere))
                 (self.root / elsewhere).unlink()
 
+    def test_the_voice_samples_are_allowed_only_in_web_voices_and_only_while_their_manifest_vouches_for_them(self):
+        clip, scene = b"ID3 a stand-in for a voice", b"ID3 a stand-in for the scene"
+        manifest = {"synthetic": "preset voices only", "label": "AI-generated speech: a synthetic voice made by Kokoro 82M.",
+                    "voices": [{"voice": "af_heart", "file": "af_heart.mp3", "sha256": hashlib.sha256(clip).hexdigest()}],
+                    "scene": {"file": "scene.mp3", "sha256": hashlib.sha256(scene).hexdigest()}}
+        self.write("web/voices/af_heart.mp3", clip)
+        self.write("web/voices/scene.mp3", scene)
+        self.write("web/voices/samples.json", json.dumps(manifest))
+        self.assertEqual(self.findings(), [])
+        for change in ({"voices": []}, {"voices": None}, {"synthetic": ""}, {"label": "Recorded at home."}):
+            with self.subTest(change=change):
+                self.write("web/voices/samples.json", json.dumps({**manifest, **change}))
+                self.assertEqual(self.rules_for("web/voices/af_heart.mp3"), {"private_or_binary_file"})
+        self.write("web/voices/samples.json", json.dumps(manifest))
+        self.write("web/voices/af_heart.mp3", clip + b" changed")
+        self.assertEqual(self.rules_for("web/voices/af_heart.mp3"), {"private_or_binary_file"}, "a changed file no longer matches")
+        self.write("web/voices/af_heart.mp3", clip)
+        for unvouched in ("web/voices/extra.mp3", "web/voices/af_heart.wav", "web/af_heart.mp3"):
+            with self.subTest(unvouched=unvouched):
+                self.write(unvouched, clip)
+                self.assertEqual(self.rules_for(unvouched), {"private_or_binary_file"})
+                (self.root / unvouched).unlink()
+
     def test_a_file_in_a_private_runtime_folder_is_found_whatever_it_is(self):
         for folder in ("data", "out", "reference", "hf-cache", "dist", ".venv-breeze"):
             with self.subTest(folder=folder):

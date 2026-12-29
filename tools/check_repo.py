@@ -24,10 +24,13 @@ FORBIDDEN_SUFFIXES = {".wav", ".mp3", ".flac", ".ogg", ".m4a", ".aac", ".opus", 
                       ".bin", ".sqlite3", ".db", ".log", ".exe", ".dll", ".zip", ".7z"}
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif"}
 IMAGE_FOLDERS = ("assets/", "docs/")
-# The one kind of audio the repository may hold: a demo the Lab made from a model's preset voices, in docs/demo, beside a
-# manifest (the same name, .json) that records its SHA-256 and says no person's recording was used. Anything else is refused.
+# The audio the repository may hold is speech the Lab made from a model's preset voices, beside a manifest that records its
+# SHA-256 and says no person's recording was used: a demo in docs/demo with a manifest of its own (the same name, .json), and
+# the start page's voice samples in web/voices, all in one manifest (tools/make_voice_samples.py). Anything else is refused.
 DEMO_FOLDER = "docs/demo/"
-DEMO_SUFFIXES = {".mp3"}
+SAMPLE_FOLDER = "web/voices/"
+SAMPLE_MANIFEST = "samples.json"
+AUDIO_SUFFIXES = {".mp3"}
 PRIVATE_FOLDERS = {"out", "data", "reference", "hf-cache", "dist", "build"}
 LARGEST_BYTES = 2 * 1024 * 1024
 RULES = {
@@ -87,19 +90,28 @@ def dead_links(root, shipped):
     return findings
 
 
-def declared_demo(root, name):
-    """Whether a published file is a synthetic demo that its manifest vouches for: in docs/demo, an MP3 whose manifest names it,
-    matches its SHA-256 and states that it is synthetic."""
+def declared_audio(root, name):
+    """Whether a published file is synthetic speech that its manifest vouches for: an MP3 in docs/demo or web/voices whose
+    manifest names it, matches its SHA-256 and states that it is synthetic."""
     path = Path(root) / name
-    if not name.startswith(DEMO_FOLDER) or path.suffix.lower() not in DEMO_SUFFIXES:
+    if path.suffix.lower() not in AUDIO_SUFFIXES:
+        return False
+    if name.startswith(DEMO_FOLDER):
+        manifest_path = path.with_suffix(".json")
+    elif name.startswith(SAMPLE_FOLDER):
+        manifest_path = path.with_name(SAMPLE_MANIFEST)
+    else:
         return False
     try:
-        manifest = json.loads(path.with_suffix(".json").read_text("utf-8"))
+        manifest = json.loads(manifest_path.read_text("utf-8"))
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
     except (OSError, ValueError):
         return False
-    return (isinstance(manifest, dict) and manifest.get("file") == path.name and manifest.get("sha256") == digest
-            and str(manifest.get("label", "")).startswith("AI-generated speech:") and bool(manifest.get("synthetic")))
+    if (not isinstance(manifest, dict) or not str(manifest.get("label", "")).startswith("AI-generated speech:")
+            or not manifest.get("synthetic")):
+        return False
+    listed = [manifest, *(manifest.get("voices") or []), manifest.get("scene")]
+    return any(isinstance(item, dict) and item.get("file") == path.name and item.get("sha256") == digest for item in listed)
 
 
 def audit(root=ROOT, deny=()):
@@ -116,7 +128,7 @@ def audit(root=ROOT, deny=()):
         suffix = path.suffix.lower()
         if any(part in PRIVATE_FOLDERS or part.startswith(".venv") for part in Path(name).parts[:-1]):
             findings.append({"path": name, "rule": "private_folder"})
-        if declared_demo(root, name):
+        if declared_audio(root, name):
             pass
         elif (suffix in FORBIDDEN_SUFFIXES or name.endswith(".local.json")
                 or path.name == ".env" or (path.name.startswith(".env.") and path.name != ".env.example")):

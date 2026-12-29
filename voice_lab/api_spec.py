@@ -94,6 +94,7 @@ PATH_PARAMS = {
                   "[A-Za-z0-9][A-Za-z0-9._-]{0,89}", "panel-20261025T120000Z-1a2b3c4d"),
     "engine_id": ("An engine id from `GET /api/catalog`.", "[a-z0-9][a-z0-9.-]{0,80}", "kokoro"),
     "preview_file": ("The file name in a preview answer's `audio_url`, without its `.wav`.", "[A-Za-z0-9._-]+", "preview"),
+    "sample_file": ("The file name in a voice sample's `audio_url`, without its `.mp3`.", "[a-z0-9_]+", "af_heart"),
     "inbox_file": ("A file's `name` from `GET /api/inbox`, percent-encoded.", "(?:[A-Za-z0-9._~!'()*-]|%[0-9A-Fa-f]{2}){1,512}",
                    "20261201T100211Z-voice-slate-Maya-take-3.voiceslate"),
     "request_id": ("A request's id: the `X-Request-Id` it sent, or the one its answer names; an entry of `GET /api/queue`.",
@@ -1345,6 +1346,7 @@ ROUTES = [
           ("/voice_lab_take_edit.js", "A page script.", "javascript"),
           ("/voice_lab_generate.js", "A page script.", "javascript"), ("/voice_lab_system.js", "A page script.", "javascript"),
           ("/voice_lab_app.js", "A page script.", "javascript"), ("/voice_lab_drama.js", "A page script.", "javascript"),
+          ("/voices/{sample_file}.mp3", "A recorded sample of a ready-made voice, or the finished sample scene.", "audio"),
           ("/out/*", "A file from the program's `out` folder, such as a finished voice conversion and its manifest.", "file"))],
 
     # ---------------------------------------------------------------- Page helpers (internal)
@@ -1370,6 +1372,12 @@ ROUTES = [
       reply_kind="audio"),
     R("GET", "/api/references", "Page helpers", "List the recordings the reference screen offers.", internal=True),
     R("GET", "/api/voice-library", "Page helpers", "List the saved voices the voice picker offers.", internal=True),
+    R("GET", "/api/voice-samples", "Page helpers", "List the recorded samples of the ready-made voices, which play before any "
+                                                   "model is installed.", internal=True,
+      reply="`engine` and `engine_name` of the model they come from, `voices` (each with `voice`, `name`, `language`, `gender`, "
+            "`text`, `seconds`, `bars` and `audio_url`, the best first in each language), `picks` (the ones the start page shows "
+            "first), `lines` (a line to try, by language) and `scene` (the sample scene finished: `name`, `seconds`, "
+            "`audio_url` and `lines` with their times), or null."),
     R("GET", "/api/conversion/sources", "Page helpers", "List the performances the conversion picker offers.", internal=True),
     R("GET", "/api/conversion/targets", "Page helpers", "List the voices the conversion picker offers.", internal=True),
     R("POST", "/api/system/use-library", "Page helpers", "Point the desktop app at a restored library the next time it "

@@ -1,8 +1,9 @@
 """The pages: the studio (serve.html) and the comparison page (compare.html) with the person's saved choices written into
 them (ui_preferences.py), the scripts they load, the files under out/ that they play, and Model studio's recent clips
-(recent_clips.py)."""
+(recent_clips.py), and the recorded samples of the ready-made voices (voice_samples.py)."""
 
 from app_version import REPOSITORY
+from voice_lab import voice_samples
 from voice_lab.recent_clips import MAX_CLIP_BYTES, RecentClips
 
 DISCUSSIONS_URL = f"https://github.com/{REPOSITORY}/discussions"
@@ -33,6 +34,17 @@ def register(router, lab):
     def page_script(self, parsed, req):
         name = "drama3_studio.js" if parsed.path == "/drama3-studio.js" else parsed.path.lstrip("/")
         self._send(200, (serve.WEB / name).read_bytes(), "text/javascript; charset=utf-8")
+
+    @router.get("/api/voice-samples")
+    def samples(self, parsed, req):
+        self._json(200, voice_samples.public())
+
+    @router.get("/voices/{sample_file}.mp3")
+    def sample_audio(self, parsed, req, sample_file):
+        path = voice_samples.path_of(f"{sample_file}.mp3")
+        if path is None:
+            return self._json(404, {"error": "There is no such voice sample."})
+        self._send_path(path, "audio/mpeg")
 
     @router.get("/out/*")
     def out_file(self, parsed, req, rest):

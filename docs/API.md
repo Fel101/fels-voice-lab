@@ -3562,6 +3562,7 @@ These serve the Lab's own pages. They can change at any time and are not part of
 | GET | `/voice_lab_system.js` | A page script. |
 | GET | `/voice_lab_app.js` | A page script. |
 | GET | `/voice_lab_drama.js` | A page script. |
+| GET | `/voices/{sample_file}.mp3` | A recorded sample of a ready-made voice, or the finished sample scene. |
 | GET | `/out/*` | A file from the program's `out` folder, such as a finished voice conversion and its manifest. |
 | GET | `/api/preferences` | Read the saved theme, page language, update check and notification choices. |
 | POST | `/api/preferences` | Save each preference supplied, keeping the saved values of the others. |
@@ -3571,6 +3572,7 @@ These serve the Lab's own pages. They can change at any time and are not part of
 | GET | `/api/reference-audio` | Play a recording from the reference screen by path. |
 | GET | `/api/references` | List the recordings the reference screen offers. |
 | GET | `/api/voice-library` | List the saved voices the voice picker offers. |
+| GET | `/api/voice-samples` | List the recorded samples of the ready-made voices, which play before any model is installed. |
 | GET | `/api/conversion/sources` | List the performances the conversion picker offers. |
 | GET | `/api/conversion/targets` | List the voices the conversion picker offers. |
 | POST | `/api/system/use-library` | Point the desktop app at a restored library the next time it starts. |
