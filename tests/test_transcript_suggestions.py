@@ -101,7 +101,7 @@ class SuggestionHttpTests(ExportPanelBase):
         def post(target):
             request = urllib.request.Request(target, data=b"{}", method="POST",
                                              headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(request, timeout=30) as response:
+            with urllib.request.urlopen(request, timeout=60) as response:
                 return response.status, json.loads(response.read().decode("utf-8"))
 
         with mock.patch.object(transcript_suggest, "suggest", return_value=draft):

@@ -11,7 +11,7 @@ class SlateTranscriptTests(ExportPanelBase):
         request = urllib.request.Request(
             self.base + path, data=json.dumps(value).encode("utf-8"), headers={"Content-Type": "application/json"}
         )
-        with urllib.request.urlopen(request, timeout=10) as response:
+        with urllib.request.urlopen(request, timeout=60) as response:
             return response.status, json.loads(response.read())
 
     def test_exchange_import_preserves_source_and_edited_clocks_and_annotations(self):

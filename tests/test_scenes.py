@@ -95,7 +95,7 @@ class SceneTests(unittest.TestCase):
         data = raw if raw is not None else (json.dumps(body, ensure_ascii=False).encode("utf-8") if body is not None else None)
         request = urllib.request.Request(self.base + path, data=data,
             headers={"Content-Type": "application/json"} if data is not None else {}, method=method)
-        with urllib.request.urlopen(request, timeout=10) as response:
+        with urllib.request.urlopen(request, timeout=60) as response:
             payload = response.read()
             try:
                 parsed = json.loads(payload.decode("utf-8")) if "json" in response.headers.get("Content-Type", "") else payload

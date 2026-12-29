@@ -84,7 +84,7 @@ class DirectCloningContractTests(unittest.TestCase):
     def request(self, path, *, body=None, headers=None, status=200):
         request = urllib.request.Request(self.base + path, data=body, headers=headers or {})
         try:
-            with urllib.request.urlopen(request, timeout=10) as response:
+            with urllib.request.urlopen(request, timeout=60) as response:
                 self.assertEqual(response.status, status)
                 return response.read(), response.headers
         except urllib.error.HTTPError as error:

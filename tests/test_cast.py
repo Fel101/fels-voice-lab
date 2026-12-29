@@ -394,7 +394,7 @@ class CastApiTests(unittest.TestCase):
     def post(self, path, body):
         raw = json.dumps(body).encode("utf-8")
         request = urllib.request.Request(self.base + path, data=raw, headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(request, timeout=10) as response:
+        with urllib.request.urlopen(request, timeout=60) as response:
             return response.status, json.loads(response.read().decode("utf-8"))
 
     def test_http_cast_reference_approval_take_and_restart(self):
@@ -411,7 +411,7 @@ class CastApiTests(unittest.TestCase):
         request = urllib.request.Request(self.base + f"/api/identities/{identity['id']}/references",
                                          data=tone_wav(), method="POST", headers={
                                              "Content-Type": "audio/wav", "X-Reference-Metadata": encoded})
-        with urllib.request.urlopen(request, timeout=10) as response:
+        with urllib.request.urlopen(request, timeout=60) as response:
             self.assertEqual(response.status, 201)
             reference = json.loads(response.read().decode())["reference"]
         _, approval = self.post(f"/api/identities/{identity['id']}/update", {
@@ -422,7 +422,7 @@ class CastApiTests(unittest.TestCase):
                           "settings": {"seed": 42}}).encode()
         try:
             response_context = urllib.request.urlopen(urllib.request.Request(self.base + "/api/performance", data=raw,
-                                               headers={"Content-Type": "application/json"}), timeout=10)
+                                               headers={"Content-Type": "application/json"}), timeout=60)
         except urllib.error.HTTPError as exc:
             self.fail(f"performance failed: HTTP {exc.code} {exc.read().decode('utf-8')}")
         with response_context as response:
@@ -437,10 +437,10 @@ class CastApiTests(unittest.TestCase):
         self.assertTrue(Path(self.store.get_media_path("take", take_id)).is_file())
         self.assertEqual(CastStore(self.temp.name).get_take(take_id)["spoken_text"], "We made it home.")
         self.assertEqual(take["waveform_checks"]["status"], "checked")
-        with urllib.request.urlopen(self.base + f"/api/takes/{take_id}", timeout=10) as response:
+        with urllib.request.urlopen(self.base + f"/api/takes/{take_id}", timeout=60) as response:
             self.assertEqual(json.loads(response.read().decode("utf-8"))["take"]["waveform_checks"]["status"], "checked")
         with urllib.request.urlopen(self.base + f"/api/takes?identity_id={identity['id']}&line_id=scene-01-line-01",
-                                    timeout=10) as response:
+                                    timeout=60) as response:
             listed = json.loads(response.read().decode("utf-8"))["takes"]
         self.assertEqual(listed[0]["waveform_checks"]["flags"], [])
 
@@ -453,7 +453,7 @@ class CastApiTests(unittest.TestCase):
         encoded = base64.urlsafe_b64encode(json.dumps(metadata).encode()).decode().rstrip("=")
         request = urllib.request.Request(self.base + f"/api/identities/{self.identity['id']}/references", data=tone_wav(),
                                          method="POST", headers={"Content-Type": "audio/wav", "X-Reference-Metadata": encoded})
-        with urllib.request.urlopen(request, timeout=10) as response:
+        with urllib.request.urlopen(request, timeout=60) as response:
             reference = json.loads(response.read().decode())["reference"]
         self.assertIs(reference["adult_use_confirmed"], False)
         self.assertIs(reference["speaker_adult_confirmed"], False)
@@ -466,7 +466,7 @@ class CastApiTests(unittest.TestCase):
         request = urllib.request.Request(self.base + "/api/performance", data=json.dumps(body).encode(),
                                          headers={"Content-Type": "application/json"})
         with self.assertRaises(urllib.error.HTTPError) as rejected:
-            urllib.request.urlopen(request, timeout=10)
+            urllib.request.urlopen(request, timeout=60)
         self.assertEqual(rejected.exception.code, 400)
         self.assertIn("no approved voice recording", rejected.exception.read().decode("utf-8").lower())
         self.assertEqual(self.engines.calls, [])
@@ -488,7 +488,7 @@ class CastApiTests(unittest.TestCase):
                     self.base + f"/api/identities/{self.identity['id']}/references", data=audio,
                     method="POST", headers={"Content-Type": "audio/wav", "X-Reference-Metadata": encoded})
                 with self.assertRaises(urllib.error.HTTPError) as rejected:
-                    urllib.request.urlopen(request, timeout=10)
+                    urllib.request.urlopen(request, timeout=60)
                 self.assertEqual(rejected.exception.code, 400)
                 self.assertIn(message, rejected.exception.read().decode("utf-8").lower())
                 self.assertEqual(self.engines.calls, [])

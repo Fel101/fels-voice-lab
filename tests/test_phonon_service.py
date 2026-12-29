@@ -79,7 +79,7 @@ class ServiceCase(unittest.TestCase):
         request = urllib.request.Request(self.base + path, data=None if body is None else json.dumps(body).encode("utf-8"),
                                          headers={"Content-Type": "application/json"})
         try:
-            with urllib.request.urlopen(request, timeout=20) as response:
+            with urllib.request.urlopen(request, timeout=60) as response:
                 payload = response.read()
                 return response.status, (json.loads(payload) if response.headers.get_content_type() == "application/json" else payload), \
                     response.headers

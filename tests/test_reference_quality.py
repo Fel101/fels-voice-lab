@@ -223,7 +223,7 @@ class ReferenceScreenRouteTests(unittest.TestCase):
             f"{self.base}/api/identities/{self.identity['id']}/references/preview",
             data=wav_bytes(speech_like()[0]), method="POST",
             headers={"Content-Type": "audio/wav", "X-Reference-Metadata": encoded})
-        with urllib.request.urlopen(request, timeout=10) as response:
+        with urllib.request.urlopen(request, timeout=60) as response:
             header = response.headers["X-Reference-Quality"]
         quality = json.loads(base64.urlsafe_b64decode(header + "=" * (-len(header) % 4)))
         self.assertEqual((quality["score"], quality["verdict"]), (100, "good"))

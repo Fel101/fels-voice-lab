@@ -48,14 +48,16 @@ class CliCase(unittest.TestCase):
         environment.start()
         self.addCleanup(environment.stop)
         os.environ.pop("VOICE_LAB_URL", None)
+        temp = tempfile.TemporaryDirectory(prefix="voice-lab-cli-", ignore_cleanup_errors=True)
+        self.addCleanup(temp.cleanup)
+        self.folder = Path(temp.name)
+        # Nor the folder where the apps of Fel's Studio on this computer say where they run.
+        os.environ["FELS_SUITE_DIR"] = str(self.folder / "suite")
         default = mock.patch.object(lab_cli, "DEFAULT_URL", f"http://127.0.0.1:{unused_port()}")
         default.start()
         self.addCleanup(default.stop)
         self.service = api_service.Service(self)
         self.engines = self.service.engines
-        temp = tempfile.TemporaryDirectory(prefix="voice-lab-cli-", ignore_cleanup_errors=True)
-        self.addCleanup(temp.cleanup)
-        self.folder = Path(temp.name)
         # Nor the address file a real Lab on this computer wrote.
         self.address_file = self.folder / "service.json"
         os.environ["VOICE_LAB_ADDRESS_FILE"] = str(self.address_file)

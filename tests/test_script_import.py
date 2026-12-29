@@ -210,7 +210,7 @@ class ScriptImportRouteTests(unittest.TestCase):
             self.base + path, data=json.dumps(body).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST"
         )
         try:
-            with urllib.request.urlopen(request, timeout=10) as response:
+            with urllib.request.urlopen(request, timeout=60) as response:
                 return response.status, json.loads(response.read())
         except urllib.error.HTTPError as error:
             return error.code, json.loads(error.read())

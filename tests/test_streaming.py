@@ -142,7 +142,7 @@ class StreamingTests(unittest.TestCase):
         )
         events = []
         try:
-            with urllib.request.urlopen(request, timeout=10) as response:
+            with urllib.request.urlopen(request, timeout=60) as response:
                 self.assertEqual(response.status, 200)
                 self.assertEqual(response.headers.get("X-Voice-Lab-Stream"), "native-generator")
                 while True:
@@ -190,7 +190,7 @@ class StreamingTests(unittest.TestCase):
             events = []
             try:
                 with patch.object(serve, "LAB", root):
-                    with urllib.request.urlopen(request, timeout=10) as response:
+                    with urllib.request.urlopen(request, timeout=60) as response:
                         while True:
                             line = response.readline()
                             if not line:

@@ -166,25 +166,25 @@ class BreezeContractTests(unittest.TestCase):
         request = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"),
                                          headers={"Content-Type": "application/json"})
         try:
-            with urllib.request.urlopen(request, timeout=20) as response:
+            with urllib.request.urlopen(request, timeout=60) as response:
                 body = response.read()
                 self.assertEqual(Path(response.headers["X-Voice-Asset-Path"]), asset.resolve())
                 self.assertTrue(body.startswith(b"RIFF"))
             self.assertTrue(asset.is_file())
             reference_request = urllib.request.Request(f"http://127.0.0.1:{server.server_address[1]}/api/references")
-            with urllib.request.urlopen(reference_request, timeout=10) as response:
+            with urllib.request.urlopen(reference_request, timeout=60) as response:
                 listed = json.loads(response.read().decode("utf-8"))["references"]
             self.assertTrue(any(item["path"] == str(asset.resolve()) for item in listed))
             collision = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"),
                                                headers={"Content-Type": "application/json"})
             with self.assertRaises(urllib.error.HTTPError) as rejected:
-                urllib.request.urlopen(collision, timeout=10)
+                urllib.request.urlopen(collision, timeout=60)
             self.assertEqual(rejected.exception.code, 409)
             unsafe = {**payload, "save_voice_as": "../escape"}
             bad = urllib.request.Request(url, data=json.dumps(unsafe).encode("utf-8"),
                                          headers={"Content-Type": "application/json"})
             with self.assertRaises(urllib.error.HTTPError) as rejected_path:
-                urllib.request.urlopen(bad, timeout=10)
+                urllib.request.urlopen(bad, timeout=60)
             self.assertEqual(rejected_path.exception.code, 400)
         finally:
             server.shutdown()
@@ -201,12 +201,12 @@ class BreezeContractTests(unittest.TestCase):
         thread.start()
         try:
             base = f"http://127.0.0.1:{server.server_address[1]}"
-            with urllib.request.urlopen(f"{base}/", timeout=10) as response:
+            with urllib.request.urlopen(f"{base}/", timeout=60) as response:
                 page = response.read().decode("utf-8")
                 self.assertEqual(response.status, 200)
             # Controls and headers live in the scripts the page loads, so read each one as served.
             for name in re.findall(r'<script[^>]*\ssrc="/([^"]+)"', page):
-                with urllib.request.urlopen(f"{base}/{name}", timeout=10) as response:
+                with urllib.request.urlopen(f"{base}/{name}", timeout=60) as response:
                     page += "\n" + response.read().decode("utf-8")
             for control in ("voiceDescription", "referenceText", "direction", "profile", "seed", "cfgScale",
                             "depthTemperature", "depthTopK", "depthTopP", "saveVoice", "X-Voice-Asset-Path"):

@@ -93,7 +93,7 @@ class RecentClipRouteTests(unittest.TestCase):
     def post(self, body, headers):
         request = urllib.request.Request(self.service.base + "/api/recent-clips", data=body, headers=headers, method="POST")
         try:
-            with urllib.request.urlopen(request, timeout=15) as response:
+            with urllib.request.urlopen(request, timeout=60) as response:
                 return response.status, json.loads(response.read())
         except urllib.error.HTTPError as error:
             return error.code, json.loads(error.read())

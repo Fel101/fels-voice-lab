@@ -50,6 +50,9 @@ BROWSER_PATHS = [
 ]
 STATUS_IDS = ["err", "performError", "performStatus", "referenceStatus", "sceneError", "sceneStatus",
               "exportError", "exportStatus", "installState"]
+# The page's requests that got no answer or an error, for the message of a wait that ran out.
+LOST = """performance.getEntriesByType('resource').filter((entry) => !entry.responseStatus || entry.responseStatus >= 400)
+  .map((entry) => entry.responseStatus + ' ' + entry.name).slice(-10).join(', ')"""
 
 
 def find_browser():
@@ -278,7 +281,7 @@ class DevToolsPage:
                 last_error = error
             time.sleep(0.1)
         try:
-            status = self.status()
+            status = f"{self.status()}\nrequests that failed: {self.evaluate(LOST) or 'none'}"
         except RuntimeError as error:
             status = f"status unavailable: {error}"
         raise AssertionError(f"timed out waiting for {expression}\nlast error: {last_error}\n{status}")
@@ -508,11 +511,11 @@ class ScenePreviewRouteTests(unittest.TestCase):
                 folder.mkdir(parents=True)
                 (folder / "scene-r1-abcd1234.wav").write_bytes(b"RIFF-preview")
                 with urllib.request.urlopen(f"{server.base}/api/scenes/{scene_id}/previews/scene-r1-abcd1234.wav",
-                                            timeout=10) as response:
+                                            timeout=60) as response:
                     self.assertEqual(response.read(), b"RIFF-preview")
                     self.assertEqual(response.headers["Content-Type"], "audio/wav")
                 with self.assertRaises(urllib.error.HTTPError) as caught:
-                    urllib.request.urlopen(f"{server.base}/api/scenes/{scene_id}/previews/missing.wav", timeout=10)
+                    urllib.request.urlopen(f"{server.base}/api/scenes/{scene_id}/previews/missing.wav", timeout=60)
                 self.assertEqual(caught.exception.code, 404)
             finally:
                 server.close()

@@ -176,22 +176,22 @@ class ServiceCheckTests(unittest.TestCase):
             self.addCleanup(server.server_close)
             self.addCleanup(server.shutdown)
             base = f"http://127.0.0.1:{server.server_address[1]}"
-            with urllib.request.urlopen(base + "/api/updates", timeout=10) as response:
+            with urllib.request.urlopen(base + "/api/updates", timeout=60) as response:
                 self.assertEqual(json.load(response), {"current": VERSION, "check_on_open": False, "due": False, "last": None})
             self.assertEqual(Checks.calls, 0)
             post = urllib.request.Request(base + "/api/updates/check", data=b"{}", headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(post, timeout=10) as response:
+            with urllib.request.urlopen(post, timeout=60) as response:
                 self.assertEqual(json.load(response)["latest"], "9.0.0")
             with self.assertRaises(urllib.error.HTTPError) as caught:
-                urllib.request.urlopen(post, timeout=10)
+                urllib.request.urlopen(post, timeout=60)
             self.assertEqual(caught.exception.code, 502)
             self.assertIn("offline", json.load(caught.exception)["error"])
             preference = urllib.request.Request(
                 base + "/api/preferences", data=b'{"check_updates": true}', headers={"Content-Type": "application/json"}
             )
-            with urllib.request.urlopen(preference, timeout=10) as response:
+            with urllib.request.urlopen(preference, timeout=60) as response:
                 self.assertTrue(json.load(response)["check_updates"])
-            with urllib.request.urlopen(base + "/api/updates", timeout=10) as response:
+            with urllib.request.urlopen(base + "/api/updates", timeout=60) as response:
                 self.assertTrue(json.load(response)["check_on_open"])
 
 

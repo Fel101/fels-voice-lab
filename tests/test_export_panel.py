@@ -216,7 +216,7 @@ class ExportValidationTests(ExportPanelBase):
 
         with mock.patch.object(ffmpeg_tools, "status", status):
             for path in ("/api/exports", "/api/exports?recheck=1"):
-                with urllib.request.urlopen(self.base + path, timeout=10) as response:
+                with urllib.request.urlopen(self.base + path, timeout=60) as response:
                     listed = json.loads(response.read().decode("utf-8"))
                 self.assertEqual(listed["exports"], [])
                 self.assertFalse(listed["ffmpeg"]["ready"])

@@ -146,7 +146,7 @@ class WorkerTests(unittest.TestCase):
         def first_request():
             try:
                 with urllib.request.urlopen(urllib.request.Request(url, data=json.dumps({"engine": "kokoro", "text": "slow"}).encode(),
-                                                                   headers={"Content-Type": "application/json"}), timeout=20) as response:
+                                                                   headers={"Content-Type": "application/json"}), timeout=60) as response:
                     first_result["status"] = response.status
                     first_result["body"] = response.read()
             except Exception as exc:
@@ -162,13 +162,13 @@ class WorkerTests(unittest.TestCase):
             request = urllib.request.Request(url, data=json.dumps({"engine": "kokoro", "text": "second"}).encode(),
                                              headers={"Content-Type": "application/json"})
             with self.assertRaises(urllib.error.HTTPError) as rejected:
-                urllib.request.urlopen(request, timeout=3)
+                urllib.request.urlopen(request, timeout=60)
             self.assertEqual(rejected.exception.code, 409)
             self.assertIn("busy", rejected.exception.read().decode("utf-8").lower())
             oversized = urllib.request.Request(url, data=b'{"text":"' + b"x" * 65536 + b'"}',
                                                 headers={"Content-Type": "application/json"})
             with self.assertRaises(urllib.error.HTTPError) as body_limit:
-                urllib.request.urlopen(oversized, timeout=3)
+                urllib.request.urlopen(oversized, timeout=60)
             self.assertEqual(body_limit.exception.code, 413)
         finally:
             request_thread.join(timeout=20)

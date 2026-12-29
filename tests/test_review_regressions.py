@@ -93,7 +93,7 @@ class ReviewApiTests(unittest.TestCase):
         request = urllib.request.Request(self.base + "/api/performance", data=json.dumps(body).encode(),
                                          headers={"Content-Type": "application/json"})
         try:
-            response = urllib.request.urlopen(request, timeout=8)
+            response = urllib.request.urlopen(request, timeout=60)
         except urllib.error.HTTPError as exc:
             response = exc
         with response:

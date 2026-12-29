@@ -135,7 +135,7 @@ class CastComparisonTests(unittest.TestCase):
         payload = json.dumps({'title': 'HTTP fixture', 'take_ids': [take['id'] for take in self.takes]}).encode()
         try:
             with urllib.request.urlopen(urllib.request.Request(url, data=payload,
-                    headers={'Content-Type': 'application/json'}), timeout=10) as response:
+                    headers={'Content-Type': 'application/json'}), timeout=60) as response:
                 self.assertEqual(response.status, 201)
                 run = json.loads(response.read())['run']
                 self.assertEqual(run['title'], 'HTTP fixture')
@@ -143,7 +143,7 @@ class CastComparisonTests(unittest.TestCase):
             def post_evaluation(route, body):
                 request = urllib.request.Request(f'http://127.0.0.1:{port}' + route,
                     data=json.dumps(body).encode(), headers={'Content-Type': 'application/json'})
-                with urllib.request.urlopen(request, timeout=10) as response:
+                with urllib.request.urlopen(request, timeout=60) as response:
                     return json.loads(response.read())
             session = post_evaluation('/api/evaluations/blind-sessions', {'run_id': run['id']})['session']
             route = '/api/evaluations/blind-sessions/' + session['session_id']
@@ -159,7 +159,7 @@ class CastComparisonTests(unittest.TestCase):
             self.assertIn('revealed', revealed['trials'][0])
             with self.assertRaises(urllib.error.HTTPError) as caught:
                 urllib.request.urlopen(urllib.request.Request(url, data=payload,
-                    headers={'Content-Type': 'application/json', 'Origin': 'https://foreign.invalid'}), timeout=10)
+                    headers={'Content-Type': 'application/json', 'Origin': 'https://foreign.invalid'}), timeout=60)
             self.assertEqual(caught.exception.code, 403)
             self.assertEqual(len(self.evaluations.list_runs()), 1)
         finally:

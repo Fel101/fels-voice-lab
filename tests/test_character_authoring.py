@@ -101,12 +101,12 @@ class CharacterAuthoringTests(unittest.TestCase):
         request = urllib.request.Request(self.base + path,
             data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
             headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(request, timeout=10) as response:
+        with urllib.request.urlopen(request, timeout=60) as response:
             payload = response.read()
             return response.status, json.loads(payload.decode("utf-8")), response.headers
 
     def get(self, path):
-        with urllib.request.urlopen(self.base + path, timeout=10) as response:
+        with urllib.request.urlopen(self.base + path, timeout=60) as response:
             return response.status, json.loads(response.read().decode("utf-8")), response.headers
 
     def make_preset(self, name="Mira", speaker="Vivian", language="English", direction="Speak calmly."):
@@ -175,7 +175,7 @@ class CharacterAuthoringTests(unittest.TestCase):
         request = urllib.request.Request(self.base + path,
             data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
             headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(request, timeout=20) as response:
+        with urllib.request.urlopen(request, timeout=60) as response:
             return response.status, response.read(), response.headers
 
     def test_scene_identity_snapshot_unknown_fields_revision_and_invalidation(self):

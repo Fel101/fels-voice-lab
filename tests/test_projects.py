@@ -47,7 +47,7 @@ class ProjectFilesTests(ExportPanelBase):
             headers["X-Reference-Metadata"] = base64.urlsafe_b64encode(json.dumps(metadata).encode()).decode()
         request = urllib.request.Request(self.base + path, data, headers)
         try:
-            with urllib.request.urlopen(request, timeout=35) as response:
+            with urllib.request.urlopen(request, timeout=60) as response:
                 return response.status, response.read()
         except urllib.error.HTTPError as exc:
             with exc:

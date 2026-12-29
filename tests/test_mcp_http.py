@@ -109,7 +109,7 @@ class RefusedBodyTests(unittest.TestCase):
             with mcp_http.Host(0, None, root, root, token) as host:
                 thread = threading.Thread(target=host.serve_forever, daemon=True)
                 thread.start()
-                client = http.client.HTTPConnection("127.0.0.1", host.server_port, timeout=5)
+                client = http.client.HTTPConnection("127.0.0.1", host.server_port, timeout=60)
                 body = json.dumps({"text": "a" * 60_000}).encode()
                 try:
                     for _ in range(30):

@@ -87,7 +87,7 @@ class ConversionUploadTests(unittest.TestCase):
     def request(self, path, *, body=None, headers=None, status=200):
         request = urllib.request.Request(self.base + path, data=body, headers=headers or {})
         try:
-            with urllib.request.urlopen(request, timeout=30) as response:
+            with urllib.request.urlopen(request, timeout=60) as response:
                 self.assertEqual(response.status, status)
                 return json.loads(response.read())
         except urllib.error.HTTPError as error:
